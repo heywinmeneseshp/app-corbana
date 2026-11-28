@@ -101,7 +101,8 @@ function FirmaPerfil({ userUuid }) {
   );
 }
 
-export default function VisitaLaborModal({ visitaUuid, onClose, onChanged }) {
+// `modoRevision`: abierta sola al revisor (components/EvaluacionesPorRevisar.js): solo el botón de aprobar, más visible.
+export default function VisitaLaborModal({ visitaUuid, onClose, onChanged, modoRevision = false }) {
   const [visita, setVisita] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -231,6 +232,27 @@ export default function VisitaLaborModal({ visitaUuid, onClose, onChanged }) {
         <p className="text-secondary">Cargando...</p>
       ) : visita ? (
         <div>
+          {modoRevision ? (
+            <div
+              className={`d-flex align-items-center flex-wrap gap-2 rounded-3 px-3 py-2 mb-2 ${visita.revisadoEn ? "bg-success-subtle" : "bg-warning-subtle"}`}
+            >
+              <span className="small fw-medium flex-grow-1">
+                {visita.revisadoEn
+                  ? "Evaluación aprobada. Cierra esta ventana para seguir."
+                  : "Tienes esta evaluación pendiente por revisar. Revísala y apruébala."}
+              </span>
+              {!visita.revisadoEn && (
+                <button
+                  type="button"
+                  className="btn btn-success btn-sm rounded-3 d-flex align-items-center gap-1 text-nowrap fw-semibold"
+                  onClick={handleMarcarRevisada}
+                  disabled={revisando}
+                >
+                  <FiCheckCircle /> {revisando ? "Aprobando..." : "Aprobar evaluación"}
+                </button>
+              )}
+            </div>
+          ) : (
           <div className="d-flex justify-content-end flex-wrap gap-2 mb-2">
             <div className="d-flex gap-2 flex-wrap">
               {!visita.revisadoEn && (
@@ -261,6 +283,7 @@ export default function VisitaLaborModal({ visitaUuid, onClose, onChanged }) {
               </button>
             </div>
           </div>
+          )}
 
           {/* Franja verde del encabezado, como el PDF y el comprobante de aspersión. */}
           <div className="d-flex align-items-center gap-3 rounded-3 px-3 py-2 mb-2 text-white" style={{ backgroundColor: "#166534" }}>

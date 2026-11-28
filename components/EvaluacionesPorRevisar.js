@@ -27,6 +27,7 @@ export default function EvaluacionesPorRevisar({ bloqueado = false } = {}) {
     <VisitaLaborModal
       key={actual.visitaUuid}
       visitaUuid={actual.visitaUuid}
+      modoRevision
       onChanged={() => {}}
       onClose={() => {
         // Revisada o no, se quita de la cola de esta sesión; al recargar la lista, las revisadas ya no vienen.
