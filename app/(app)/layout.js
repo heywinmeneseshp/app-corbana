@@ -6,6 +6,7 @@ import Sidebar from "@/components/Sidebar";
 import PrecipitacionDiariaModal from "@/components/PrecipitacionDiariaModal";
 import AreaLoteModal from "@/components/AreaLoteModal";
 import PreviewRolBanner from "@/components/PreviewRolBanner";
+import EvaluacionesPorRevisar from "@/components/EvaluacionesPorRevisar";
 
 export default function AppLayout({ children }) {
   const router = useRouter();
@@ -42,6 +43,7 @@ export default function AppLayout({ children }) {
       </div>
       <PrecipitacionDiariaModal />
       <AreaLoteModal />
+      <EvaluacionesPorRevisar />
     </div>
   );
 }
