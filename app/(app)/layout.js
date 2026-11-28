@@ -11,6 +11,9 @@ import EvaluacionesPorRevisar from "@/components/EvaluacionesPorRevisar";
 export default function AppLayout({ children }) {
   const router = useRouter();
   const [ready, setReady] = useState(false);
+  // Avisos al abrir, uno tras otro (lluvia → hectáreas → evaluaciones por revisar): null = cargando, true = abierto, false = nada.
+  const [lluvia, setLluvia] = useState(null);
+  const [areas, setAreas] = useState(null);
 
   useEffect(() => {
     if (!localStorage.getItem("corbana_user")) {
@@ -41,9 +44,9 @@ export default function AppLayout({ children }) {
           {children}
         </main>
       </div>
-      <PrecipitacionDiariaModal />
-      <AreaLoteModal />
-      <EvaluacionesPorRevisar />
+      <PrecipitacionDiariaModal onEstado={setLluvia} />
+      <AreaLoteModal bloqueado={lluvia !== false} onEstado={setAreas} />
+      <EvaluacionesPorRevisar bloqueado={lluvia !== false || areas !== false} />
     </div>
   );
 }

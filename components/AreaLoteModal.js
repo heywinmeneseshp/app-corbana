@@ -15,7 +15,7 @@ import { esAdministrador } from "@/lib/laborEstados";
 // `area_lote.gestionar_lotes` (asignable en Maestros > Roles): ocultar solo
 // quita el lote de esta confirmación, no lo borra (sigue en Maestros,
 // estadísticas e informes). Mismo patrón que PrecipitacionDiariaModal.
-export default function AreaLoteModal() {
+export default function AreaLoteModal({ bloqueado = false, onEstado } = {}) {
   const [pendientes, setPendientes] = useState(null); // null = todavía no se sabe
   const [totalInicial, setTotalInicial] = useState(null); // cuántas fincas había pendientes al empezar
   const [valores, setValores] = useState({}); // `${loteUuid}|total|produccion` -> string
@@ -56,7 +56,14 @@ export default function AreaLoteModal() {
 
   useEffect(cargar, []);
 
-  if (cerrado || !pendientes || pendientes.length === 0) return null;
+  // Orden de los avisos al abrir (ver app/(app)/layout.js): se informa si está cargando (null), visible (true) o sin nada (false);
+  // con `bloqueado` espera a que se cierre el aviso anterior para no taparse.
+  const visible = pendientes === null ? null : !cerrado && pendientes.length > 0;
+  useEffect(() => {
+    onEstado?.(visible);
+  }, [visible, onEstado]);
+
+  if (bloqueado || cerrado || !pendientes || pendientes.length === 0) return null;
 
   // Una finca a la vez: se confirma la primera y, al guardar, el modal pide la siguiente.
   const actual = pendientes[0];

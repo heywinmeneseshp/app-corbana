@@ -12,7 +12,7 @@ import { esAdministrador } from "@/lib/laborEstados";
 // — sin click-fuera-para-cerrar. Solo el rol Administrador ve el botón de
 // cerrar (vuelve a mostrarse en el próximo inicio de sesión), igual que el
 // modal de Área de Lotes.
-export default function PrecipitacionDiariaModal() {
+export default function PrecipitacionDiariaModal({ bloqueado = false, onEstado } = {}) {
   const [pendientes, setPendientes] = useState(null); // null = todavía no se sabe
   const [valores, setValores] = useState({}); // `${fincaUuid}|${fecha}` -> string
   const [saving, setSaving] = useState(false);
@@ -33,7 +33,14 @@ export default function PrecipitacionDiariaModal() {
 
   useEffect(cargar, []);
 
-  if (cerrado || !pendientes || pendientes.length === 0) return null;
+  // Orden de los avisos al abrir (ver app/(app)/layout.js): se informa si está cargando (null), visible (true) o sin nada (false);
+  // con `bloqueado` espera a que se cierre el aviso anterior para no taparse.
+  const visible = pendientes === null ? null : !cerrado && pendientes.length > 0;
+  useEffect(() => {
+    onEstado?.(visible);
+  }, [visible, onEstado]);
+
+  if (bloqueado || cerrado || !pendientes || pendientes.length === 0) return null;
 
   const totalCampos = pendientes.reduce((acc, f) => acc + f.fechas.length, 0);
   const completos = Object.values(valores).filter((v) => v !== undefined && v !== "" && !isNaN(Number(v))).length;

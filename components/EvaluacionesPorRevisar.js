@@ -7,7 +7,7 @@ import VisitaLaborModal from "@/components/reportes/VisitaLaborModal";
 // Al abrir la web, si el usuario tiene un rol configurado como revisor de Evaluación de Labores y hay evaluaciones sin revisar de
 // sus fincas (que no registró él), se le abre la primera. Al revisarla y cerrar, pasa a la siguiente. Si la cierra sin revisar,
 // no se le vuelve a mostrar hasta que abra la web de nuevo (recargar o iniciar sesión).
-export default function EvaluacionesPorRevisar() {
+export default function EvaluacionesPorRevisar({ bloqueado = false } = {}) {
   const [pendientes, setPendientes] = useState([]);
   const [omitidas, setOmitidas] = useState(() => new Set());
 
@@ -21,7 +21,7 @@ export default function EvaluacionesPorRevisar() {
   }, []);
 
   const actual = pendientes.find((p) => !omitidas.has(p.visitaUuid));
-  if (!actual) return null;
+  if (bloqueado || !actual) return null;
 
   return (
     <VisitaLaborModal
