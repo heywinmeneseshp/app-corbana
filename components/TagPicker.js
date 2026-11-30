@@ -39,7 +39,8 @@ export default function TagPicker({ items, selected, onChange, placeholder }) {
   const addItem = (item) => {
     onChange([...selected, item]);
     setQuery("");
-    setFocused(false);
+    // La lista sigue abierta (el input conserva el foco) para agregar varios seguidos.
+    updateDropdownRect();
   };
 
   const removeItem = (uuid) => {
@@ -55,7 +56,15 @@ export default function TagPicker({ items, selected, onChange, placeholder }) {
           className="form-control rounded-3"
           placeholder={placeholder || "Buscar para agregar..."}
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            updateDropdownRect();
+            setFocused(true);
+          }}
+          onClick={() => {
+            updateDropdownRect();
+            setFocused(true);
+          }}
           onFocus={() => {
             updateDropdownRect();
             setFocused(true);
