@@ -5,6 +5,7 @@ import RequirePermission from "@/components/RequirePermission";
 import ColaboradoresModulo from "@/components/colaboradores/ColaboradoresModulo";
 import NovedadesAsistencia from "@/components/asistencia/NovedadesAsistencia";
 import UsuariosColaboradores from "@/components/colaboradores/UsuariosColaboradores";
+import Capacitaciones from "@/components/colaboradores/Capacitaciones";
 import { hasPermission } from "@/lib/auth";
 
 // Maestros → Colaboradores: todos los colaboradores (con columna y filtro de módulo) y sus novedades de asistencia (vacaciones,
@@ -20,6 +21,7 @@ export default function ColaboradoresPage() {
               ["colaboradores", "Colaboradores"],
               // Usuarios de los colaboradores: listar y crear (con el rol configurado por el administrador).
               ["usuarios", "Usuarios"],
+              ...(hasPermission("capacitacion.gestionar") ? [["capacitaciones", "Capacitaciones"]] : []),
               ...(veNovedades ? [["novedades", "Ausencias y permisos"], ["saldos", "Vacaciones y compensatorios"]] : []),
             ].map(([key, label]) => (
               <li key={key} className="nav-item">
@@ -31,6 +33,8 @@ export default function ColaboradoresPage() {
           </ul>
         {tab === "usuarios" ? (
           <UsuariosColaboradores />
+        ) : tab === "capacitaciones" ? (
+          <Capacitaciones />
         ) : (tab === "novedades" || tab === "saldos") && veNovedades ? (
           <NovedadesAsistencia key={tab} vistaFija={tab === "saldos" ? "saldos" : "registro"} />
         ) : (

@@ -30,6 +30,7 @@ function emptyForm() {
     nombre: "",
     apellido: "",
     documento: "",
+    sexo: "",
     telefono: "",
     fechaIngreso: "",
     vacacionesPrevias: "",
@@ -255,6 +256,7 @@ export default function ColaboradoresModulo({ modulo = null }) {
       nombre: colaborador.nombre,
       apellido: colaborador.apellido || "",
       documento: colaborador.documento || "",
+      sexo: colaborador.sexo || "",
       telefono: colaborador.telefono || "",
       fechaIngreso: colaborador.fechaIngreso ? String(colaborador.fechaIngreso).slice(0, 10) : "",
       vacacionesPrevias: colaborador.vacacionesPrevias ? String(Number(colaborador.vacacionesPrevias)) : "",
@@ -287,6 +289,7 @@ export default function ColaboradoresModulo({ modulo = null }) {
         nombre: form.nombre,
         apellido: form.apellido || null,
         documento: form.documento || null,
+        sexo: form.sexo || null,
         telefono: form.telefono || null,
         fechaIngreso: form.fechaIngreso || null,
         vacacionesPrevias: form.vacacionesPrevias === "" ? 0 : Number(form.vacacionesPrevias),
@@ -874,6 +877,14 @@ export default function ColaboradoresModulo({ modulo = null }) {
                     setForm((f) => ({ ...f, documento: e.target.value }))
                   }
                 />
+              </div>
+              <div className="col-6">
+                <label className="form-label small fw-medium">Sexo</label>
+                <select className="form-select rounded-3" value={form.sexo || ""} onChange={(e) => setForm((f) => ({ ...f, sexo: e.target.value }))}>
+                  <option value="">Sin indicar</option>
+                  <option value="M">Masculino</option>
+                  <option value="F">Femenino</option>
+                </select>
               </div>
               <div className="col-6">
                 <label className="form-label small fw-medium">Teléfono</label>
