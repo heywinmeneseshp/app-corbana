@@ -313,8 +313,8 @@ export default function Capacitaciones() {
                 placeholder="Buscar usuario o colaborador..."
               />
               <div className="form-text small">
-                Los usuarios marcan su asistencia en App Finca. Los colaboradores sin usuario los registra el capacitador con reconocimiento facial (deben
-                tener el rostro registrado).
+                Los usuarios marcan su asistencia en App Finca. Invitar colaboradores sin usuario es opcional: el capacitador o cualquier usuario
+                invitado puede registrar con el rostro a cualquier colaborador enrolado (invitado o no; si no lo estaba, se agrega).
               </div>
             </div>
 
