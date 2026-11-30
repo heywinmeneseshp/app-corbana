@@ -143,7 +143,10 @@ export default function MarcaForm() {
                     className="d-none"
                     onChange={handleArchivo}
                   />
-                  <p className="form-text small mb-0">PNG, JPG o WEBP. Se ajusta automáticamente a un ícono cuadrado.</p>
+                  <p className="form-text small mb-0">
+                    PNG, JPG o WEBP. Se ajusta automáticamente a un ícono cuadrado. También es el logo de los formatos PDF (visitas, registro de
+                    capacitaciones); sin logo se usa la hoja de la app.
+                  </p>
                 </div>
               </div>
             </div>
