@@ -43,6 +43,7 @@ import {
   FiTarget,
   FiDownload,
   FiUserCheck,
+  FiBookOpen,
   FiTag,
 } from "react-icons/fi";
 import { GiFarmTractor, GiBananaBunch, GiCancel, GiScissors, GiFruitBowl, GiWeightScale } from "react-icons/gi";
@@ -164,6 +165,7 @@ const NAV = [
     altPathPrefix: "/asistencia",
     items: [
       { key: "colaboradores", label: "Colaboradores", icon: FiUsers, permKey: "colaboradores", href: "/maestros/colaboradores" },
+      { key: "capacitaciones", label: "Capacitaciones", icon: FiBookOpen, permKey: "capacitaciones", href: "/maestros/colaboradores/capacitaciones" },
       { key: "asistencia", label: "Asistencia", icon: FiUserCheck, permKey: "asistencia", href: "/asistencia" },
     ],
   },
@@ -373,7 +375,8 @@ export default function Sidebar() {
       programacionCorte: hasPermission("menu.programacion_corte"),
       precalibracion: hasPermission("menu.precalibracion"),
       asistencia: hasPermission("menu.asistencia"),
-      colaboradoresMenu: hasPermission("menu.maestros.colaboradores") || hasPermission("menu.asistencia"),
+      colaboradoresMenu: hasPermission("menu.maestros.colaboradores") || hasPermission("menu.asistencia") || hasPermission("capacitacion.gestionar"),
+      capacitaciones: hasPermission("capacitacion.gestionar"),
       // Sección Reportes: visible si el usuario tiene acceso a alguno de sus
       // items (Descargas, Detalle Semanal, Gráfico de Embolses o Gráfico de
       // Repiques, cada uno con su propio permiso).

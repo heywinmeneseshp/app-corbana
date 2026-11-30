@@ -15,6 +15,8 @@ export const TIPOS_NOVEDAD = {
   PERMISO_NO_REMUNERADO: { nombre: "Permiso no remunerado", estilo: { backgroundColor: "#fef3c7", color: "#92400e" } },
   LICENCIA: { nombre: "Licencia", estilo: { backgroundColor: "#e0f2fe", color: "#0369a1" } },
   CALAMIDAD: { nombre: "Calamidad", estilo: { backgroundColor: "#f3f4f6", color: "#374151" } },
+  // Vacaciones pagadas en dinero: descuenta días del saldo de vacaciones (no es una ausencia).
+  COMPENSACION_VACACIONES: { nombre: "Compensación de vacaciones (pago)", estilo: { backgroundColor: "#cffafe", color: "#0e7490" } },
 };
 const COMPENSATORIO = ["COMPENSATORIO_GANADO", "COMPENSATORIO_TOMADO"];
 
@@ -29,7 +31,7 @@ export function EtiquetaNovedad({ tipo }) {
 }
 
 const FILTROS_VACIOS = { search: "", tipo: "", desde: "", hasta: "" };
-const FORM_VACIO = { colaboradorUuid: "", tipo: "VACACIONES", fechaDesde: "", fechaHasta: "", horas: "", referencia: "", observaciones: "" };
+const FORM_VACIO = { colaboradorUuid: "", tipo: "VACACIONES", fechaDesde: "", fechaHasta: "", horas: "", dias: "", referencia: "", observaciones: "" };
 const fecha = (f) => (f ? new Date(`${f}T12:00:00Z`).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }) : "—");
 
 // Novedades de asistencia: vacaciones, compensatorios (en horas), incapacidades, permisos y licencias. `modulo`: solo los
@@ -110,7 +112,7 @@ export default function NovedadesAsistencia({ modulo = null, vistaFija = null })
 
   // Saldo del colaborador elegido: horas de compensatorio, días de vacaciones disponibles y días hábiles del rango.
   useEffect(() => {
-    if (!form?.colaboradorUuid || !["COMPENSATORIO_TOMADO", "VACACIONES"].includes(form.tipo)) {
+    if (!form?.colaboradorUuid || !["COMPENSATORIO_TOMADO", "VACACIONES", "COMPENSACION_VACACIONES"].includes(form.tipo)) {
       setSaldoActual(null);
       return;
     }
@@ -135,8 +137,9 @@ export default function NovedadesAsistencia({ modulo = null, vistaFija = null })
       const body = {
         tipo: form.tipo,
         fechaDesde: form.fechaDesde,
-        fechaHasta: form.fechaHasta || form.fechaDesde,
+        fechaHasta: form.tipo === "COMPENSACION_VACACIONES" ? form.fechaDesde : form.fechaHasta || form.fechaDesde,
         horas: esComp ? Number(String(form.horas).replace(",", ".")) : null,
+        dias: form.tipo === "COMPENSACION_VACACIONES" ? Number(String(form.dias).replace(",", ".")) : null,
         referencia: form.referencia || null,
         observaciones: form.observaciones || null,
       };
@@ -310,7 +313,9 @@ export default function NovedadesAsistencia({ modulo = null, vistaFija = null })
                       <td className="text-center text-nowrap">{fecha(n.fechaDesde)}</td>
                       <td className="text-center text-nowrap">{fecha(n.fechaHasta)}</td>
                       <td className="text-center text-nowrap fw-semibold">
-                        {n.horas !== null
+                        {n.tipo === "COMPENSACION_VACACIONES"
+                          ? `${n.diasCompensados} días pagados`
+                          : n.horas !== null
                           ? `${n.tipo === "COMPENSATORIO_TOMADO" ? "−" : "+"}${n.horas} h`
                           : n.diasHabiles !== null && n.diasHabiles !== undefined
                             ? `${n.diasHabiles} hábiles`
@@ -326,7 +331,7 @@ export default function NovedadesAsistencia({ modulo = null, vistaFija = null })
                             type="button"
                             className="btn btn-sm btn-link text-secondary p-1 d-inline-flex"
                             title="Editar"
-                            onClick={() => (setErrorForm(""), setForm({ ...FORM_VACIO, ...n, colaboradorUuid: n.colaborador?.uuid, horas: n.horas ?? "", referencia: n.referencia || "", observaciones: n.observaciones || "" }))}
+                            onClick={() => (setErrorForm(""), setForm({ ...FORM_VACIO, ...n, colaboradorUuid: n.colaborador?.uuid, horas: n.horas ?? "", dias: n.diasCompensados ?? "", referencia: n.referencia || "", observaciones: n.observaciones || "" }))}
                           >
                             <FiEdit2 />
                           </button>
@@ -465,13 +470,35 @@ export default function NovedadesAsistencia({ modulo = null, vistaFija = null })
               </select>
             </div>
             <div className="col-6">
-              <label className="form-label small fw-medium">{form.tipo === "COMPENSATORIO_GANADO" ? "Día trabajado (desde)" : "Desde"}</label>
+              <label className="form-label small fw-medium">
+                {form.tipo === "COMPENSATORIO_GANADO" ? "Día trabajado (desde)" : form.tipo === "COMPENSACION_VACACIONES" ? "Fecha de pago" : "Desde"}
+              </label>
               <input type="date" required className="form-control form-control-sm rounded-3" value={form.fechaDesde} onChange={(e) => campo("fechaDesde", e.target.value)} />
             </div>
-            <div className="col-6">
-              <label className="form-label small fw-medium">Hasta</label>
-              <input type="date" className="form-control form-control-sm rounded-3" value={form.fechaHasta} min={form.fechaDesde || undefined} onChange={(e) => campo("fechaHasta", e.target.value)} />
-            </div>
+            {form.tipo === "COMPENSACION_VACACIONES" ? (
+              <div className="col-6">
+                <label className="form-label small fw-medium">Días compensados (hábiles)</label>
+                <input type="number" min="0.5" step="0.5" required className="form-control form-control-sm rounded-3" value={form.dias} onChange={(e) => campo("dias", e.target.value)} />
+              </div>
+            ) : (
+              <div className="col-6">
+                <label className="form-label small fw-medium">Hasta</label>
+                <input type="date" className="form-control form-control-sm rounded-3" value={form.fechaHasta} min={form.fechaDesde || undefined} onChange={(e) => campo("fechaHasta", e.target.value)} />
+              </div>
+            )}
+            {form.tipo === "COMPENSACION_VACACIONES" && (
+              <div className="col-12 small">
+                <div className="text-secondary">Vacaciones pagadas en dinero: se descuentan del saldo de vacaciones, no es una ausencia.</div>
+                {saldoActual?.vacaciones ? (
+                  <div style={{ color: saldoActual.vacaciones.disponibles - (Number(form.dias) || 0) < 0 ? "#b91c1c" : "#166534" }}>
+                    Disponibles: {saldoActual.vacaciones.disponibles} días
+                    {Number(form.dias) ? ` · quedarían ${Math.round((saldoActual.vacaciones.disponibles - Number(form.dias)) * 100) / 100}` : ""}
+                  </div>
+                ) : saldoActual ? (
+                  <div className="text-secondary">El colaborador no tiene fecha de ingreso: no se puede calcular su saldo.</div>
+                ) : null}
+              </div>
+            )}
             {esComp && (
               <div className="col-12">
                 <label className="form-label small fw-medium">Horas</label>
