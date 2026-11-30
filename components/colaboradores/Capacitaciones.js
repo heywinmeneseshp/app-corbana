@@ -1,7 +1,14 @@
 "use client";
 
 import { useEffect, useMemo, useState } from "react";
-import { FiDownload, FiEdit2, FiEye, FiLink, FiPlus, FiTrash2 } from "react-icons/fi";
+import {
+  FiDownload,
+  FiEdit2,
+  FiEye,
+  FiLink,
+  FiPlus,
+  FiTrash2,
+} from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
 import { hasPermission } from "@/lib/auth";
 import ModalShell from "@/components/ModalShell";
@@ -11,7 +18,11 @@ import TagPicker from "@/components/TagPicker";
 // (usuarios, que marcan ellos mismos en App Finca, y colaboradores sin usuario, que el capacitador registra con reconocimiento
 // facial). La marcación la habilita quien la programó desde App Finca. El registro se descarga en el formato de la empresa.
 
-const ESTADOS = { PROGRAMADA: ["Programada", "text-bg-secondary"], ABIERTA: ["Marcación abierta", "text-bg-success"], CERRADA: ["Cerrada", "text-bg-dark"] };
+const ESTADOS = {
+  PROGRAMADA: ["Programada", "text-bg-secondary"],
+  ABIERTA: ["Marcación abierta", "text-bg-success"],
+  CERRADA: ["Cerrada", "text-bg-dark"],
+};
 const vacia = () => ({
   tema: "",
   fecha: new Date().toISOString().slice(0, 10),
@@ -31,7 +42,8 @@ const vacia = () => ({
   preguntas: [],
   invitados: [],
 });
-const fechaCorta = (iso) => (iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "");
+const fechaCorta = (iso) =>
+  iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "";
 
 export default function Capacitaciones() {
   const puede = hasPermission("capacitacion.gestionar");
@@ -40,7 +52,11 @@ export default function Capacitaciones() {
   const [error, setError] = useState("");
   const [estado, setEstado] = useState("");
   const [fincas, setFincas] = useState([]);
-  const [candidatos, setCandidatos] = useState({ colaboradores: [], usuarios: [], lugares: [] });
+  const [candidatos, setCandidatos] = useState({
+    colaboradores: [],
+    usuarios: [],
+    lugares: [],
+  });
   const [form, setForm] = useState(null); // { uuid?, ...campos, guardando, error }
   const [detalle, setDetalle] = useState(null);
 
@@ -48,7 +64,9 @@ export default function Capacitaciones() {
     setCargando(true);
     setError("");
     try {
-      const d = await apiFetch(`/capacitaciones${estado ? `?estado=${estado}` : ""}`);
+      const d = await apiFetch(
+        `/capacitaciones${estado ? `?estado=${estado}` : ""}`,
+      );
       setItems(d.items || []);
     } catch (err) {
       setError(err.message);
@@ -65,14 +83,22 @@ export default function Capacitaciones() {
 
   useEffect(() => {
     if (!puede) return;
-    apiFetch("/fincas?limit=100").then((d) => setFincas(d.items || [])).catch(() => {});
-    apiFetch("/capacitaciones/candidatos").then(setCandidatos).catch(() => {});
+    apiFetch("/fincas?limit=100")
+      .then((d) => setFincas(d.items || []))
+      .catch(() => {});
+    apiFetch("/capacitaciones/candidatos")
+      .then(setCandidatos)
+      .catch(() => {});
   }, [puede]);
 
   // Opciones del buscador de invitados: usuarios (marcan ellos) y colaboradores sin usuario (biometría).
   const opcionesInvitados = useMemo(
     () => [
-      ...candidatos.usuarios.map((u) => ({ uuid: `u:${u.uuid}`, label: u.nombre, sublabel: `Usuario${u.cargo ? ` · ${u.cargo}` : ""}` })),
+      ...candidatos.usuarios.map((u) => ({
+        uuid: `u:${u.uuid}`,
+        label: u.nombre,
+        sublabel: `Usuario${u.cargo ? ` · ${u.cargo}` : ""}`,
+      })),
       ...candidatos.colaboradores
         .filter((c) => !c.tieneUsuario)
         .map((c) => ({
@@ -90,18 +116,44 @@ export default function Capacitaciones() {
       setForm({
         ...vacia(),
         uuid: c.uuid,
-        ...Object.fromEntries(Object.keys(vacia()).filter((k) => !["enlaces", "preguntas", "invitados", "fincaUuid", "lugarUuid"].includes(k)).map((k) => [k, c[k] || ""])),
+        ...Object.fromEntries(
+          Object.keys(vacia())
+            .filter(
+              (k) =>
+                ![
+                  "enlaces",
+                  "preguntas",
+                  "invitados",
+                  "fincaUuid",
+                  "lugarUuid",
+                ].includes(k),
+            )
+            .map((k) => [k, c[k] || ""]),
+        ),
         fecha: String(c.fecha).slice(0, 10),
         frecuenciaCada: c.frecuenciaCada ? String(c.frecuenciaCada) : "",
         frecuenciaUnidad: c.frecuenciaUnidad || "MESES",
         fincaUuid: c.finca?.uuid || "",
         lugarUuid: c.lugar?.uuid || "",
         enlaces: c.enlaces || [],
-        preguntas: (c.preguntas || []).map((p) => ({ texto: p.texto, tipo: p.tipo, opcionesTexto: (p.opciones || []).join("\n") })),
+        preguntas: (c.preguntas || []).map((p) => ({
+          texto: p.texto,
+          tipo: p.tipo,
+          opcionesTexto: (p.opciones || []).join("\n"),
+          respuestaCorrecta: p.respuestaCorrecta || "",
+        })),
         invitados: (c.invitados || []).map((i) =>
           i.usuarioUuid
-            ? { uuid: `u:${i.usuarioUuid}`, label: i.nombre, sublabel: "Usuario" }
-            : { uuid: `c:${i.colaboradorUuid}`, label: i.nombre, sublabel: "Colaborador" },
+            ? {
+                uuid: `u:${i.usuarioUuid}`,
+                label: i.nombre,
+                sublabel: "Usuario",
+              }
+            : {
+                uuid: `c:${i.colaboradorUuid}`,
+                label: i.nombre,
+                sublabel: "Colaborador",
+              },
         ),
         bloqueaPreguntas: (c.invitados || []).some((i) => i.asistioEn),
         guardando: false,
@@ -116,27 +168,59 @@ export default function Capacitaciones() {
     e.preventDefault();
     setForm((f) => ({ ...f, guardando: true, error: "" }));
     const body = {
-      ...Object.fromEntries(["tema", "fecha", "hora", "capacitadorNombre", "duracion", "competencias", "entidad", "dirigidaA", "objetivos", "temasTratados"].map((k) => [k, form[k] || null])),
+      ...Object.fromEntries(
+        [
+          "tema",
+          "fecha",
+          "hora",
+          "capacitadorNombre",
+          "duracion",
+          "competencias",
+          "entidad",
+          "dirigidaA",
+          "objetivos",
+          "temasTratados",
+        ].map((k) => [k, form[k] || null]),
+      ),
       // Frecuencia: vacío = única vez; con número se programa la siguiente al cerrar esta.
       frecuenciaCada: Number(form.frecuenciaCada) || null,
-      frecuenciaUnidad: Number(form.frecuenciaCada) ? form.frecuenciaUnidad : null,
+      frecuenciaUnidad: Number(form.frecuenciaCada)
+        ? form.frecuenciaUnidad
+        : null,
       tema: form.tema,
       fecha: form.fecha,
       fincaUuid: form.fincaUuid || null,
       lugarUuid: form.lugarUuid || null,
-      enlaces: form.enlaces.filter((x) => x.url?.trim()).map((x) => ({ titulo: x.titulo || null, url: x.url.trim() })),
+      enlaces: form.enlaces
+        .filter((x) => x.url?.trim())
+        .map((x) => ({ titulo: x.titulo || null, url: x.url.trim() })),
       preguntas: form.preguntas
         .filter((p) => p.texto?.trim())
         .map((p) => ({
           texto: p.texto.trim(),
           tipo: p.tipo,
-          ...(p.tipo === "OPCIONES" ? { opciones: (p.opcionesTexto || "").split("\n").map((o) => o.trim()).filter(Boolean) } : {}),
+          ...(p.tipo === "OPCIONES"
+            ? {
+                opciones: (p.opcionesTexto || "")
+                  .split("\n")
+                  .map((o) => o.trim())
+                  .filter(Boolean),
+                respuestaCorrecta: p.respuestaCorrecta || null,
+              }
+            : {}),
         })),
-      userUuids: form.invitados.filter((i) => i.uuid.startsWith("u:")).map((i) => i.uuid.slice(2)),
-      colaboradorUuids: form.invitados.filter((i) => i.uuid.startsWith("c:")).map((i) => i.uuid.slice(2)),
+      userUuids: form.invitados
+        .filter((i) => i.uuid.startsWith("u:"))
+        .map((i) => i.uuid.slice(2)),
+      colaboradorUuids: form.invitados
+        .filter((i) => i.uuid.startsWith("c:"))
+        .map((i) => i.uuid.slice(2)),
     };
     try {
-      await apiFetch(form.uuid ? `/capacitaciones/${form.uuid}` : "/capacitaciones", { method: form.uuid ? "PUT" : "POST", body: JSON.stringify(body) });
+      await apiFetch(
+        form.uuid ? `/capacitaciones/${form.uuid}` : "/capacitaciones",
+        { method: form.uuid ? "PUT" : "POST", body: JSON.stringify(body) },
+      );
       setForm(null);
       cargar();
     } catch (err) {
@@ -164,17 +248,27 @@ export default function Capacitaciones() {
 
   async function descargar(c) {
     try {
-      const { descargarRegistroCapacitacion } = await import("@/lib/capacitacionExport");
+      const { descargarRegistroCapacitacion } =
+        await import("@/lib/capacitacionExport");
       const r = await descargarRegistroCapacitacion(c);
-      if (r.excedidos) window.alert(`El formato tiene espacio para 132 asistentes: ${r.excedidos} no quedaron en el Excel.`);
+      if (r.excedidos)
+        window.alert(
+          `El formato tiene espacio para 132 asistentes: ${r.excedidos} no quedaron en el Excel.`,
+        );
     } catch (err) {
       setError(err.message);
     }
   }
 
-  if (!puede) return <p className="text-secondary small">No tienes permiso para programar capacitaciones.</p>;
+  if (!puede)
+    return (
+      <p className="text-secondary small">
+        No tienes permiso para programar capacitaciones.
+      </p>
+    );
 
-  const setCampo = (k) => (e) => setForm((f) => ({ ...f, [k]: e.target.value }));
+  const setCampo = (k) => (e) =>
+    setForm((f) => ({ ...f, [k]: e.target.value }));
   const campo = (k, label, props = {}) => (
     <div className={props.col || "col-md-4"}>
       <label className="form-label small fw-medium mb-1">
@@ -182,9 +276,20 @@ export default function Capacitaciones() {
         {props.required && <span className="text-danger"> *</span>}
       </label>
       {props.area ? (
-        <textarea className="form-control form-control-sm rounded-3" rows={3} value={form[k]} onChange={setCampo(k)} />
+        <textarea
+          className="form-control form-control-sm rounded-3"
+          rows={3}
+          value={form[k]}
+          onChange={setCampo(k)}
+        />
       ) : (
-        <input type={props.type || "text"} className="form-control form-control-sm rounded-3" required={props.required} value={form[k]} onChange={setCampo(k)} />
+        <input
+          type={props.type || "text"}
+          className="form-control form-control-sm rounded-3"
+          required={props.required}
+          value={form[k]}
+          onChange={setCampo(k)}
+        />
       )}
     </div>
   );
@@ -192,7 +297,12 @@ export default function Capacitaciones() {
   return (
     <div>
       <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
-        <select className="form-select form-select-sm rounded-3" style={{ maxWidth: 220 }} value={estado} onChange={(e) => setEstado(e.target.value)}>
+        <select
+          className="form-select form-select-sm rounded-3"
+          style={{ maxWidth: 220 }}
+          value={estado}
+          onChange={(e) => setEstado(e.target.value)}
+        >
           <option value="">Todos los estados</option>
           {Object.entries(ESTADOS).map(([k, [l]]) => (
             <option key={k} value={k}>
@@ -200,8 +310,14 @@ export default function Capacitaciones() {
             </option>
           ))}
         </select>
-        <span className="small text-secondary">La marcación la habilita quien la programó, desde App Finca.</span>
-        <button type="button" className="btn btn-brand btn-sm rounded-3 ms-auto d-flex align-items-center gap-1" onClick={() => setForm({ ...vacia(), guardando: false, error: "" })}>
+        <span className="small text-secondary">
+          La marcación la habilita quien la programó, desde App Finca.
+        </span>
+        <button
+          type="button"
+          className="btn btn-brand btn-sm rounded-3 ms-auto d-flex align-items-center gap-1"
+          onClick={() => setForm({ ...vacia(), guardando: false, error: "" })}
+        >
           <FiPlus /> Nueva capacitación
         </button>
       </div>
@@ -210,7 +326,9 @@ export default function Capacitaciones() {
       {cargando ? (
         <p className="text-secondary small">Cargando...</p>
       ) : items.length === 0 ? (
-        <p className="text-secondary small">No hay capacitaciones programadas.</p>
+        <p className="text-secondary small">
+          No hay capacitaciones programadas.
+        </p>
       ) : (
         <div className="card border-0 shadow-sm rounded-4">
           <div className="table-responsive">
@@ -233,24 +351,46 @@ export default function Capacitaciones() {
                       {fechaCorta(c.fecha)} {c.hora || ""}
                     </td>
                     <td className="fw-semibold">{c.tema}</td>
-                    <td className="small">{c.finca?.nombre || c.lugar?.nombre || "—"}</td>
+                    <td className="small">
+                      {c.finca?.nombre || c.lugar?.nombre || "—"}
+                    </td>
                     <td className="small">{c.creador?.nombre || "—"}</td>
                     <td className="text-center small">
                       {c.totalAsistentes}/{c.totalInvitados}
                     </td>
                     <td>
-                      <span className={`badge rounded-pill ${ESTADOS[c.estado]?.[1]}`}>{ESTADOS[c.estado]?.[0]}</span>
+                      <span
+                        className={`badge rounded-pill ${ESTADOS[c.estado]?.[1]}`}
+                      >
+                        {ESTADOS[c.estado]?.[0]}
+                      </span>
                     </td>
                     <td className="pe-3 text-end text-nowrap">
-                      <button type="button" className="btn btn-link btn-sm p-1 text-secondary" title="Ver" onClick={() => verDetalle(c.uuid)}>
+                      <button
+                        type="button"
+                        className="btn btn-link btn-sm p-1 text-secondary"
+                        title="Ver"
+                        onClick={() => verDetalle(c.uuid)}
+                      >
                         <FiEye />
                       </button>
                       {c.estado !== "CERRADA" && (
-                        <button type="button" className="btn btn-link btn-sm p-1" style={{ color: "#d97706" }} title="Editar" onClick={() => abrirEditar(c.uuid)}>
+                        <button
+                          type="button"
+                          className="btn btn-link btn-sm p-1"
+                          style={{ color: "#d97706" }}
+                          title="Editar"
+                          onClick={() => abrirEditar(c.uuid)}
+                        >
                           <FiEdit2 />
                         </button>
                       )}
-                      <button type="button" className="btn btn-link btn-sm p-1 text-danger" title="Eliminar" onClick={() => eliminar(c)}>
+                      <button
+                        type="button"
+                        className="btn btn-link btn-sm p-1 text-danger"
+                        title="Eliminar"
+                        onClick={() => eliminar(c)}
+                      >
                         <FiTrash2 />
                       </button>
                     </td>
@@ -263,18 +403,37 @@ export default function Capacitaciones() {
       )}
 
       {form && (
-        <ModalShell title={form.uuid ? "Editar capacitación" : "Nueva capacitación"} onClose={() => setForm(null)} size="xl">
+        <ModalShell
+          title={form.uuid ? "Editar capacitación" : "Nueva capacitación"}
+          onClose={() => setForm(null)}
+          size="xl"
+        >
           <form onSubmit={guardar}>
             <div className="row g-3 mb-3">
-              {campo("tema", "Tema de capacitación", { col: "col-md-8", required: true })}
+              {campo("tema", "Tema de capacitación", {
+                col: "col-md-8",
+                required: true,
+              })}
               <div className="col-md-4">
-                <label className="form-label small fw-medium mb-1">Finca o lugar</label>
+                <label className="form-label small fw-medium mb-1">
+                  Finca o lugar
+                </label>
                 <select
                   className="form-select form-select-sm rounded-3"
-                  value={form.fincaUuid ? `f:${form.fincaUuid}` : form.lugarUuid ? `l:${form.lugarUuid}` : ""}
+                  value={
+                    form.fincaUuid
+                      ? `f:${form.fincaUuid}`
+                      : form.lugarUuid
+                        ? `l:${form.lugarUuid}`
+                        : ""
+                  }
                   onChange={(e) => {
                     const v = e.target.value;
-                    setForm((f) => ({ ...f, fincaUuid: v.startsWith("f:") ? v.slice(2) : "", lugarUuid: v.startsWith("l:") ? v.slice(2) : "" }));
+                    setForm((f) => ({
+                      ...f,
+                      fincaUuid: v.startsWith("f:") ? v.slice(2) : "",
+                      lugarUuid: v.startsWith("l:") ? v.slice(2) : "",
+                    }));
                   }}
                 >
                   <option value="">Sin finca ni lugar</option>
@@ -303,7 +462,9 @@ export default function Capacitaciones() {
               {campo("entidad", "Entidad")}
               {campo("competencias", "Competencias")}
               <div className="col-md-4">
-                <label className="form-label small fw-medium mb-1">Frecuencia</label>
+                <label className="form-label small fw-medium mb-1">
+                  Frecuencia
+                </label>
                 <div className="input-group input-group-sm">
                   <span className="input-group-text rounded-start-3">Cada</span>
                   <input
@@ -315,21 +476,32 @@ export default function Capacitaciones() {
                     value={form.frecuenciaCada}
                     onChange={setCampo("frecuenciaCada")}
                   />
-                  <select className="form-select rounded-end-3" value={form.frecuenciaUnidad} onChange={setCampo("frecuenciaUnidad")}>
+                  <select
+                    className="form-select rounded-end-3"
+                    value={form.frecuenciaUnidad}
+                    onChange={setCampo("frecuenciaUnidad")}
+                  >
                     <option value="DIAS">días</option>
                     <option value="SEMANAS">semanas</option>
                     <option value="MESES">meses</option>
                   </select>
                 </div>
-                <div className="form-text small">Vacío = única vez. Al cerrarla se programa sola la siguiente.</div>
+                <div className="form-text small">
+                  Vacío = única vez. Al cerrarla se programa sola la siguiente.
+                </div>
               </div>
               {campo("dirigidaA", "Dirigida a (puestos de trabajo)")}
               {campo("objetivos", "Objetivos", { col: "col-md-6", area: true })}
-              {campo("temasTratados", "Temas tratados", { col: "col-md-6", area: true })}
+              {campo("temasTratados", "Temas tratados", {
+                col: "col-md-6",
+                area: true,
+              })}
             </div>
 
             <div className="mb-3">
-              <label className="form-label small fw-medium mb-1">Invitados</label>
+              <label className="form-label small fw-medium mb-1">
+                Invitados
+              </label>
               <TagPicker
                 items={opcionesInvitados}
                 selected={form.invitados}
@@ -337,23 +509,72 @@ export default function Capacitaciones() {
                 placeholder="Buscar usuario o colaborador..."
               />
               <div className="form-text small">
-                Los usuarios marcan su asistencia en App Finca. Invitar colaboradores sin usuario es opcional: el capacitador o cualquier usuario
-                invitado puede registrar con el rostro a cualquier colaborador enrolado (invitado o no; si no lo estaba, se agrega).
+                Los usuarios marcan su asistencia en App Finca. Invitar
+                colaboradores sin usuario es opcional: el capacitador o
+                cualquier usuario invitado puede registrar con el rostro a
+                cualquier colaborador enrolado (invitado o no; si no lo estaba,
+                se agrega).
               </div>
             </div>
 
             <div className="mb-3">
               <div className="d-flex align-items-center mb-1">
-                <label className="form-label small fw-medium mb-0">Enlaces de estudio o multimedia</label>
-                <button type="button" className="btn btn-link btn-sm ms-auto" onClick={() => setForm((f) => ({ ...f, enlaces: [...f.enlaces, { titulo: "", url: "" }] }))}>
+                <label className="form-label small fw-medium mb-0">
+                  Enlaces de estudio o multimedia
+                </label>
+                <button
+                  type="button"
+                  className="btn btn-link btn-sm ms-auto"
+                  onClick={() =>
+                    setForm((f) => ({
+                      ...f,
+                      enlaces: [...f.enlaces, { titulo: "", url: "" }],
+                    }))
+                  }
+                >
                   <FiPlus /> Agregar enlace
                 </button>
               </div>
               {form.enlaces.map((x, i) => (
                 <div key={i} className="d-flex gap-2 mb-1">
-                  <input className="form-control form-control-sm rounded-3" style={{ maxWidth: 220 }} placeholder="Título" value={x.titulo || ""} onChange={(e) => setForm((f) => ({ ...f, enlaces: f.enlaces.map((y, j) => (j === i ? { ...y, titulo: e.target.value } : y)) }))} />
-                  <input type="url" className="form-control form-control-sm rounded-3" placeholder="https://..." value={x.url} onChange={(e) => setForm((f) => ({ ...f, enlaces: f.enlaces.map((y, j) => (j === i ? { ...y, url: e.target.value } : y)) }))} />
-                  <button type="button" className="btn btn-link btn-sm text-danger" onClick={() => setForm((f) => ({ ...f, enlaces: f.enlaces.filter((_, j) => j !== i) }))}>
+                  <input
+                    className="form-control form-control-sm rounded-3"
+                    style={{ maxWidth: 220 }}
+                    placeholder="Título"
+                    value={x.titulo || ""}
+                    onChange={(e) =>
+                      setForm((f) => ({
+                        ...f,
+                        enlaces: f.enlaces.map((y, j) =>
+                          j === i ? { ...y, titulo: e.target.value } : y,
+                        ),
+                      }))
+                    }
+                  />
+                  <input
+                    type="url"
+                    className="form-control form-control-sm rounded-3"
+                    placeholder="https://..."
+                    value={x.url}
+                    onChange={(e) =>
+                      setForm((f) => ({
+                        ...f,
+                        enlaces: f.enlaces.map((y, j) =>
+                          j === i ? { ...y, url: e.target.value } : y,
+                        ),
+                      }))
+                    }
+                  />
+                  <button
+                    type="button"
+                    className="btn btn-link btn-sm text-danger"
+                    onClick={() =>
+                      setForm((f) => ({
+                        ...f,
+                        enlaces: f.enlaces.filter((_, j) => j !== i),
+                      }))
+                    }
+                  >
                     <FiTrash2 />
                   </button>
                 </div>
@@ -362,41 +583,155 @@ export default function Capacitaciones() {
 
             <div className="mb-3">
               <div className="d-flex align-items-center mb-1">
-                <label className="form-label small fw-medium mb-0">Preguntas (opcional: para marcar hay que responderlas)</label>
+                <label className="form-label small fw-medium mb-0">
+                  Preguntas (opcional: para marcar hay que responderlas)
+                </label>
                 {!form.bloqueaPreguntas && (
-                  <button type="button" className="btn btn-link btn-sm ms-auto" onClick={() => setForm((f) => ({ ...f, preguntas: [...f.preguntas, { texto: "", tipo: "ABIERTA", opcionesTexto: "" }] }))}>
+                  <button
+                    type="button"
+                    className="btn btn-link btn-sm ms-auto"
+                    onClick={() =>
+                      setForm((f) => ({
+                        ...f,
+                        preguntas: [
+                          ...f.preguntas,
+                          { texto: "", tipo: "ABIERTA", opcionesTexto: "" },
+                        ],
+                      }))
+                    }
+                  >
                     <FiPlus /> Agregar pregunta
                   </button>
                 )}
               </div>
-              {form.bloqueaPreguntas && <div className="small text-secondary mb-1">Ya hay asistentes con respuestas: las preguntas no se pueden cambiar.</div>}
+              {form.bloqueaPreguntas && (
+                <div className="small text-secondary mb-1">
+                  Ya hay asistentes con respuestas: las preguntas no se pueden
+                  cambiar.
+                </div>
+              )}
               {form.preguntas.map((p, i) => (
                 <div key={i} className="border rounded-3 p-2 mb-2">
                   <div className="d-flex gap-2">
-                    <input className="form-control form-control-sm rounded-3" placeholder={`Pregunta ${i + 1}`} disabled={form.bloqueaPreguntas} value={p.texto} onChange={(e) => setForm((f) => ({ ...f, preguntas: f.preguntas.map((y, j) => (j === i ? { ...y, texto: e.target.value } : y)) }))} />
-                    <select className="form-select form-select-sm rounded-3" style={{ maxWidth: 190 }} disabled={form.bloqueaPreguntas} value={p.tipo} onChange={(e) => setForm((f) => ({ ...f, preguntas: f.preguntas.map((y, j) => (j === i ? { ...y, tipo: e.target.value } : y)) }))}>
+                    <input
+                      className="form-control form-control-sm rounded-3"
+                      placeholder={`Pregunta ${i + 1}`}
+                      disabled={form.bloqueaPreguntas}
+                      value={p.texto}
+                      onChange={(e) =>
+                        setForm((f) => ({
+                          ...f,
+                          preguntas: f.preguntas.map((y, j) =>
+                            j === i ? { ...y, texto: e.target.value } : y,
+                          ),
+                        }))
+                      }
+                    />
+                    <select
+                      className="form-select form-select-sm rounded-3"
+                      style={{ maxWidth: 190 }}
+                      disabled={form.bloqueaPreguntas}
+                      value={p.tipo}
+                      onChange={(e) =>
+                        setForm((f) => ({
+                          ...f,
+                          preguntas: f.preguntas.map((y, j) =>
+                            j === i ? { ...y, tipo: e.target.value } : y,
+                          ),
+                        }))
+                      }
+                    >
                       <option value="ABIERTA">Respuesta abierta</option>
                       <option value="OPCIONES">Opciones</option>
                     </select>
                     {!form.bloqueaPreguntas && (
-                      <button type="button" className="btn btn-link btn-sm text-danger" onClick={() => setForm((f) => ({ ...f, preguntas: f.preguntas.filter((_, j) => j !== i) }))}>
+                      <button
+                        type="button"
+                        className="btn btn-link btn-sm text-danger"
+                        onClick={() =>
+                          setForm((f) => ({
+                            ...f,
+                            preguntas: f.preguntas.filter((_, j) => j !== i),
+                          }))
+                        }
+                      >
                         <FiTrash2 />
                       </button>
                     )}
                   </div>
                   {p.tipo === "OPCIONES" && (
-                    <textarea className="form-control form-control-sm rounded-3 mt-1" rows={3} placeholder="Una opción por línea (mínimo 2)" disabled={form.bloqueaPreguntas} value={p.opcionesTexto} onChange={(e) => setForm((f) => ({ ...f, preguntas: f.preguntas.map((y, j) => (j === i ? { ...y, opcionesTexto: e.target.value } : y)) }))} />
+                    <>
+                      <textarea
+                        className="form-control form-control-sm rounded-3 mt-1"
+                        rows={3}
+                        placeholder="Una opción por línea (mínimo 2)"
+                        disabled={form.bloqueaPreguntas}
+                        value={p.opcionesTexto}
+                        onChange={(e) =>
+                          setForm((f) => ({
+                            ...f,
+                            preguntas: f.preguntas.map((y, j) =>
+                              j === i
+                                ? { ...y, opcionesTexto: e.target.value }
+                                : y,
+                            ),
+                          }))
+                        }
+                      />
+                      <div className="d-flex align-items-center gap-2 mt-1">
+                        <span className="small text-secondary text-nowrap">
+                          Respuesta correcta
+                        </span>
+                        <select
+                          className="form-select form-select-sm rounded-3"
+                          style={{ maxWidth: 280 }}
+                          disabled={form.bloqueaPreguntas}
+                          value={p.respuestaCorrecta || ""}
+                          onChange={(e) =>
+                            setForm((f) => ({
+                              ...f,
+                              preguntas: f.preguntas.map((y, j) =>
+                                j === i
+                                  ? { ...y, respuestaCorrecta: e.target.value }
+                                  : y,
+                              ),
+                            }))
+                          }
+                        >
+                          <option value="">Sin calificar</option>
+                          {(p.opcionesTexto || "")
+                            .split("\n")
+                            .map((o) => o.trim())
+                            .filter(Boolean)
+                            .map((o) => (
+                              <option key={o} value={o}>
+                                {o}
+                              </option>
+                            ))}
+                        </select>
+                      </div>
+                    </>
                   )}
                 </div>
               ))}
             </div>
 
-            {form.error && <div className="alert alert-danger py-2 small">{form.error}</div>}
+            {form.error && (
+              <div className="alert alert-danger py-2 small">{form.error}</div>
+            )}
             <div className="d-flex justify-content-end gap-2">
-              <button type="button" className="btn btn-outline-secondary btn-sm rounded-3" onClick={() => setForm(null)}>
+              <button
+                type="button"
+                className="btn btn-outline-secondary btn-sm rounded-3"
+                onClick={() => setForm(null)}
+              >
                 Cancelar
               </button>
-              <button type="submit" className="btn btn-brand btn-sm rounded-3" disabled={form.guardando}>
+              <button
+                type="submit"
+                className="btn btn-brand btn-sm rounded-3"
+                disabled={form.guardando}
+              >
                 {form.guardando ? "Guardando..." : "Guardar"}
               </button>
             </div>
@@ -405,14 +740,31 @@ export default function Capacitaciones() {
       )}
 
       {detalle && (
-        <ModalShell title={`Capacitación — ${detalle.tema}`} onClose={() => setDetalle(null)} size="xl">
+        <ModalShell
+          title={`Capacitación — ${detalle.tema}`}
+          onClose={() => setDetalle(null)}
+          size="xl"
+        >
           <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
-            <span className={`badge rounded-pill ${ESTADOS[detalle.estado]?.[1]}`}>{ESTADOS[detalle.estado]?.[0]}</span>
-            <span className="small text-secondary">
-              {fechaCorta(detalle.fecha)} {detalle.hora || ""} · {detalle.finca?.nombre || detalle.lugar?.nombre || "Sin finca"} · Programó {detalle.creador?.nombre || "—"} · {detalle.frecuenciaTexto}
-              {detalle.proximaFecha ? ` (siguiente: ${fechaCorta(detalle.proximaFecha)})` : ""}
+            <span
+              className={`badge rounded-pill ${ESTADOS[detalle.estado]?.[1]}`}
+            >
+              {ESTADOS[detalle.estado]?.[0]}
             </span>
-            <button type="button" className="btn btn-outline-success btn-sm rounded-3 ms-auto d-flex align-items-center gap-1" onClick={() => descargar(detalle)}>
+            <span className="small text-secondary">
+              {fechaCorta(detalle.fecha)} {detalle.hora || ""} ·{" "}
+              {detalle.finca?.nombre || detalle.lugar?.nombre || "Sin finca"} ·
+              Programó {detalle.creador?.nombre || "—"} ·{" "}
+              {detalle.frecuenciaTexto}
+              {detalle.proximaFecha
+                ? ` (siguiente: ${fechaCorta(detalle.proximaFecha)})`
+                : ""}
+            </span>
+            <button
+              type="button"
+              className="btn btn-outline-success btn-sm rounded-3 ms-auto d-flex align-items-center gap-1"
+              onClick={() => descargar(detalle)}
+            >
               <FiDownload /> Descargar registro (Excel)
             </button>
           </div>
@@ -437,6 +789,9 @@ export default function Capacitaciones() {
                   <th>Cargo / Finca</th>
                   <th>Tipo</th>
                   <th>Asistencia</th>
+                  {detalle.preguntas?.some((p) => p.califica) && (
+                    <th className="text-center">Calificación</th>
+                  )}
                   {detalle.preguntas?.length > 0 && <th>Respuestas</th>}
                 </tr>
               </thead>
@@ -445,22 +800,42 @@ export default function Capacitaciones() {
                   <tr key={i.uuid}>
                     <td className="fw-semibold">{i.nombre}</td>
                     <td>{i.documento || "—"}</td>
-                    <td>{[i.cargo, i.fincaNombre].filter(Boolean).join(" / ") || "—"}</td>
+                    <td>
+                      {[i.cargo, i.fincaNombre].filter(Boolean).join(" / ") ||
+                        "—"}
+                    </td>
                     <td>{i.tipo === "USUARIO" ? "Usuario" : "Colaborador"}</td>
                     <td>
                       {i.asistioEn ? (
                         <span className="text-success">
-                          {i.metodo === "BIOMETRICO" ? "Biométrico" : "App"} · {new Date(i.asistioEn).toLocaleString("es-CO", { timeZone: "America/Bogota" })}
+                          {i.metodo === "BIOMETRICO" ? "Biométrico" : "App"} ·{" "}
+                          {new Date(i.asistioEn).toLocaleString("es-CO", {
+                            timeZone: "America/Bogota",
+                          })}
                         </span>
                       ) : (
                         <span className="text-secondary">Pendiente</span>
                       )}
                     </td>
+                    {detalle.preguntas?.some((p) => p.califica) && (
+                      <td className="text-center fw-semibold">
+                        {i.calificacion
+                          ? `${i.calificacion.aciertos}/${i.calificacion.total} · ${i.calificacion.porcentaje}%`
+                          : "—"}
+                      </td>
+                    )}
                     {detalle.preguntas?.length > 0 && (
                       <td>
                         {(i.respuestas || []).map((r, k) => (
                           <div key={k}>
-                            <span className="text-secondary">{r.pregunta}</span> {r.respuesta}
+                            <span className="text-secondary">{r.pregunta}</span>{" "}
+                            {r.respuesta}
+                            {r.correcta === true && (
+                              <span className="text-success ms-1">✓</span>
+                            )}
+                            {r.correcta === false && (
+                              <span className="text-danger ms-1">✗</span>
+                            )}
                           </div>
                         ))}
                       </td>
