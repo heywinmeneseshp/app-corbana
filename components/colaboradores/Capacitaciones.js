@@ -21,8 +21,8 @@ const vacia = () => ({
   capacitadorNombre: "",
   duracion: "",
   competencias: "",
-  frecuencia: "",
-  materialDidactico: "",
+  frecuenciaCada: "",
+  frecuenciaUnidad: "MESES",
   entidad: "",
   dirigidaA: "",
   objetivos: "",
@@ -92,6 +92,8 @@ export default function Capacitaciones() {
         uuid: c.uuid,
         ...Object.fromEntries(Object.keys(vacia()).filter((k) => !["enlaces", "preguntas", "invitados", "fincaUuid", "lugarUuid"].includes(k)).map((k) => [k, c[k] || ""])),
         fecha: String(c.fecha).slice(0, 10),
+        frecuenciaCada: c.frecuenciaCada ? String(c.frecuenciaCada) : "",
+        frecuenciaUnidad: c.frecuenciaUnidad || "MESES",
         fincaUuid: c.finca?.uuid || "",
         lugarUuid: c.lugar?.uuid || "",
         enlaces: c.enlaces || [],
@@ -114,7 +116,10 @@ export default function Capacitaciones() {
     e.preventDefault();
     setForm((f) => ({ ...f, guardando: true, error: "" }));
     const body = {
-      ...Object.fromEntries(["tema", "fecha", "hora", "capacitadorNombre", "duracion", "competencias", "frecuencia", "materialDidactico", "entidad", "dirigidaA", "objetivos", "temasTratados"].map((k) => [k, form[k] || null])),
+      ...Object.fromEntries(["tema", "fecha", "hora", "capacitadorNombre", "duracion", "competencias", "entidad", "dirigidaA", "objetivos", "temasTratados"].map((k) => [k, form[k] || null])),
+      // Frecuencia: vacío = única vez; con número se programa la siguiente al cerrar esta.
+      frecuenciaCada: Number(form.frecuenciaCada) || null,
+      frecuenciaUnidad: Number(form.frecuenciaCada) ? form.frecuenciaUnidad : null,
       tema: form.tema,
       fecha: form.fecha,
       fincaUuid: form.fincaUuid || null,
@@ -297,8 +302,27 @@ export default function Capacitaciones() {
               {campo("capacitadorNombre", "Capacitador")}
               {campo("entidad", "Entidad")}
               {campo("competencias", "Competencias")}
-              {campo("frecuencia", "Frecuencia")}
-              {campo("materialDidactico", "Material didáctico")}
+              <div className="col-md-4">
+                <label className="form-label small fw-medium mb-1">Frecuencia</label>
+                <div className="input-group input-group-sm">
+                  <span className="input-group-text rounded-start-3">Cada</span>
+                  <input
+                    type="number"
+                    min={1}
+                    max={365}
+                    className="form-control"
+                    placeholder="Única vez"
+                    value={form.frecuenciaCada}
+                    onChange={setCampo("frecuenciaCada")}
+                  />
+                  <select className="form-select rounded-end-3" value={form.frecuenciaUnidad} onChange={setCampo("frecuenciaUnidad")}>
+                    <option value="DIAS">días</option>
+                    <option value="SEMANAS">semanas</option>
+                    <option value="MESES">meses</option>
+                  </select>
+                </div>
+                <div className="form-text small">Vacío = única vez. Al cerrarla se programa sola la siguiente.</div>
+              </div>
               {campo("dirigidaA", "Dirigida a (puestos de trabajo)")}
               {campo("objetivos", "Objetivos", { col: "col-md-6", area: true })}
               {campo("temasTratados", "Temas tratados", { col: "col-md-6", area: true })}
@@ -385,7 +409,8 @@ export default function Capacitaciones() {
           <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
             <span className={`badge rounded-pill ${ESTADOS[detalle.estado]?.[1]}`}>{ESTADOS[detalle.estado]?.[0]}</span>
             <span className="small text-secondary">
-              {fechaCorta(detalle.fecha)} {detalle.hora || ""} · {detalle.finca?.nombre || detalle.lugar?.nombre || "Sin finca"} · Programó {detalle.creador?.nombre || "—"}
+              {fechaCorta(detalle.fecha)} {detalle.hora || ""} · {detalle.finca?.nombre || detalle.lugar?.nombre || "Sin finca"} · Programó {detalle.creador?.nombre || "—"} · {detalle.frecuenciaTexto}
+              {detalle.proximaFecha ? ` (siguiente: ${fechaCorta(detalle.proximaFecha)})` : ""}
             </span>
             <button type="button" className="btn btn-outline-success btn-sm rounded-3 ms-auto d-flex align-items-center gap-1" onClick={() => descargar(detalle)}>
               <FiDownload /> Descargar registro (Excel)
