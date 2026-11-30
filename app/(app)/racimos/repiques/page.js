@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { FiPlus, FiTrash2, FiSave, FiRotateCcw, FiInfo, FiCheckCircle, FiAlertTriangle } from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
 import RequirePermission from "@/components/RequirePermission";
+import { useBorradorLocal } from "@/lib/useBorradorLocal";
 import { COLOR_EMOJI, ultimasSemanasConEdad } from "@/lib/semanaColor";
 
 function todayIso() {
@@ -47,6 +48,18 @@ export default function RegistrarRepiquesPage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  // Lo digitado queda guardado en el navegador (no se pierde si se apaga el equipo); se borra al registrar.
+  const borrador = useBorradorLocal(
+    "racimos.repiques",
+    { fincaUuid, semanaRegistroUuid, fechaRegistro, rows },
+    (g) => {
+      if (g.fincaUuid) setFincaUuid(g.fincaUuid);
+      if (g.semanaRegistroUuid) setSemanaRegistroUuid(g.semanaRegistroUuid);
+      if (g.fechaRegistro) setFechaRegistro(g.fechaRegistro);
+      if (Array.isArray(g.rows) && g.rows.length) setRows(g.rows);
+    },
+    { listo: !loading, hayDatos: (v) => v.rows.some((f) => f.loteUuid || f.cantidad) },
+  );
 
   useEffect(() => {
     async function load() {
@@ -207,6 +220,7 @@ export default function RegistrarRepiquesPage() {
 
       setSuccess(`${rows.length} repique(s) registrado(s) correctamente (${totalRacimos} racimos).`);
       setRows([emptyRow()]);
+      borrador.descartar();
     } catch (err) {
       setError(err.message);
     } finally {

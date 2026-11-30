@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { FiPlus, FiTrash2, FiSave, FiRotateCcw, FiPackage, FiCheckCircle, FiAlertTriangle } from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
 import RequirePermission from "@/components/RequirePermission";
+import { useBorradorLocal } from "@/lib/useBorradorLocal";
 
 function todayIso() {
   return new Date().toISOString().slice(0, 10);
@@ -40,6 +41,18 @@ export default function RegistrarEmbolsePage() {
   const [areaValor, setAreaValor] = useState("");
   const [guardandoArea, setGuardandoArea] = useState(false);
   const [success, setSuccess] = useState("");
+  // Lo digitado queda guardado en el navegador (no se pierde si se apaga el equipo); se borra al registrar.
+  const borrador = useBorradorLocal(
+    "racimos.embolses",
+    { fincaUuid, semanaEmbolseUuid, fechaRegistro, rows },
+    (g) => {
+      if (g.fincaUuid) setFincaUuid(g.fincaUuid);
+      if (g.semanaEmbolseUuid) setSemanaEmbolseUuid(g.semanaEmbolseUuid);
+      if (g.fechaRegistro) setFechaRegistro(g.fechaRegistro);
+      if (Array.isArray(g.rows) && g.rows.length) setRows(g.rows);
+    },
+    { listo: !loading, hayDatos: (v) => v.rows.some((f) => f.loteUuid || f.cantidad) },
+  );
 
   useEffect(() => {
     async function load() {
@@ -152,6 +165,7 @@ export default function RegistrarEmbolsePage() {
 
       setSuccess(`${rows.length} embolse(s) registrado(s) correctamente (${totalRacimos} racimos).`);
       setRows([emptyRow()]);
+      borrador.descartar();
     } catch (err) {
       const falta = (err.errores || []).find((e) => e.codigo === "AREA_PRODUCCION_CERO");
       if (falta) {

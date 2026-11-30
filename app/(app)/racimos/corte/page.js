@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { FiPlus, FiTrash2, FiSave, FiRotateCcw, FiInfo, FiCheckCircle, FiAlertTriangle } from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
 import RequirePermission from "@/components/RequirePermission";
+import { useBorradorLocal } from "@/lib/useBorradorLocal";
 import { COLOR_EMOJI, ultimasSemanasConEdad } from "@/lib/semanaColor";
 
 function todayIso() {
@@ -61,6 +62,19 @@ export default function RegistrarCortePage() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState("");
   const [success, setSuccess] = useState("");
+  // Lo digitado queda guardado en el navegador (no se pierde si se apaga el equipo); se borra al registrar.
+  const borrador = useBorradorLocal(
+    "racimos.corte",
+    { fincaUuid, semanaRegistroUuid, fechaRegistro, procesadoRows, recusadoRows },
+    (g) => {
+      if (g.fincaUuid) setFincaUuid(g.fincaUuid);
+      if (g.semanaRegistroUuid) setSemanaRegistroUuid(g.semanaRegistroUuid);
+      if (g.fechaRegistro) setFechaRegistro(g.fechaRegistro);
+      if (Array.isArray(g.procesadoRows) && g.procesadoRows.length) setProcesadoRows(g.procesadoRows);
+      if (Array.isArray(g.recusadoRows) && g.recusadoRows.length) setRecusadoRows(g.recusadoRows);
+    },
+    { listo: !loading, hayDatos: (v) => v.procesadoRows.some((f) => f.loteUuid || f.cantidad) || v.recusadoRows.some((f) => f.loteUuid || f.cantidad) },
+  );
 
   useEffect(() => {
     async function load() {
@@ -255,6 +269,7 @@ export default function RegistrarCortePage() {
       );
       setProcesadoRows([emptyProcesadoRow()]);
       setRecusadoRows([emptyRecusadoRow()]);
+      borrador.descartar();
     } catch (err) {
       setError(err.message);
     } finally {
