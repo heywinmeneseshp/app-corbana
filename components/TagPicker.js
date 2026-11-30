@@ -55,7 +55,12 @@ export default function TagPicker({ items, selected, onChange, placeholder }) {
           className="form-control rounded-3"
           placeholder={placeholder || "Buscar para agregar..."}
           value={query}
-          onChange={(e) => setQuery(e.target.value)}
+          onChange={(e) => {
+            setQuery(e.target.value);
+            // Tras agregar uno la lista se cierra pero el input sigue con el foco: al escribir se vuelve a abrir.
+            updateDropdownRect();
+            setFocused(true);
+          }}
           onFocus={() => {
             updateDropdownRect();
             setFocused(true);
