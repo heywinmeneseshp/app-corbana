@@ -69,6 +69,9 @@ export default function TagPicker({ items, selected, onChange, placeholder }) {
           createPortal(
             <div
               className="bg-white border rounded-3 shadow-sm"
+              // Sin esto el input pierde el foco al presionar y la lista se cierra antes de que el clic termine
+              // (un clic lento o arrastrar la barra de desplazamiento no agregaba nada).
+              onMouseDown={(e) => e.preventDefault()}
               style={{
                 position: "fixed",
                 top: dropdownRect.top,

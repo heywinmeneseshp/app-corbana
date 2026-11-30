@@ -17,6 +17,7 @@ const vacia = () => ({
   fecha: new Date().toISOString().slice(0, 10),
   hora: "",
   fincaUuid: "",
+  lugarUuid: "",
   capacitadorNombre: "",
   duracion: "",
   competencias: "",
@@ -39,7 +40,7 @@ export default function Capacitaciones() {
   const [error, setError] = useState("");
   const [estado, setEstado] = useState("");
   const [fincas, setFincas] = useState([]);
-  const [candidatos, setCandidatos] = useState({ colaboradores: [], usuarios: [] });
+  const [candidatos, setCandidatos] = useState({ colaboradores: [], usuarios: [], lugares: [] });
   const [form, setForm] = useState(null); // { uuid?, ...campos, guardando, error }
   const [detalle, setDetalle] = useState(null);
 
@@ -89,9 +90,10 @@ export default function Capacitaciones() {
       setForm({
         ...vacia(),
         uuid: c.uuid,
-        ...Object.fromEntries(Object.keys(vacia()).filter((k) => !["enlaces", "preguntas", "invitados", "fincaUuid"].includes(k)).map((k) => [k, c[k] || ""])),
+        ...Object.fromEntries(Object.keys(vacia()).filter((k) => !["enlaces", "preguntas", "invitados", "fincaUuid", "lugarUuid"].includes(k)).map((k) => [k, c[k] || ""])),
         fecha: String(c.fecha).slice(0, 10),
         fincaUuid: c.finca?.uuid || "",
+        lugarUuid: c.lugar?.uuid || "",
         enlaces: c.enlaces || [],
         preguntas: (c.preguntas || []).map((p) => ({ texto: p.texto, tipo: p.tipo, opcionesTexto: (p.opciones || []).join("\n") })),
         invitados: (c.invitados || []).map((i) =>
@@ -116,6 +118,7 @@ export default function Capacitaciones() {
       tema: form.tema,
       fecha: form.fecha,
       fincaUuid: form.fincaUuid || null,
+      lugarUuid: form.lugarUuid || null,
       enlaces: form.enlaces.filter((x) => x.url?.trim()).map((x) => ({ titulo: x.titulo || null, url: x.url.trim() })),
       preguntas: form.preguntas
         .filter((p) => p.texto?.trim())
@@ -260,14 +263,32 @@ export default function Capacitaciones() {
             <div className="row g-3 mb-3">
               {campo("tema", "Tema de capacitación", { col: "col-md-8", required: true })}
               <div className="col-md-4">
-                <label className="form-label small fw-medium mb-1">Finca</label>
-                <select className="form-select form-select-sm rounded-3" value={form.fincaUuid} onChange={setCampo("fincaUuid")}>
-                  <option value="">Sin finca</option>
-                  {fincas.map((f) => (
-                    <option key={f.uuid} value={f.uuid}>
-                      {f.nombre}
-                    </option>
-                  ))}
+                <label className="form-label small fw-medium mb-1">Finca o lugar</label>
+                <select
+                  className="form-select form-select-sm rounded-3"
+                  value={form.fincaUuid ? `f:${form.fincaUuid}` : form.lugarUuid ? `l:${form.lugarUuid}` : ""}
+                  onChange={(e) => {
+                    const v = e.target.value;
+                    setForm((f) => ({ ...f, fincaUuid: v.startsWith("f:") ? v.slice(2) : "", lugarUuid: v.startsWith("l:") ? v.slice(2) : "" }));
+                  }}
+                >
+                  <option value="">Sin finca ni lugar</option>
+                  <optgroup label="Fincas">
+                    {fincas.map((f) => (
+                      <option key={f.uuid} value={`f:${f.uuid}`}>
+                        {f.nombre}
+                      </option>
+                    ))}
+                  </optgroup>
+                  {candidatos.lugares?.length > 0 && (
+                    <optgroup label="Lugares">
+                      {candidatos.lugares.map((l) => (
+                        <option key={l.uuid} value={`l:${l.uuid}`}>
+                          {l.nombre}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
                 </select>
               </div>
               {campo("fecha", "Fecha", { type: "date", required: true })}
