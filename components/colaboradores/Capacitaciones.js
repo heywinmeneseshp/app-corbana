@@ -248,13 +248,9 @@ export default function Capacitaciones() {
 
   async function descargar(c) {
     try {
-      const { descargarRegistroCapacitacion } =
-        await import("@/lib/capacitacionExport");
-      const r = await descargarRegistroCapacitacion(c);
-      if (r.excedidos)
-        window.alert(
-          `El formato tiene espacio para 132 asistentes: ${r.excedidos} no quedaron en el Excel.`,
-        );
+      // Registro en PDF con el formato de la hoja REGISTRO (33 asistentes por hoja).
+      const { descargarRegistroCapacitacionPdf } = await import("@/lib/capacitacionPdf");
+      await descargarRegistroCapacitacionPdf(c);
     } catch (err) {
       setError(err.message);
     }
@@ -458,7 +454,7 @@ export default function Capacitaciones() {
               {campo("fecha", "Fecha", { type: "date", required: true })}
               {campo("hora", "Hora", { type: "time" })}
               {campo("duracion", "Duración (ej. 2 horas)")}
-              {campo("capacitadorNombre", "Capacitador")}
+              {campo("capacitadorNombre", "Capacitador (quien dicta y firma)", { required: true })}
               {campo("entidad", "Entidad")}
               {campo("competencias", "Competencias")}
               <div className="col-md-4">
@@ -765,7 +761,7 @@ export default function Capacitaciones() {
               className="btn btn-outline-success btn-sm rounded-3 ms-auto d-flex align-items-center gap-1"
               onClick={() => descargar(detalle)}
             >
-              <FiDownload /> Descargar registro (Excel)
+              <FiDownload /> Descargar registro (PDF)
             </button>
           </div>
           {detalle.enlaces?.length > 0 && (
