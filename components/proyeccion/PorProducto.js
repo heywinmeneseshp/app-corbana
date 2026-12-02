@@ -215,7 +215,7 @@ function NuevoProductoModal({ onClose, onCreado }) {
 // Opcionales (Proyección semanal): `ajustes` { semanaCodigo: { productoUuid: cajas } } y `onAjustar(semana, uuid, cajas|null)` para editar
 // celdas a mano; `onResumen` recibe el resumen por semana (para guardar versiones); `versionAnterior` { nombre, productos } agrega las
 // columnas de comparación con esa versión.
-export default function PorProducto({ resultado, ocultas, productos, onChange, puedeEditar, nombreEscenario = "", soloNormal = false, filtroCliente = false, onEnviar = null, ajustes = null, onAjustar = null, onResumen = null, versionAnterior = null }) {
+export default function PorProducto({ resultado, ocultas, productos, onChange, puedeEditar, nombreEscenario = "", soloNormal = false, filtroCliente = false, onEnviar = null, ajustes = null, onAjustar = null, onResumen = null, versionAnterior = null, abreviaturas = null, onAbreviar = null, compacta = false }) {
   const tasa = resultado.meta.tasaConversion ?? 18.6;
   const [catalogo, setCatalogo] = useState([]);
   const [texto, setTexto] = useState("");
@@ -245,6 +245,8 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
   }, []);
 
   const etiqueta = (p) => (p.codigo ? `${p.nombre} (${p.codigo})` : p.nombre);
+  // Nombre corto de la columna: la abreviatura si la hay (Proyección semanal), si no el nombre.
+  const corto = (p) => abreviaturas?.[p.uuid] || p.nombre;
   const porEtiqueta = useMemo(() => new Map(catalogo.map((p) => [etiqueta(p), p])), [catalogo]);
   const disponibles = catalogo.filter((p) => !productos.some((x) => x.uuid === p.uuid) && ((modo !== "CONTENEDORES" && modo !== "MANUAL") || cajasContenedor(p) > 0));
   // Mezcla general = todo menos los productos FINCA (esos solo toman la fruta de sus fincas).
@@ -515,7 +517,7 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
     const fino = { style: "thin", color: { argb: "FFB9C9BE" } };
     const todosFinos = { top: fino, bottom: fino, left: fino, right: fino };
     const centrado = { horizontal: "center", vertical: "middle", wrapText: true };
-    const titulosProd = prodVista.map((p) => p.nombre); // solo el nombre del producto
+    const titulosProd = prodVista.map((p) => corto(p)); // nombre (o abreviatura) del producto
     const cabeceras = [periodoNombre("semana"), `Cajas ${fmt(tasa, 1)}`, "Kilos", ...titulosProd, "Total cajas\nuna a una", `Asignado ${fmt(tasa, 1)}\nconvertido`, `Diferencia ${fmt(tasa, 1)}\nasignado − proyectado`, ...(verProd ? [`${nombreVersion}\ntotal cajas`, "Dif.\nvs. versión"] : [])];
     const idxTotalCajas = 3 + prodVista.length + 1; // columna (1-based) de «Total cajas»
     const idxDif186 = idxTotalCajas + 2; // «Diferencia 18,6» (con un decimal)
@@ -654,7 +656,34 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
               )}
               {productos.map((p) => (
                 <tr key={p.uuid}>
-                  <td className="fw-medium">{etiqueta(p)}</td>
+                  <td className="fw-medium">
+                    {etiqueta(p)}
+                    {(onAbreviar || abreviaturas?.[p.uuid]) && (
+                      <div className="d-flex align-items-center gap-1 mt-1" style={{ fontSize: "0.72rem" }}>
+                        <span className="text-secondary">Abrev.:</span>
+                        {onAbreviar ? (
+                          <input
+                            key={`${p.uuid}-${abreviaturas?.[p.uuid] || ""}`}
+                            type="text"
+                            maxLength={20}
+                            defaultValue={abreviaturas?.[p.uuid] || ""}
+                            placeholder="sin abreviatura"
+                            className="form-control form-control-sm py-0 px-1"
+                            style={{ width: 110, fontSize: "0.72rem", border: 0, borderBottom: "1px dashed #adb5bd", borderRadius: 0, background: "transparent" }}
+                            onBlur={(e) => {
+                              const v = e.target.value.trim();
+                              if (v !== (abreviaturas?.[p.uuid] || "")) onAbreviar(p.uuid, v);
+                            }}
+                            onKeyDown={(e) => {
+                              if (e.key === "Enter") e.currentTarget.blur();
+                            }}
+                          />
+                        ) : (
+                          <span className="fw-semibold">{abreviaturas[p.uuid]}</span>
+                        )}
+                      </div>
+                    )}
+                  </td>
                   <td className="text-end">{fmt(p.pesoNeto, 3)}</td>
                   <td className="text-end">
                     {p.modo === "CONTENEDORES" || p.modo === "FINCA" || p.modo === "MANUAL" ? (
@@ -890,7 +919,11 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
             <div className="alert alert-warning py-2 small">En {semanasFaltantes} semana(s) los kilos no alcanzan para los contenedores y porcentajes pedidos: se asignan en ese orden hasta agotarlos y el resto queda en 0.</div>
           )}
           <div className="table-responsive" style={{ maxHeight: "60vh" }}>
-            <table className="table table-sm table-hover table-bordered align-middle mb-0 small" style={{ whiteSpace: "nowrap", "--bs-table-border-color": "#b9c9be" }}>
+            {compacta && <style>{".tabla-compacta > :not(caption) > * > * { padding: 0.15rem 0.35rem; }"}</style>}
+            <table
+              className={`table table-sm table-hover table-bordered align-middle mb-0 small${compacta ? " tabla-compacta" : ""}`}
+              style={{ whiteSpace: "nowrap", "--bs-table-border-color": "#b9c9be", ...(compacta ? { fontSize: "0.74rem", width: "auto" } : {}) }}
+            >
               <thead style={{ position: "sticky", top: 0, zIndex: 2 }}>
                 <tr>
                   <th className="text-center" style={{ position: "sticky", left: 0, ...encabezado, zIndex: 3, minWidth: periodo === "mes" ? 140 : 90 }}>{periodo === "mes" ? "Mes" : "Semana"}</th>
@@ -901,11 +934,13 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
                     Kilos
                   </th>
                   {prodVista.map((p) => (
-                    <th key={p.uuid} className="text-center" style={{ ...encabezado, minWidth: 120 }} title={`${detalleModo(p)} · ${fmt(p.pesoNeto, 3)} kg por caja`}>
-                      {p.nombre}
-                      <div className="fw-normal" style={{ fontSize: "0.7rem" }}>
-                        {detalleModo(p)} · {fmt(p.pesoNeto, 2)} kg
-                      </div>
+                    <th key={p.uuid} className="text-center" style={{ ...encabezado, minWidth: compacta ? 0 : 120 }} title={`${p.nombre} · ${detalleModo(p)} · ${fmt(p.pesoNeto, 3)} kg por caja`}>
+                      {corto(p)}
+                      {!compacta && (
+                        <div className="fw-normal" style={{ fontSize: "0.7rem" }}>
+                          {detalleModo(p)} · {fmt(p.pesoNeto, 2)} kg
+                        </div>
+                      )}
                     </th>
                   ))}
                   <th className="text-center" style={{ ...encabezado, minWidth: 120 }} title="Suma de las cajas de todos los productos, una a una, sin convertir">
@@ -921,13 +956,13 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
                       convertido
                     </div>
                   </th>
-                  <th className="text-center" style={{ ...encabezado, minWidth: 120 }} title="Asignado − proyectado, en cajas de referencia: positivo = se asigna de más; negativo = se asigna de menos (por el redondeo a contenedores)">
+                  </>)}
+                  <th className="text-center" style={{ ...encabezado, minWidth: compacta ? 0 : 120 }} title="Asignado − proyectado, en cajas de referencia: positivo = se asigna de más; negativo = se asigna de menos (por el redondeo a contenedores)">
                     Diferencia {fmt(tasa, 1)}
                     <div className="fw-normal" style={{ fontSize: "0.7rem" }}>
                       asignado − proyectado
                     </div>
                   </th>
-                  </>)}
                   {verProd && (
                     <>
                       <th className="text-center" style={{ ...encabezado, minWidth: 120 }} title="Total de cajas (una a una) de la última versión guardada o enviada">
@@ -1093,11 +1128,11 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
                     </td>
                     {!cliente && (<>
                     <td className="text-center" style={sub}>{fmt(asignado18(f.productos))}</td>
+                    </>)}
                     <td style={sub} className={`text-center fw-semibold ${asignado18(f.productos) - f.cajas < -0.5 ? "text-danger" : asignado18(f.productos) - f.cajas > 0.5 ? "text-success" : ""}`} title={`${fmt(kgAsignados(f.productos) - f.kg)} kg`}>
                       {asignado18(f.productos) - f.cajas > 0 ? "+" : ""}
                       {fmt(asignado18(f.productos) - f.cajas, 1)}
                     </td>
-                    </>)}
                     {verProd && (() => {
                       const ver = totalVersionFila(f);
                       const dif = ver === null ? null : Math.round(sumaCajas(f.productos) - ver);
@@ -1129,11 +1164,11 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
                   </td>
                   {!cliente && (<>
                   <td className="text-center" style={{ background: pie }}>{fmt(asignado18(totales.productos))}</td>
+                  </>)}
                   <td className="text-center" style={{ background: pie }} title={`${fmt(kgAsignados(totales.productos) - totales.kg)} kg`}>
                     {asignado18(totales.productos) - totales.cajas > 0 ? "+" : ""}
                     {fmt(asignado18(totales.productos) - totales.cajas, 1)}
                   </td>
-                  </>)}
                   {verProd && (
                     <>
                       <td className="text-center" style={{ background: pie }}>{fmt(totalVersionAnio)}</td>

@@ -71,7 +71,12 @@ function ProductosSemanal({ data, puedeEditar, onEnviar, onResumen }) {
   const [abierto, setAbierto] = useState(true);
   // Ajustes a mano por celda (semana × producto), para todos: { semanaCodigo: { productoUuid: cajas } }.
   const [ajustes, setAjustes] = useState({});
+  // Abreviaturas de los productos para las columnas: { productoUuid: "BFT" }.
+  const [abreviaturas, setAbreviaturas] = useState({});
   useEffect(() => {
+    apiFetch("/pronostico/productos/abreviaturas")
+      .then((r) => setAbreviaturas(r || {}))
+      .catch(() => {});
     apiFetch("/pronostico/productos")
       .then((r) => {
         setCfg(r);
@@ -81,6 +86,15 @@ function ProductosSemanal({ data, puedeEditar, onEnviar, onResumen }) {
     apiFetch("/pronostico/productos/ajustes")
       .then((r) => setAjustes(r || {}))
       .catch(() => {});
+  }, []);
+  const abreviar = useCallback(async (productoUuid, abreviatura) => {
+    setError("");
+    try {
+      const r = await apiFetch("/pronostico/productos/abreviaturas", { method: "PUT", body: JSON.stringify({ productoUuid, abreviatura }) });
+      setAbreviaturas(r || {});
+    } catch (err) {
+      setError(err.message);
+    }
   }, []);
   const ajustar = useCallback(async (semanaCodigo, productoUuid, cajas, extra = {}) => {
     setError("");
@@ -215,6 +229,9 @@ function ProductosSemanal({ data, puedeEditar, onEnviar, onResumen }) {
               onEnviar={onEnviar}
               ajustes={ajustes}
               onAjustar={puedeEditar ? ajustar : null}
+              abreviaturas={abreviaturas}
+              onAbreviar={puedeEditar ? abreviar : null}
+              compacta
               onResumen={onResumen}
               versionAnterior={data.meta?.ultimoEnvio}
             />
