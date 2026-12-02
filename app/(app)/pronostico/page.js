@@ -248,13 +248,41 @@ function EstimacionFincasModal({ detalle, onClose }) {
 
 // Patrón de corte de las últimas 5 semanas liquidadas: cada fila es la cinta que cumplió 12 semanas en esa semana liquidada (cosecha terminada): % de lo procesado en cada edad y
 // aprovechamiento ((procesado + recusado) ÷ embolsado), como en el panel inicial y Estimaciones. `porGrupo`: { [fincaUuid | "GLOBAL"]: filas }.
-function PatronCorteCard({ porGrupo, grupos }) {
+function PatronCorteCard({ porGrupo, grupos, manuales, puedeEditar, onGuardado }) {
   const [grupo, setGrupo] = useState(grupos[0]?.clave);
   const filas = porGrupo?.[grupo] || [];
   const promedio = EDADES_COSECHA.map((e) => {
     const v = filas.map((f) => f.porEdad.find((p) => p.edad === e)?.porcentaje).filter((x) => x != null);
     return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null;
   });
+  // Fila «Para estimar»: los % que usa la proyección en las semanas estimadas. Por defecto el promedio; si se guardan a mano, esos.
+  const manual = manuales?.[grupo] || null;
+  const inicial = () => EDADES_COSECHA.map((e, i) => (manual ? String(manual[e] ?? 0) : promedio[i] == null ? "" : promedio[i].toFixed(1)));
+  const [editando, setEditando] = useState(null); // array de textos mientras se edita
+  const [guardando, setGuardando] = useState(false);
+  const [errorPatron, setErrorPatron] = useState("");
+  const valores = editando || inicial();
+  const suma = valores.reduce((a, v) => a + (Number(String(v).replace(",", ".")) || 0), 0);
+  async function guardarPatron(porcentajes) {
+    setGuardando(true);
+    setErrorPatron("");
+    try {
+      await apiFetch("/pronostico/patron-manual", { method: "PUT", body: JSON.stringify({ fincaUuid: grupo === "GLOBAL" ? null : grupo, porcentajes }) });
+      setEditando(null);
+      onGuardado?.();
+    } catch (err) {
+      setErrorPatron(err.message);
+    } finally {
+      setGuardando(false);
+    }
+  }
+  function guardar() {
+    if (Math.abs(suma - 100) > 0.5) {
+      setErrorPatron(`Los porcentajes deben sumar 100 % (suman ${suma.toFixed(1)} %).`);
+      return;
+    }
+    guardarPatron(Object.fromEntries(EDADES_COSECHA.map((e, i) => [e, Number(String(valores[i]).replace(",", ".")) || 0])));
+  }
   const aprov = filas.map((f) => f.aprovechamiento).filter((x) => x != null);
   const aprovProm = aprov.length ? aprov.reduce((a, b) => a + b, 0) / aprov.length : null;
   return (
@@ -271,7 +299,7 @@ function PatronCorteCard({ porGrupo, grupos }) {
           </select>
         )}
       </div>
-      <div className="small text-secondary mb-2">Cada fila es la cinta (semana de embolse) que cumplió 12 semanas en la semana liquidada indicada (últimas 5 liquidadas); muestra el % de sus racimos procesados que se cortó en cada edad.</div>
+      <div className="small text-secondary mb-2">Cada fila es la cinta (semana de embolse) que cumplió 12 semanas en la semana liquidada indicada (últimas 5 liquidadas); muestra el % de sus racimos procesados que se cortó en cada edad. La fila «Para estimar» es el reparto por edad que usa la proyección en las semanas estimadas: por defecto el promedio; puedes cambiarlo (debe sumar 100 %).</div>
       {filas.length === 0 ? (
         <div className="small text-secondary">Todavía no hay semanas liquidadas.</div>
       ) : (
@@ -314,8 +342,53 @@ function PatronCorteCard({ porGrupo, grupos }) {
                 ))}
                 <td>{aprovProm == null ? "—" : `${(aprovProm * 100).toFixed(1)}%`}</td>
               </tr>
+              <tr className={manual ? "table-warning" : ""}>
+                <td colSpan={2} className="fw-semibold text-start" title="Los % por edad que usa la proyección en las semanas estimadas">
+                  Para estimar{manual ? " (editado)" : ""}
+                </td>
+                {EDADES_COSECHA.map((e, i) =>
+                  puedeEditar ? (
+                    <td key={e} className="p-1">
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        className="form-control form-control-sm text-center px-1"
+                        style={{ minWidth: 52 }}
+                        value={valores[i]}
+                        onChange={(ev) => setEditando(valores.map((v, j) => (j === i ? ev.target.value : v)))}
+                        onKeyDown={(ev) => ev.key === "Enter" && guardar()}
+                      />
+                    </td>
+                  ) : (
+                    <td key={e}>{valores[i] === "" ? "—" : `${Number(valores[i]).toFixed(1)}%`}</td>
+                  ),
+                )}
+                <td className={Math.abs(suma - 100) > 0.5 ? "text-danger fw-semibold" : "text-secondary"} title="Suma de los %">
+                  {suma.toFixed(1)}%
+                </td>
+              </tr>
             </tfoot>
           </table>
+        </div>
+      )}
+      {puedeEditar && filas.length > 0 && (
+        <div className="d-flex align-items-center justify-content-end gap-2 mt-2">
+          {errorPatron && <span className="small text-danger me-auto">{errorPatron}</span>}
+          {editando && (
+            <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => { setEditando(null); setErrorPatron(""); }} disabled={guardando}>
+              Cancelar
+            </button>
+          )}
+          {manual && !editando && (
+            <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => guardarPatron(null)} disabled={guardando} title="Volver a estimar con el promedio de las últimas 5 liquidadas">
+              Usar el promedio
+            </button>
+          )}
+          {editando && (
+            <button type="button" className="btn btn-sm btn-primary" onClick={guardar} disabled={guardando}>
+              {guardando ? "Guardando…" : "Guardar y recalcular"}
+            </button>
+          )}
         </div>
       )}
     </div>
@@ -888,6 +961,9 @@ function PronosticoSemanal() {
             <PatronCorteCard
               key={Object.keys(data.patronCorte || {}).join(",")}
               porGrupo={data.patronCorte}
+              manuales={data.patronManual}
+              puedeEditar={puedeEditarRatio && !data.meta?.simulacion}
+              onGuardado={handleConsultar}
               grupos={[...new Map(data.rows.map((r) => [r.fincaUuid ?? "GLOBAL", { clave: r.fincaUuid ?? "GLOBAL", nombre: r.fincaNombre || "Todas las fincas" }])).values()]}
             />
           </div>
