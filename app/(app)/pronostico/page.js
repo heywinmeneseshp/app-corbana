@@ -1,6 +1,6 @@
 "use client";
 
-import { Fragment, useEffect, useMemo, useState } from "react";
+import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
 import { FiActivity, FiDownload, FiSend, FiSave, FiRefreshCw, FiChevronDown, FiChevronUp, FiAlertTriangle, FiBarChart2, FiChevronRight } from "react-icons/fi";
 import { apiFetch, apiFetchBlob } from "@/lib/api";
@@ -63,12 +63,14 @@ const SIN_OCULTAS = new Set();
 
 // Cajas por producto de la proyección semanal: reparte las Cajas Proyectadas de cada semana con la misma lógica de la proyección anual.
 // Usa su propia configuración si está guardada; si no, la del escenario anual (y se puede volver a ella).
-function ProductosSemanal({ data, puedeEditar, onEnviar }) {
+function ProductosSemanal({ data, puedeEditar, onEnviar, onResumen }) {
   const [cfg, setCfg] = useState(null); // { origen, escenario, productos }
   const [productos, setProductos] = useState([]);
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
-  const [abierto, setAbierto] = useState(false);
+  const [abierto, setAbierto] = useState(true);
+  // Ajustes a mano por celda (semana × producto), para todos: { semanaCodigo: { productoUuid: cajas } }.
+  const [ajustes, setAjustes] = useState({});
   useEffect(() => {
     apiFetch("/pronostico/productos")
       .then((r) => {
@@ -76,6 +78,19 @@ function ProductosSemanal({ data, puedeEditar, onEnviar }) {
         setProductos(r.productos || []);
       })
       .catch((err) => setError(err.message));
+    apiFetch("/pronostico/productos/ajustes")
+      .then((r) => setAjustes(r || {}))
+      .catch(() => {});
+  }, []);
+  const ajustar = useCallback(async (semanaCodigo, productoUuid, cajas) => {
+    setError("");
+    try {
+      const r = await apiFetch("/pronostico/productos/ajustes", { method: "PUT", body: JSON.stringify({ semanaCodigo, productoUuid, cajas }) });
+      setAjustes(r || {});
+    } catch (err) {
+      setError(err.message);
+      throw err;
+    }
   }, []);
   const resultado = useMemo(() => {
     const cajasDe = (r, extra) => (extra ?? r.cajas20kg) + (r.cajasAdicionales || 0);
@@ -187,7 +202,23 @@ function ProductosSemanal({ data, puedeEditar, onEnviar }) {
               )}
             </div>
           )}
-          {cfg && <PorProducto resultado={resultado} ocultas={SIN_OCULTAS} productos={productos} onChange={setProductos} puedeEditar={puedeEditar} nombreEscenario="Proyección semanal" soloNormal filtroCliente onEnviar={onEnviar} />}
+          {cfg && (
+            <PorProducto
+              resultado={resultado}
+              ocultas={SIN_OCULTAS}
+              productos={productos}
+              onChange={setProductos}
+              puedeEditar={puedeEditar}
+              nombreEscenario="Proyección semanal"
+              soloNormal
+              filtroCliente
+              onEnviar={onEnviar}
+              ajustes={ajustes}
+              onAjustar={puedeEditar ? ajustar : null}
+              onResumen={onResumen}
+              versionAnterior={data.meta?.ultimoEnvio}
+            />
+          )}
         </div>
       )}
     </div>
@@ -254,10 +285,11 @@ function fechaHora(v) {
   return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleString("es-CO", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
 // `adjunto` ({ nombre, base64 }): en vez del Excel general se envía ese (p. ej. el de cajas por producto).
-function EnviarProyeccionModal({ params, ultimoEnvio, adjunto, onClose, onEnviado }) {
+function EnviarProyeccionModal({ params, ultimoEnvio, adjunto, productos, onClose, onEnviado }) {
   const [correos, setCorreos] = useState([]);
   const [nuevo, setNuevo] = useState("");
   const [mensaje, setMensaje] = useState("");
+  const [nombreVersion, setNombreVersion] = useState("");
   const [cargando, setCargando] = useState(true);
   const [enviando, setEnviando] = useState(false);
   const [error, setError] = useState("");
@@ -290,7 +322,7 @@ function EnviarProyeccionModal({ params, ultimoEnvio, adjunto, onClose, onEnviad
     setEnviando(true);
     setError("");
     try {
-      const r = await apiFetch(`/pronostico/enviar?${params}`, { method: "POST", body: JSON.stringify({ destinatarios: pendientes, mensaje: mensaje.trim() || null, adjunto: adjunto || null }) });
+      const r = await apiFetch(`/pronostico/enviar?${params}`, { method: "POST", body: JSON.stringify({ destinatarios: pendientes, mensaje: mensaje.trim() || null, adjunto: adjunto || null, nombre: nombreVersion.trim() || null, productos: productos || null }) });
       onEnviado?.(r?.fallas?.length ? `Enviada a ${r.enviados} de ${r.destinatarios.length} correos (falló: ${r.fallas.map((f) => f.email).join(", ")}).` : `Proyección enviada a ${r?.enviados ?? pendientes.length} correo(s).`);
     } catch (err) {
       setError(err.message);
@@ -337,6 +369,8 @@ function EnviarProyeccionModal({ params, ultimoEnvio, adjunto, onClose, onEnviad
           Agregar
         </button>
       </div>
+      <label className="form-label small fw-medium mb-1">Nombre de la versión (opcional)</label>
+      <input type="text" className="form-control form-control-sm mb-2" maxLength={120} value={nombreVersion} onChange={(e) => setNombreVersion(e.target.value)} placeholder="Por defecto: Enviada dd/mm hh:mm" />
       <label className="form-label small fw-medium mb-1">Mensaje (opcional)</label>
       <textarea className="form-control form-control-sm mb-2" rows={3} value={mensaje} onChange={(e) => setMensaje(e.target.value)} placeholder="Adjunto la proyección semanal de cajas…" />
       {ultimoEnvio && (
@@ -616,6 +650,11 @@ function PronosticoSemanal() {
   const [enviarAbierto, setEnviarAbierto] = useState(false);
   const [adjuntoEnvio, setAdjuntoEnvio] = useState(null);
   const [guardandoVersion, setGuardandoVersion] = useState(false);
+  // Resumen de Cajas por producto (lo entrega la tabla de productos) para guardarlo con la versión.
+  const resumenProductos = useRef(null);
+  const recibirResumen = useCallback((r) => {
+    resumenProductos.current = r;
+  }, []);
   const [avisoEnvio, setAvisoEnvio] = useState("");
   // Indicador cuyas gráficas se muestran (null = cerrado).
   const [graficas, setGraficas] = useState(null);
@@ -674,11 +713,16 @@ function PronosticoSemanal() {
 
   // Guarda la versión actual (sin correo): las columnas Versión/Dif. comparan contra la última versión, enviada o guardada.
   async function guardarVersion() {
-    if (!window.confirm("¿Guardar las Cajas Proyectadas actuales como nueva versión? La tabla comparará contra ella.")) return;
+    const sugerido = `${data?.meta?.semanaInicio?.codigo || "Versión"} v${new Date().toLocaleDateString("es-CO", { day: "2-digit", month: "2-digit" })}`;
+    const nombre = window.prompt("Nombre de la versión (la tabla comparará contra ella):", sugerido);
+    if (nombre === null) return;
     setGuardandoVersion(true);
     try {
-      await apiFetch(`/pronostico/version?${buildParams().toString()}`, { method: "POST" });
-      setAvisoEnvio("Versión guardada.");
+      const r = await apiFetch(`/pronostico/version?${buildParams().toString()}`, {
+        method: "POST",
+        body: JSON.stringify({ nombre: nombre.trim() || null, productos: resumenProductos.current }),
+      });
+      setAvisoEnvio(`Versión «${r?.nombre || nombre}» guardada.`);
       await handleConsultar();
     } catch (err) {
       setError(err.message);
@@ -920,6 +964,7 @@ function PronosticoSemanal() {
                 params={buildParams().toString()}
                 ultimoEnvio={data?.meta?.ultimoEnvio}
                 adjunto={adjuntoEnvio}
+                productos={resumenProductos.current}
                 onClose={() => setEnviarAbierto(false)}
                 onEnviado={(msg) => {
                   setEnviarAbierto(false);
@@ -1441,6 +1486,7 @@ function PronosticoSemanal() {
         {data && data.rows.length > 0 && !data.meta?.simulacion && <ProductosSemanal
             data={data}
             puedeEditar={puedeEditarRatio}
+            onResumen={recibirResumen}
             onEnviar={
               puedeEditarRatio
                 ? (adj) => {

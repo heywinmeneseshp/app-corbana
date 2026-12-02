@@ -49,10 +49,20 @@ const aplicaEnSemana = (p, numeroSemana) => {
 
 // FINCA (primero): el producto llena solo los contenedores completos que alcanza con la fruta de sus fincas (`kgPorFinca`); lo que
 // sobra de esas fincas entra al reparto general con las demás. Nunca toma fruta de otras fincas.
-function repartirKilos(kg, lista, numeroSemana, kgPorFinca = {}) {
+// `fijos` ({ productoUuid: cajas }): celdas ajustadas a mano; se asignan primero y esos productos no entran al reparto de la semana.
+function repartirKilos(kg, listaCompleta, numeroSemana, kgPorFinca = {}, fijos = null) {
   let restante = kg;
   const cajas = {};
   let faltante = false;
+  const esFijo = (p) => fijos && fijos[p.uuid] !== null && fijos[p.uuid] !== undefined;
+  for (const p of listaCompleta.filter(esFijo)) {
+    const n = Number(fijos[p.uuid]) || 0;
+    cajas[p.uuid] = n;
+    restante -= n * (Number(p.pesoNeto) || 0);
+  }
+  if (restante < -0.0001) faltante = true;
+  restante = Math.max(0, restante);
+  const lista = listaCompleta.filter((p) => !esFijo(p));
   for (const p of lista.filter((x) => x.modo === "FINCA")) {
     const kgFincas = (p.fincaUuids || []).reduce((a, u) => a + (kgPorFinca[u] || 0), 0);
     if (!(p.pesoNeto > 0)) {
@@ -202,7 +212,10 @@ function NuevoProductoModal({ onClose, onCreado }) {
 // `soloNormal`: sin el selector conservador / normal / optimista (la proyección semanal reparte solo las cajas normales).
 // `filtroCliente`: muestra un selector de cliente (según los clientes de cada producto) para ver solo las cajas de ese cliente.
 // `onEnviar` (opcional): muestra el botón «Enviar» junto a «Descargar Excel» y le entrega el mismo Excel ({ nombre, base64 }).
-export default function PorProducto({ resultado, ocultas, productos, onChange, puedeEditar, nombreEscenario = "", soloNormal = false, filtroCliente = false, onEnviar = null }) {
+// Opcionales (Proyección semanal): `ajustes` { semanaCodigo: { productoUuid: cajas } } y `onAjustar(semana, uuid, cajas|null)` para editar
+// celdas a mano; `onResumen` recibe el resumen por semana (para guardar versiones); `versionAnterior` { nombre, productos } agrega las
+// columnas de comparación con esa versión.
+export default function PorProducto({ resultado, ocultas, productos, onChange, puedeEditar, nombreEscenario = "", soloNormal = false, filtroCliente = false, onEnviar = null, ajustes = null, onAjustar = null, onResumen = null, versionAnterior = null }) {
   const tasa = resultado.meta.tasaConversion ?? 18.6;
   const [catalogo, setCatalogo] = useState([]);
   const [texto, setTexto] = useState("");
@@ -327,9 +340,64 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
   const filasSemana = semanas.map((s) => {
     const kg = s.cajas * tasa;
     const kgPorFinca = Object.fromEntries(Object.entries(s.porFinca).map(([u, c]) => [u, c * tasa]));
-    const rep = repartirKilos(kg, productos, s.numeroSemana, kgPorFinca);
-    return { ...s, titulo: s.semanaCodigo, kg, faltante: rep.faltante, sinAsignar: rep.sinAsignar, productos: rep.cajas };
+    const fijos = ajustes?.[s.semanaCodigo] || null;
+    const rep = repartirKilos(kg, productos, s.numeroSemana, kgPorFinca, fijos);
+    return { ...s, titulo: s.semanaCodigo, kg, faltante: rep.faltante, sinAsignar: rep.sinAsignar, productos: rep.cajas, ajustados: fijos || {} };
   });
+  // Resumen por semana para guardar con la versión (total de cajas una a una y por producto).
+  const resumenJson = JSON.stringify(
+    Object.fromEntries(
+      filasSemana.map((f) => [
+        f.semanaCodigo,
+        {
+          total: Math.round(productos.reduce((a, p) => a + (f.productos[p.uuid] || 0), 0)),
+          porProducto: Object.fromEntries(productos.map((p) => [p.uuid, f.productos[p.uuid] === null || f.productos[p.uuid] === undefined ? null : Math.round(f.productos[p.uuid])])),
+        },
+      ]),
+    ),
+  );
+  useEffect(() => {
+    onResumen?.(JSON.parse(resumenJson));
+  }, [resumenJson, onResumen]);
+  // Comparación con la última versión guardada: total de cajas (de los productos visibles) por semana; meses y semestres suman sus semanas.
+  const verProd = versionAnterior?.productos || null;
+  const totalVersionSemana = (codigo) => {
+    const v = verProd?.[codigo];
+    if (!v) return null;
+    return prodVista.reduce((a, p) => a + (Number(v.porProducto?.[p.uuid]) || 0), 0);
+  };
+  const totalVersionFila = (f) => {
+    if (!verProd) return null;
+    let semanasDeFila;
+    if (!f.esSubtotal && periodo === "semana") semanasDeFila = [f];
+    else if (f.esSemestre) semanasDeFila = filasSemana.filter((x) => (f.clave === "sem-1" ? mesDe(x.fechaInicio) <= 5 : mesDe(x.fechaInicio) >= 6));
+    else semanasDeFila = filasSemana.filter((x) => mesDe(x.fechaInicio) === f.clave);
+    const vals = semanasDeFila.map((x) => totalVersionSemana(x.semanaCodigo)).filter((v) => v !== null);
+    return vals.length ? vals.reduce((a, b) => a + b, 0) : null;
+  };
+  const totalVersionAnio = verProd ? filasSemana.map((x) => totalVersionSemana(x.semanaCodigo)).filter((v) => v !== null).reduce((a, b) => a + b, 0) : null;
+  const nombreVersion = versionAnterior?.nombre || "Última versión";
+  // Edición a mano de una celda (semana × producto), en contenedores o en cajas.
+  const [editCelda, setEditCelda] = useState(null); // { semanaCodigo, uuid, unidad, valor }
+  const [guardandoCelda, setGuardandoCelda] = useState(false);
+  const puedeAjustar = Boolean(puedeEditar && onAjustar && periodo === "semana");
+  async function guardarCelda(quitar = false) {
+    if (!editCelda) return;
+    const prod = productos.find((x) => x.uuid === editCelda.uuid);
+    let cajasNuevas = null;
+    if (!quitar) {
+      const n = Number(String(editCelda.valor).replace(",", "."));
+      if (!(n >= 0)) return;
+      cajasNuevas = editCelda.unidad === "contenedores" ? n * Number(prod?.cajasPorContenedor || 0) : n;
+    }
+    setGuardandoCelda(true);
+    try {
+      await onAjustar(editCelda.semanaCodigo, editCelda.uuid, cajasNuevas);
+      setEditCelda(null);
+    } finally {
+      setGuardandoCelda(false);
+    }
+  }
   // Totales por mes: cada semana suma al mes donde está la mayoría de sus días.
   const filasMes = (() => {
     const m = new Map();
@@ -429,7 +497,9 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
     const todosFinos = { top: fino, bottom: fino, left: fino, right: fino };
     const centrado = { horizontal: "center", vertical: "middle", wrapText: true };
     const titulosProd = prodVista.map((p) => p.nombre); // solo el nombre del producto
-    const cabeceras = [periodoNombre("semana"), `Cajas ${fmt(tasa, 1)}`, "Kilos", ...titulosProd, "Total cajas\nuna a una", `Asignado ${fmt(tasa, 1)}\nconvertido`, `Diferencia ${fmt(tasa, 1)}\nasignado − proyectado`];
+    const cabeceras = [periodoNombre("semana"), `Cajas ${fmt(tasa, 1)}`, "Kilos", ...titulosProd, "Total cajas\nuna a una", `Asignado ${fmt(tasa, 1)}\nconvertido`, `Diferencia ${fmt(tasa, 1)}\nasignado − proyectado`, ...(verProd ? [`${nombreVersion}\ntotal cajas`, "Dif.\nvs. versión"] : [])];
+    const idxTotalCajas = 3 + prodVista.length + 1; // columna (1-based) de «Total cajas»
+    const idxDif186 = idxTotalCajas + 2; // «Diferencia 18,6» (con un decimal)
 
     const hoja = (nombre, per) => {
       const ws = wb.addWorksheet(nombre, { views: [{ state: "frozen", xSplit: 1, ySplit: 4 }] });
@@ -456,7 +526,8 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
       for (const f of construirVista(per)) {
         const r = ws.getRow(fila++);
         const asign = asignado18(f.productos);
-        const valores = [f.titulo, Math.round(f.cajas), Math.round(f.kg), ...prodVista.map((p) => (f.productos[p.uuid] === null || f.productos[p.uuid] === undefined ? null : Math.round(f.productos[p.uuid]))), Math.round(sumaCajas(f.productos)), Math.round(asign), Math.round((asign - f.cajas) * 10) / 10];
+        const verFila = verProd ? totalVersionFila(f) : null;
+        const valores = [f.titulo, Math.round(f.cajas), Math.round(f.kg), ...prodVista.map((p) => (f.productos[p.uuid] === null || f.productos[p.uuid] === undefined ? null : Math.round(f.productos[p.uuid]))), Math.round(sumaCajas(f.productos)), Math.round(asign), Math.round((asign - f.cajas) * 10) / 10, ...(verProd ? [verFila === null ? null : Math.round(verFila), verFila === null ? null : Math.round(sumaCajas(f.productos) - verFila)] : [])];
         const colorFila = f.esSemestre ? "FFA8CDB5" : f.esSubtotal ? "FFCFE5D6" : f.faltante ? "FFFFF4E5" : null;
         valores.forEach((v, i) => {
           const c = r.getCell(i + 1);
@@ -467,19 +538,19 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
             c.font = { bold: true, color: { argb: "FF14532D" } };
             c.fill = relleno(f.esSemestre ? "FF8FBFA0" : f.esSubtotal ? "FFB7D8C2" : "FFE8F6EE");
           } else {
-            c.numFmt = i === valores.length - 1 ? "#,##0.0" : "#,##0";
+            c.numFmt = i + 1 === idxDif186 ? "#,##0.0" : "#,##0";
             if (f.esSubtotal) c.font = { bold: true };
             if (colorFila) c.fill = relleno(colorFila);
           }
         });
-        const cajasTotal = r.getCell(cabeceras.length - 2);
+        const cajasTotal = r.getCell(idxTotalCajas);
         cajasTotal.font = { bold: true };
         if (!colorFila) cajasTotal.fill = relleno("FFD1ECDC");
       }
       // Total del año
       const rt = ws.getRow(fila);
       const asignT = asignado18(totales.productos);
-      const valoresT = ["Total año", Math.round(totales.cajas), Math.round(totales.kg), ...prodVista.map((p) => Math.round(totales.productos[p.uuid])), Math.round(totalCajasReales), Math.round(asignT), Math.round((asignT - totales.cajas) * 10) / 10];
+      const valoresT = ["Total año", Math.round(totales.cajas), Math.round(totales.kg), ...prodVista.map((p) => Math.round(totales.productos[p.uuid])), Math.round(totalCajasReales), Math.round(asignT), Math.round((asignT - totales.cajas) * 10) / 10, ...(verProd ? [Math.round(totalVersionAnio), Math.round(totalCajasReales - totalVersionAnio)] : [])];
       valoresT.forEach((v, i) => {
         const c = rt.getCell(i + 1);
         c.value = v;
@@ -487,7 +558,7 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
         c.font = { bold: true, color: { argb: "FFFFFFFF" } };
         c.fill = relleno(verde);
         c.border = todosFinos;
-        if (i > 0) c.numFmt = i === valoresT.length - 1 ? "#,##0.0" : "#,##0";
+        if (i > 0) c.numFmt = i + 1 === idxDif186 ? "#,##0.0" : "#,##0";
       });
       ws.columns = cabeceras.map((_, i) => ({ width: i === 0 ? (per === "mes" ? 26 : 24) : i >= 3 && i < 3 + productos.length ? 22 : 16 }));
       ws.getCell(fila + 2, 1).value = `* Un mes suma las semanas con la mayoría de sus días en él. Fincas incluidas: ${resultado.aprovechamiento.length - ocultas.size} de ${resultado.aprovechamiento.length}.`;
@@ -838,6 +909,22 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
                     </div>
                   </th>
                   </>)}
+                  {verProd && (
+                    <>
+                      <th className="text-center" style={{ ...encabezado, minWidth: 120 }} title="Total de cajas (una a una) de la última versión guardada o enviada">
+                        {nombreVersion}
+                        <div className="fw-normal" style={{ fontSize: "0.7rem" }}>
+                          total cajas
+                        </div>
+                      </th>
+                      <th className="text-center" style={{ ...encabezado, minWidth: 110 }} title="Total cajas de ahora − total de la versión">
+                        Dif.
+                        <div className="fw-normal" style={{ fontSize: "0.7rem" }}>
+                          vs. versión
+                        </div>
+                      </th>
+                    </>
+                  )}
                 </tr>
               </thead>
               <tbody>
@@ -853,11 +940,76 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
                     </td>
                     <td className="text-center" style={sub}>{fmt(f.cajas)}</td>
                     <td className="text-center" style={sub}>{fmt(f.kg)}</td>
-                    {prodVista.map((p) => (
-                      <td key={p.uuid} className="text-center fw-semibold" style={sub} title={p.cajasPorContenedor > 0 && f.productos[p.uuid] !== null ? `${fmt(f.productos[p.uuid] / p.cajasPorContenedor, 2)} contenedores` : undefined}>
-                        {fmt(f.productos[p.uuid])}
-                      </td>
-                    ))}
+                    {prodVista.map((p) => {
+                      const ajustada = !f.esSubtotal && f.ajustados?.[p.uuid] !== undefined;
+                      const editable = puedeAjustar && !f.esSubtotal;
+                      const abierta = editCelda && editCelda.semanaCodigo === f.semanaCodigo && editCelda.uuid === p.uuid;
+                      const cont = p.cajasPorContenedor > 0 && f.productos[p.uuid] !== null ? `${fmt(f.productos[p.uuid] / p.cajasPorContenedor, 2)} contenedores` : "";
+                      return (
+                        <td
+                          key={p.uuid}
+                          className="text-center fw-semibold position-relative"
+                          style={{ ...sub, cursor: editable ? "pointer" : undefined, color: ajustada ? "#b45309" : undefined }}
+                          title={[cont, ajustada ? "Ajustada a mano" : "", editable ? "clic para editar" : ""].filter(Boolean).join(" · ") || undefined}
+                          onClick={() => {
+                            if (!editable || abierta) return;
+                            const tieneCont = p.cajasPorContenedor > 0;
+                            const actual = f.productos[p.uuid] || 0;
+                            setEditCelda({ semanaCodigo: f.semanaCodigo, uuid: p.uuid, unidad: tieneCont ? "contenedores" : "cajas", valor: tieneCont ? String(Math.round((actual / p.cajasPorContenedor) * 100) / 100) : String(Math.round(actual)) });
+                          }}
+                        >
+                          {fmt(f.productos[p.uuid])}
+                          {ajustada && " ✎"}
+                          {abierta && (
+                            <div className="card shadow position-absolute p-2 text-start fw-normal" style={{ zIndex: 20, top: "100%", left: "50%", transform: "translateX(-50%)", minWidth: 220, cursor: "default", color: "#212529" }} onClick={(e) => e.stopPropagation()}>
+                              <div className="small fw-semibold mb-1">
+                                {p.nombre} · {f.semanaCodigo}
+                              </div>
+                              <div className="btn-group btn-group-sm w-100 mb-2">
+                                {p.cajasPorContenedor > 0 && (
+                                  <button type="button" className={`btn btn-sm ${editCelda.unidad === "contenedores" ? "btn-success" : "btn-outline-secondary"}`} onClick={() => setEditCelda((x) => ({ ...x, unidad: "contenedores" }))}>
+                                    Contenedores
+                                  </button>
+                                )}
+                                <button type="button" className={`btn btn-sm ${editCelda.unidad === "cajas" ? "btn-success" : "btn-outline-secondary"}`} onClick={() => setEditCelda((x) => ({ ...x, unidad: "cajas" }))}>
+                                  Cajas
+                                </button>
+                              </div>
+                              <input
+                                autoFocus
+                                type="text"
+                                inputMode="decimal"
+                                className="form-control form-control-sm mb-1"
+                                value={editCelda.valor}
+                                onChange={(e) => setEditCelda((x) => ({ ...x, valor: e.target.value }))}
+                                onKeyDown={(e) => {
+                                  if (e.key === "Enter") guardarCelda();
+                                  if (e.key === "Escape") setEditCelda(null);
+                                }}
+                              />
+                              {editCelda.unidad === "contenedores" && (
+                                <div className="text-secondary mb-1" style={{ fontSize: "0.7rem" }}>
+                                  = {fmt((Number(String(editCelda.valor).replace(",", ".")) || 0) * p.cajasPorContenedor)} cajas ({fmt(p.cajasPorContenedor)} por contenedor)
+                                </div>
+                              )}
+                              <div className="d-flex gap-1 justify-content-end">
+                                {ajustada && (
+                                  <button type="button" className="btn btn-link btn-sm text-secondary p-0 me-auto" disabled={guardandoCelda} onClick={() => guardarCelda(true)} title="Volver al reparto calculado">
+                                    Quitar ajuste
+                                  </button>
+                                )}
+                                <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setEditCelda(null)} disabled={guardandoCelda}>
+                                  Cancelar
+                                </button>
+                                <button type="button" className="btn btn-sm btn-success" onClick={() => guardarCelda()} disabled={guardandoCelda}>
+                                  {guardandoCelda ? "…" : "Guardar"}
+                                </button>
+                              </div>
+                            </div>
+                          )}
+                        </td>
+                      );
+                    })}
                     <td className="text-center fw-bold" style={{ background: f.esSubtotal ? colorSub : pie, ...(f.esSubtotal ? { borderTop: bordeSub, borderBottom: bordeSub } : {}) }}>
                       {fmt(sumaCajas(f.productos))}
                     </td>
@@ -868,6 +1020,18 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
                       {fmt(asignado18(f.productos) - f.cajas, 1)}
                     </td>
                     </>)}
+                    {verProd && (() => {
+                      const ver = totalVersionFila(f);
+                      const dif = ver === null ? null : Math.round(sumaCajas(f.productos) - ver);
+                      return (
+                        <>
+                          <td className="text-center" style={sub}>{ver === null ? "—" : fmt(ver)}</td>
+                          <td className="text-center fw-semibold" style={{ ...sub, color: dif === null || dif === 0 ? "#6b7280" : dif > 0 ? "#16a34a" : "#dc2626" }}>
+                            {dif === null ? "—" : `${dif > 0 ? "+" : ""}${fmt(dif)}`}
+                          </td>
+                        </>
+                      );
+                    })()}
                   </tr>
                   );
                 })}
@@ -892,6 +1056,15 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
                     {fmt(asignado18(totales.productos) - totales.cajas, 1)}
                   </td>
                   </>)}
+                  {verProd && (
+                    <>
+                      <td className="text-center" style={{ background: pie }}>{fmt(totalVersionAnio)}</td>
+                      <td className="text-center" style={{ background: pie, color: Math.round(totalCajasReales - totalVersionAnio) === 0 ? "#6b7280" : totalCajasReales > totalVersionAnio ? "#16a34a" : "#dc2626" }}>
+                        {totalCajasReales - totalVersionAnio > 0 ? "+" : ""}
+                        {fmt(totalCajasReales - totalVersionAnio)}
+                      </td>
+                    </>
+                  )}
                 </tr>
               </tfoot>
             </table>
