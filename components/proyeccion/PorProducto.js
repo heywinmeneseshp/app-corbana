@@ -994,7 +994,7 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
             )}
             <table
               className={`table table-sm table-hover table-bordered align-middle mb-0 small${compacta ? " tabla-compacta" : ""}`}
-              style={{ whiteSpace: "nowrap", "--bs-table-border-color": "#b9c9be", ...(compacta ? { fontSize: "0.74rem", width: "auto" } : {}) }}
+              style={{ whiteSpace: "nowrap", "--bs-table-border-color": "#b9c9be", ...(compacta ? { fontSize: "0.74rem" } : {}) }}
             >
               <thead style={{ position: "sticky", top: 0, zIndex: 2 }} onMouseOver={mostrarTipEnc} onMouseLeave={() => setTipEnc(null)}>
                 <tr>

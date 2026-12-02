@@ -1120,80 +1120,73 @@ function PronosticoSemanal() {
               </div>
             </div>
 
-            <div className="col-6 col-md-2">
+          </div>
+
+          <div className="d-flex flex-wrap align-items-end gap-3 mt-3">
+            <div>
               <label className="form-label small fw-medium mb-1">Año</label>
-              <select className="form-select form-select-sm rounded-3" value={anio} onChange={(e) => setAnio(Number(e.target.value))}>
+              <select className="form-select form-select-sm rounded-3" style={{ width: "6.5rem" }} value={anio} onChange={(e) => setAnio(Number(e.target.value))}>
                 {[anioActual - 1, anioActual, anioActual + 1].map((a) => (
                   <option key={a} value={a}>{a}</option>
                 ))}
               </select>
             </div>
-            <div className="col-6 col-md-3">
+            <div>
               <label className="form-label small fw-medium mb-1">Semana inicial</label>
-              <select
-                className="form-select form-select-sm rounded-3"
-                value={semanaInicioUuid}
-                onChange={(e) => setSemanaInicioUuid(e.target.value)}
-              >
+              <select className="form-select form-select-sm rounded-3" style={{ width: "11rem" }} value={semanaInicioUuid} onChange={(e) => setSemanaInicioUuid(e.target.value)}>
                 <option value="">Semana actual</option>
                 {semanasDelAnio.map((s) => (
                   <option key={s.uuid} value={s.uuid}>S{s.numeroSemana} - {s.anio}</option>
                 ))}
               </select>
             </div>
-            <div className="col-12 col-md-4">
-              <label className="form-label small fw-medium mb-1">Semanas a proyectar</label>
-              <div className="d-flex flex-wrap align-items-center gap-1">
-                <input
-                  type="number"
-                  className="form-control form-control-sm rounded-3"
-                  style={{ width: "6rem" }}
-                  min="1"
-                  max={SEMANAS_MAX}
-                  value={semanasProyectar}
-                  onChange={(e) => {
-                    const valor = Math.max(1, Math.min(SEMANAS_MAX, Number(e.target.value) || 1));
-                    setSemanasProyectar(valor);
-                  }}
-                  title={`Semanas a proyectar (máximo ${SEMANAS_MAX}); también son las semanas futuras de la gráfica del ratio`}
-                />
-              </div>
-            </div>
-          </div>
-
-          <div className="mt-3 d-flex flex-wrap align-items-end gap-2">
             <div>
-              <label className="form-label small fw-medium mb-1">Simular desde (fecha pasada)</label>
+              <label className="form-label small fw-medium mb-1">Semanas a proyectar</label>
               <input
-                type="date"
+                type="number"
                 className="form-control form-control-sm rounded-3"
-                style={{ width: "10rem" }}
-                max={new Date().toISOString().slice(0, 10)}
-                value={simularDesde}
-                onChange={(e) => setSimularDesde(e.target.value)}
+                style={{ width: "6.5rem" }}
+                min="1"
+                max={SEMANAS_MAX}
+                value={semanasProyectar}
+                onChange={(e) => setSemanasProyectar(Math.max(1, Math.min(SEMANAS_MAX, Number(e.target.value) || 1)))}
+                title={`Semanas a proyectar (máximo ${SEMANAS_MAX}); también son las semanas futuras de la gráfica del ratio`}
               />
             </div>
-            {simularDesde && (
-              <button type="button" className="btn btn-link btn-sm text-decoration-none" onClick={() => setSimularDesde("")}>
-                Quitar simulación
-              </button>
-            )}
-            <span className="text-secondary small mb-1">
-              Pronostica como si hoy fuera esa fecha, usando solo lo que se sabía entonces, y lo compara con lo que pasó. Pulsa actualizar para aplicarlo.
-            </span>
-          </div>
-
-          <div className="mt-2">
+            <div>
+              <label className="form-label small fw-medium mb-1 d-flex align-items-center gap-1">
+                Simular desde
+                <FiInfo className="text-secondary" style={{ cursor: "help" }} title="Pronostica como si hoy fuera esa fecha (pasada), usando solo lo que se sabía entonces, y lo compara con lo que pasó. Pulsa actualizar para aplicarlo." />
+              </label>
+              <div className="d-flex align-items-center gap-1">
+                <input
+                  type="date"
+                  className="form-control form-control-sm rounded-3"
+                  style={{ width: "10rem" }}
+                  max={new Date().toISOString().slice(0, 10)}
+                  value={simularDesde}
+                  onChange={(e) => setSimularDesde(e.target.value)}
+                />
+                {simularDesde && (
+                  <button type="button" className="btn btn-link btn-sm text-decoration-none px-1" onClick={() => setSimularDesde("")}>
+                    Quitar
+                  </button>
+                )}
+              </div>
+            </div>
             <button
               type="button"
-              className="btn btn-link btn-sm text-decoration-none px-0 d-flex align-items-center gap-1"
+              className="btn btn-link btn-sm text-decoration-none px-0 d-flex align-items-center gap-1 ms-auto mb-1"
               onClick={() => setAjustesAbiertos((v) => !v)}
             >
               {ajustesAbiertos ? <FiChevronUp /> : <FiChevronDown />}
               Ajustes avanzados
             </button>
+          </div>
+
+          <div>
             {ajustesAbiertos && (
-              <div className="d-flex align-items-end gap-2 mt-2">
+              <div className="d-flex flex-wrap align-items-end gap-2 mt-3 pt-2 border-top">
                 <div>
                   <label className="form-label small fw-medium mb-1">% no cosechado (opcional)</label>
                   <input
