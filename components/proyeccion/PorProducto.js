@@ -226,7 +226,7 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
   const [escenario, setEscenario] = useState("normal"); // conservador | normal | optimista
   const campoCajas = ESCENARIOS.find((e) => e.id === escenario).campo;
   const nombreEscenarioCajas = ESCENARIOS.find((e) => e.id === escenario).label;
-  const [abierto, setAbierto] = useState(true); // panel de productos desplegado o colapsado
+  const [abierto, setAbierto] = useState(!compacta); // panel de productos: en la Proyección semanal arranca colapsado
   // Filtro por cliente: el reparto se calcula con todos los productos, pero la tabla y el Excel muestran solo los del cliente elegido.
   const [cliente, setCliente] = useState("");
   const clientesDisponibles = useMemo(() => [...new Set(productos.flatMap((p) => p.clientes || []))].sort((a, b) => a.localeCompare(b, "es")), [productos]);
