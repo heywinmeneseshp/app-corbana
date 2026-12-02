@@ -265,6 +265,20 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
       /* sin almacenamiento */
     }
   };
+  // Detalle del encabezado al pasar el mouse (al instante, sin esperar el tooltip del navegador): toma el title del <th>.
+  const [tipEnc, setTipEnc] = useState(null); // { texto, x, y }
+  const mostrarTipEnc = (e) => {
+    const th = e.target.closest?.("th");
+    if (!th) return;
+    if (th.title) {
+      th.dataset.tip = th.title;
+      th.removeAttribute("title");
+    }
+    const texto = th.dataset.tip;
+    if (!texto) return setTipEnc(null);
+    const r = th.getBoundingClientRect();
+    setTipEnc({ texto, x: Math.min(Math.max(r.left + r.width / 2, 140), window.innerWidth - 140), y: r.bottom + 4 });
+  };
   const corto = (p) => (usarAbrev && abreviaturas?.[p.uuid]) || p.nombre;
   const porEtiqueta = useMemo(() => new Map(catalogo.map((p) => [etiqueta(p), p])), [catalogo]);
   const disponibles = catalogo.filter((p) => !productos.some((x) => x.uuid === p.uuid) && ((modo !== "CONTENEDORES" && modo !== "MANUAL") || cajasContenedor(p) > 0));
@@ -969,14 +983,22 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
           )}
           <div className="table-responsive" style={{ maxHeight: "60vh" }}>
             {compacta && <style>{".tabla-compacta > :not(caption) > * > * { padding: 0.15rem 0.35rem; }"}</style>}
+            {tipEnc && (
+              <div
+                className="shadow-sm"
+                style={{ position: "fixed", left: tipEnc.x, top: tipEnc.y, transform: "translateX(-50%)", zIndex: 1080, maxWidth: 260, background: "#1f2937", color: "#fff", fontSize: "0.72rem", padding: "4px 8px", borderRadius: 4, pointerEvents: "none", whiteSpace: "normal", textAlign: "center" }}
+              >
+                {tipEnc.texto}
+              </div>
+            )}
             <table
               className={`table table-sm table-hover table-bordered align-middle mb-0 small${compacta ? " tabla-compacta" : ""}`}
               style={{ whiteSpace: "nowrap", "--bs-table-border-color": "#b9c9be", ...(compacta ? { fontSize: "0.74rem", width: "auto" } : {}) }}
             >
-              <thead style={{ position: "sticky", top: 0, zIndex: 2 }}>
+              <thead style={{ position: "sticky", top: 0, zIndex: 2 }} onMouseOver={mostrarTipEnc} onMouseLeave={() => setTipEnc(null)}>
                 <tr>
-                  <th className="text-center" style={{ position: "sticky", left: 0, ...encabezado, zIndex: 3, minWidth: periodo === "mes" ? 140 : 90 }}>{periodo === "mes" ? "Mes" : "Semana"}</th>
-                  <th className="text-center" style={encabezado}>
+                  <th className="text-center" style={{ position: "sticky", left: 0, ...encabezado, zIndex: 3, minWidth: periodo === "mes" ? 140 : 90 }} title={periodo === "mes" ? "Mes (cada semana cuenta en el mes donde caen la mayoría de sus días)" : "Semana; * = semana con cosecha real"}>{periodo === "mes" ? "Mes" : "Semana"}</th>
+                  <th className="text-center" style={encabezado} title={`Cajas proyectadas de referencia (${fmt(tasa, 1)} kg por caja)`}>
                     Cajas {fmt(tasa, 1)}
                   </th>
                   {!compacta && (<th className="text-center" style={encabezado}>
