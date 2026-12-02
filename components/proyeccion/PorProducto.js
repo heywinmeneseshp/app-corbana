@@ -381,23 +381,42 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
   const [editCelda, setEditCelda] = useState(null); // { semanaCodigo, uuid, unidad, valor }
   const [guardandoCelda, setGuardandoCelda] = useState(false);
   const puedeAjustar = Boolean(puedeEditar && onAjustar && periodo === "semana");
-  async function guardarCelda(quitar = false) {
+  // Histórico de la celda abierta: { cambios, versiones } (se carga al abrir el popover).
+  const [historial, setHistorial] = useState(null);
+  const [verHistorial, setVerHistorial] = useState(false);
+  const celdaAbierta = editCelda ? `${editCelda.semanaCodigo}|${editCelda.uuid}` : "";
+  useEffect(() => {
+    if (!celdaAbierta) return undefined;
+    const [semanaCodigo, productoUuid] = celdaAbierta.split("|");
+    let vivo = true;
+    apiFetch(`/pronostico/productos/ajustes/historial?semanaCodigo=${encodeURIComponent(semanaCodigo)}&productoUuid=${productoUuid}`)
+      .then((r) => vivo && setHistorial({ celda: celdaAbierta, ...(r || { cambios: [], versiones: [] }) }))
+      .catch(() => vivo && setHistorial({ celda: celdaAbierta, cambios: [], versiones: [] }));
+    return () => {
+      vivo = false;
+    };
+  }, [celdaAbierta]);
+  const historialCelda = historial && historial.celda === celdaAbierta ? historial : null;
+  async function guardarCelda(quitar = false, cajasDirectas = null, origen = "MANUAL") {
     if (!editCelda) return;
     const prod = productos.find((x) => x.uuid === editCelda.uuid);
     let cajasNuevas = null;
-    if (!quitar) {
+    if (cajasDirectas !== null) cajasNuevas = cajasDirectas;
+    else if (!quitar) {
       const n = Number(String(editCelda.valor).replace(",", "."));
       if (!(n >= 0)) return;
       cajasNuevas = editCelda.unidad === "contenedores" ? n * Number(prod?.cajasPorContenedor || 0) : n;
     }
     setGuardandoCelda(true);
     try {
-      await onAjustar(editCelda.semanaCodigo, editCelda.uuid, cajasNuevas);
+      await onAjustar(editCelda.semanaCodigo, editCelda.uuid, cajasNuevas, { cajasAntes: editCelda.cajasAntes ?? null, origen });
       setEditCelda(null);
+      setVerHistorial(false);
     } finally {
       setGuardandoCelda(false);
     }
   }
+  const fechaCorta = (d) => (d ? new Date(d).toLocaleString("es-CO", { day: "2-digit", month: "2-digit", year: "2-digit", hour: "2-digit", minute: "2-digit" }) : "");
   // Totales por mes: cada semana suma al mes donde está la mayoría de sus días.
   const filasMes = (() => {
     const m = new Map();
@@ -955,7 +974,8 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
                             if (!editable || abierta) return;
                             const tieneCont = p.cajasPorContenedor > 0;
                             const actual = f.productos[p.uuid] || 0;
-                            setEditCelda({ semanaCodigo: f.semanaCodigo, uuid: p.uuid, unidad: tieneCont ? "contenedores" : "cajas", valor: tieneCont ? String(Math.round((actual / p.cajasPorContenedor) * 100) / 100) : String(Math.round(actual)) });
+                            setVerHistorial(false);
+                            setEditCelda({ semanaCodigo: f.semanaCodigo, uuid: p.uuid, cajasAntes: Math.round(actual * 100) / 100, unidad: tieneCont ? "contenedores" : "cajas", valor: tieneCont ? String(Math.round((actual / p.cajasPorContenedor) * 100) / 100) : String(Math.round(actual)) });
                           }}
                         >
                           {fmt(f.productos[p.uuid])}
@@ -992,6 +1012,22 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
                                   = {fmt((Number(String(editCelda.valor).replace(",", ".")) || 0) * p.cajasPorContenedor)} cajas ({fmt(p.cajasPorContenedor)} por contenedor)
                                 </div>
                               )}
+                              {(() => {
+                                const vCajas = verProd?.[f.semanaCodigo]?.porProducto?.[p.uuid];
+                                if (vCajas === undefined || vCajas === null) return null;
+                                const igual = Math.abs(Number(vCajas) - (f.productos[p.uuid] || 0)) < 0.5;
+                                return (
+                                  <button
+                                    type="button"
+                                    className="btn btn-sm btn-outline-success w-100 mb-1"
+                                    disabled={guardandoCelda || igual}
+                                    onClick={() => guardarCelda(false, Number(vCajas), "VERSION")}
+                                    title={igual ? "La celda ya tiene las cajas de la versión" : "Fija esta celda con las cajas de la última versión"}
+                                  >
+                                    Usar «{nombreVersion}»: {fmt(Number(vCajas))} cajas
+                                  </button>
+                                );
+                              })()}
                               <div className="d-flex gap-1 justify-content-end">
                                 {ajustada && (
                                   <button type="button" className="btn btn-link btn-sm text-secondary p-0 me-auto" disabled={guardandoCelda} onClick={() => guardarCelda(true)} title="Volver al reparto calculado">
@@ -1004,6 +1040,48 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
                                 <button type="button" className="btn btn-sm btn-success" onClick={() => guardarCelda()} disabled={guardandoCelda}>
                                   {guardandoCelda ? "…" : "Guardar"}
                                 </button>
+                              </div>
+                              <div className="border-top mt-2 pt-1">
+                                <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none" onClick={() => setVerHistorial((x) => !x)}>
+                                  {verHistorial ? "▾" : "▸"} Histórico{historialCelda ? ` (${historialCelda.cambios.length + historialCelda.versiones.length})` : ""}
+                                </button>
+                                {verHistorial && (
+                                  <div style={{ maxHeight: 220, overflowY: "auto", fontSize: "0.72rem" }}>
+                                    {!historialCelda && <div className="text-secondary">Cargando…</div>}
+                                    {historialCelda && !historialCelda.cambios.length && !historialCelda.versiones.length && <div className="text-secondary">Sin cambios registrados.</div>}
+                                    {historialCelda?.cambios.length > 0 && (
+                                      <>
+                                        <div className="fw-semibold mt-1">Cambios</div>
+                                        {historialCelda.cambios.map((c, i) => (
+                                          <div key={`c${i}`} className="border-bottom py-1">
+                                            <div>
+                                              {c.cajasAntes === null ? "—" : fmt(c.cajasAntes)} → {c.cajasNuevas === null ? "reparto calculado" : `${fmt(c.cajasNuevas)} cajas`}
+                                              {c.origen === "VERSION" && <span className="text-success"> (de versión)</span>}
+                                            </div>
+                                            <div className="text-secondary">
+                                              {fechaCorta(c.fecha)} · {c.usuarioNombre || "—"}
+                                            </div>
+                                          </div>
+                                        ))}
+                                      </>
+                                    )}
+                                    {historialCelda?.versiones.length > 0 && (
+                                      <>
+                                        <div className="fw-semibold mt-1">En versiones</div>
+                                        {historialCelda.versiones.map((v, i) => (
+                                          <div key={`v${i}`} className="border-bottom py-1 d-flex justify-content-between gap-2">
+                                            <span>
+                                              {v.nombre}
+                                              {v.enviada ? " ✉" : ""}
+                                              <span className="text-secondary d-block">{fechaCorta(v.fecha)}</span>
+                                            </span>
+                                            <span className="fw-semibold">{fmt(v.cajas)}</span>
+                                          </div>
+                                        ))}
+                                      </>
+                                    )}
+                                  </div>
+                                )}
                               </div>
                             </div>
                           )}

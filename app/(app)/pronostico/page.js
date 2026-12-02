@@ -82,10 +82,10 @@ function ProductosSemanal({ data, puedeEditar, onEnviar, onResumen }) {
       .then((r) => setAjustes(r || {}))
       .catch(() => {});
   }, []);
-  const ajustar = useCallback(async (semanaCodigo, productoUuid, cajas) => {
+  const ajustar = useCallback(async (semanaCodigo, productoUuid, cajas, extra = {}) => {
     setError("");
     try {
-      const r = await apiFetch("/pronostico/productos/ajustes", { method: "PUT", body: JSON.stringify({ semanaCodigo, productoUuid, cajas }) });
+      const r = await apiFetch("/pronostico/productos/ajustes", { method: "PUT", body: JSON.stringify({ semanaCodigo, productoUuid, cajas, ...extra }) });
       setAjustes(r || {});
     } catch (err) {
       setError(err.message);
