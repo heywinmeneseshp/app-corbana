@@ -411,7 +411,7 @@ function EnviarProyeccionModal({ params, ultimoEnvio, adjunto, productos, onClos
 
 // Patrón de corte de las últimas 5 semanas liquidadas: cada fila es la cinta que cumplió 12 semanas en esa semana liquidada (cosecha terminada): % de lo procesado en cada edad y
 // aprovechamiento ((procesado + recusado) ÷ embolsado), como en el panel inicial y Estimaciones. `porGrupo`: { [fincaUuid | "GLOBAL"]: filas }.
-function PatronCorteCard({ porGrupo, grupos, manuales, puedeEditar, onGuardado }) {
+function PatronCorteCard({ porGrupo, grupos, manuales, aprovEstimado, puedeEditar, onGuardado }) {
   const [grupo, setGrupo] = useState(grupos[0]?.clave);
   const filas = porGrupo?.[grupo] || [];
   const promedio = EDADES_COSECHA.map((e) => {
@@ -420,17 +420,25 @@ function PatronCorteCard({ porGrupo, grupos, manuales, puedeEditar, onGuardado }
   });
   // Fila «Para estimar»: los % que usa la proyección en las semanas estimadas. Por defecto el promedio; si se guardan a mano, esos.
   const manual = manuales?.[grupo] || null;
-  const inicial = () => EDADES_COSECHA.map((e, i) => (manual ? String(manual[e] ?? 0) : promedio[i] == null ? "" : promedio[i].toFixed(1)));
+  const manualEdades = manual && EDADES_COSECHA.some((e) => manual[e] != null);
+  const manualAprov = manual?.aprovechamiento != null;
+  // Aprovechamiento que usa hoy la proyección en las semanas estimadas (fijado a mano o el calculado: mitad histórico, mitad últimas cintas).
+  const aprovActual = manualAprov ? Number(manual.aprovechamiento) : aprovEstimado?.[grupo] != null ? aprovEstimado[grupo] * 100 : null;
+  const inicial = () => [
+    ...EDADES_COSECHA.map((e, i) => (manualEdades ? String(manual[e] ?? 0) : promedio[i] == null ? "" : promedio[i].toFixed(1))),
+    aprovActual == null ? "" : aprovActual.toFixed(1),
+  ];
   const [editando, setEditando] = useState(null); // array de textos mientras se edita
   const [guardando, setGuardando] = useState(false);
   const [errorPatron, setErrorPatron] = useState("");
   const valores = editando || inicial();
-  const suma = valores.reduce((a, v) => a + (Number(String(v).replace(",", ".")) || 0), 0);
-  async function guardarPatron(porcentajes) {
+  const suma = valores.slice(0, EDADES_COSECHA.length).reduce((a, v) => a + (Number(String(v).replace(",", ".")) || 0), 0);
+  const num = (v) => Number(String(v).replace(",", "."));
+  async function guardarPatron(porcentajes, aprovechamiento = null) {
     setGuardando(true);
     setErrorPatron("");
     try {
-      await apiFetch("/pronostico/patron-manual", { method: "PUT", body: JSON.stringify({ fincaUuid: grupo === "GLOBAL" ? null : grupo, porcentajes }) });
+      await apiFetch("/pronostico/patron-manual", { method: "PUT", body: JSON.stringify({ fincaUuid: grupo === "GLOBAL" ? null : grupo, porcentajes, aprovechamiento }) });
       setEditando(null);
       onGuardado?.();
     } catch (err) {
@@ -444,7 +452,20 @@ function PatronCorteCard({ porGrupo, grupos, manuales, puedeEditar, onGuardado }
       setErrorPatron(`Los porcentajes deben sumar 100 % (suman ${suma.toFixed(1)} %).`);
       return;
     }
-    guardarPatron(Object.fromEntries(EDADES_COSECHA.map((e, i) => [e, Number(String(valores[i]).replace(",", ".")) || 0])));
+    const inicio = inicial();
+    // Solo se guarda lo que se cambió (o ya estaba fijado): así el otro valor sigue siendo el calculado.
+    const edadesCambiadas = manualEdades || EDADES_COSECHA.some((e, i) => valores[i] !== inicio[i]);
+    const aprovTxt = valores[EDADES_COSECHA.length];
+    const aprovCambiado = manualAprov || aprovTxt !== inicio[EDADES_COSECHA.length];
+    const aprov = num(aprovTxt);
+    if (aprovCambiado && aprovTxt !== "" && !(aprov >= 1 && aprov <= 100)) {
+      setErrorPatron("El aprovechamiento debe estar entre 1 y 100 %.");
+      return;
+    }
+    guardarPatron(
+      edadesCambiadas ? Object.fromEntries(EDADES_COSECHA.map((e, i) => [e, num(valores[i]) || 0])) : null,
+      aprovCambiado && aprovTxt !== "" ? aprov : null,
+    );
   }
   const aprov = filas.map((f) => f.aprovechamiento).filter((x) => x != null);
   const aprovProm = aprov.length ? aprov.reduce((a, b) => a + b, 0) / aprov.length : null;
@@ -462,7 +483,7 @@ function PatronCorteCard({ porGrupo, grupos, manuales, puedeEditar, onGuardado }
           </select>
         )}
       </div>
-      <div className="small text-secondary mb-2">Cada fila es la cinta (semana de embolse) que cumplió 12 semanas en la semana liquidada indicada (últimas 5 liquidadas); muestra el % de sus racimos procesados que se cortó en cada edad. La fila «Para estimar» es el reparto por edad que usa la proyección en las semanas estimadas: por defecto el promedio; puedes cambiarlo (debe sumar 100 %).</div>
+      <div className="small text-secondary mb-2">Cada fila es la cinta (semana de embolse) que cumplió 12 semanas en la semana liquidada indicada (últimas 5 liquidadas); muestra el % de sus racimos procesados que se cortó en cada edad. La fila «Para estimar» es el reparto por edad que usa la proyección en las semanas estimadas: por defecto el promedio; puedes cambiarlo (debe sumar 100 %), y también el aprovechamiento que se aplica a esas semanas.</div>
       {filas.length === 0 ? (
         <div className="small text-secondary">Todavía no hay semanas liquidadas.</div>
       ) : (
@@ -540,8 +561,37 @@ function PatronCorteCard({ porGrupo, grupos, manuales, puedeEditar, onGuardado }
                     <td key={e}>{valores[i] === "" ? "—" : `${Number(valores[i]).toFixed(1)}%`}</td>
                   ),
                 )}
-                <td className={Math.abs(suma - 100) > 0.5 ? "text-danger fw-semibold" : "text-secondary"} title="Suma de los %">
-                  {suma.toFixed(1)}%
+                <td className="fw-semibold" title={`Aprovechamiento para estimar${manualAprov ? " (fijado a mano)" : " (calculado: mitad histórico y mitad últimas cintas)"} · los % por edad suman ${suma.toFixed(1)} %`}>
+                  {puedeEditar ? (
+                    <>
+                      <input
+                        type="text"
+                        inputMode="decimal"
+                        value={valores[EDADES_COSECHA.length]}
+                        onChange={(ev) => setEditando(valores.map((v, j) => (j === EDADES_COSECHA.length ? ev.target.value : v)))}
+                        onKeyDown={(ev) => ev.key === "Enter" && guardar()}
+                        style={{
+                          width: `${Math.max(String(valores[EDADES_COSECHA.length]).length, 1) + 0.5}ch`,
+                          border: 0,
+                          borderBottom: "1px dashed transparent",
+                          background: "transparent",
+                          padding: 0,
+                          font: "inherit",
+                          color: "inherit",
+                          textAlign: "right",
+                          outline: "none",
+                        }}
+                        onFocus={(ev) => (ev.target.style.borderBottomColor = "#6c757d")}
+                        onBlur={(ev) => (ev.target.style.borderBottomColor = "transparent")}
+                      />
+                      %
+                    </>
+                  ) : valores[EDADES_COSECHA.length] === "" ? (
+                    "—"
+                  ) : (
+                    `${valores[EDADES_COSECHA.length]}%`
+                  )}
+                  {Math.abs(suma - 100) > 0.5 && <div className="text-danger" style={{ fontSize: "0.65rem" }}>edades: {suma.toFixed(1)}%</div>}
                 </td>
               </tr>
             </tfoot>
@@ -557,7 +607,7 @@ function PatronCorteCard({ porGrupo, grupos, manuales, puedeEditar, onGuardado }
             </button>
           )}
           {manual && !editando && (
-            <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => guardarPatron(null)} disabled={guardando} title="Volver a estimar con el promedio de las últimas 5 liquidadas">
+            <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => guardarPatron(null)} disabled={guardando} title="Volver a estimar con el promedio de las últimas 5 liquidadas y el aprovechamiento calculado">
               Usar el promedio
             </button>
           )}
@@ -1234,6 +1284,9 @@ function PronosticoSemanal() {
               key={Object.keys(data.patronCorte || {}).join(",")}
               porGrupo={data.patronCorte}
               manuales={data.patronManual}
+              aprovEstimado={Object.fromEntries(
+                [...data.rows].reverse().filter((r) => !r.real && r.aprovechamiento != null).map((r) => [r.fincaUuid ?? "GLOBAL", r.aprovechamiento]),
+              )}
               puedeEditar={puedeEditarRatio && !data.meta?.simulacion}
               onGuardado={handleConsultar}
               grupos={[...new Map(data.rows.map((r) => [r.fincaUuid ?? "GLOBAL", { clave: r.fincaUuid ?? "GLOBAL", nombre: r.fincaNombre || "Todas las fincas" }])).values()]}
