@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import Link from "next/link";
-import { FiActivity, FiDownload, FiSend, FiSave, FiRefreshCw, FiChevronDown, FiChevronUp, FiAlertTriangle, FiBarChart2, FiChevronRight } from "react-icons/fi";
+import { FiInfo, FiActivity, FiDownload, FiSend, FiSave, FiRefreshCw, FiChevronDown, FiChevronUp, FiAlertTriangle, FiBarChart2, FiChevronRight } from "react-icons/fi";
 import { apiFetch, apiFetchBlob } from "@/lib/api";
 import RequirePermission from "@/components/RequirePermission";
 import ProyeccionAnual from "@/components/proyeccion/ProyeccionAnual";
@@ -472,7 +472,10 @@ function PatronCorteCard({ porGrupo, grupos, manuales, aprovEstimado, puedeEdita
   return (
     <div className="card border-0 shadow-sm rounded-4 p-3 h-100">
       <div className="d-flex align-items-center justify-content-between gap-2 mb-1">
-        <div className="fw-semibold small">Patrón de corte</div>
+        <div className="fw-semibold small d-flex align-items-center gap-1">
+          Patrón de corte
+          <FiInfo className="text-secondary" style={{ cursor: "help" }} title="Cada fila es la cinta (semana de embolse) que cumplió 12 semanas en la semana liquidada indicada (últimas 5 liquidadas); muestra el % de sus racimos procesados que se cortó en cada edad. La fila «Para estimar» es el reparto por edad que usa la proyección en las semanas estimadas: por defecto el promedio; puedes cambiarlo (debe sumar 100 %), y también el aprovechamiento que se aplica a esas semanas." aria-label="Información del patrón de corte" />
+        </div>
         {grupos.length > 1 && (
           <select className="form-select form-select-sm rounded-1" style={{ width: "auto" }} value={grupo} onChange={(e) => setGrupo(e.target.value)}>
             {grupos.map((g) => (
@@ -483,7 +486,6 @@ function PatronCorteCard({ porGrupo, grupos, manuales, aprovEstimado, puedeEdita
           </select>
         )}
       </div>
-      <div className="small text-secondary mb-2">Cada fila es la cinta (semana de embolse) que cumplió 12 semanas en la semana liquidada indicada (últimas 5 liquidadas); muestra el % de sus racimos procesados que se cortó en cada edad. La fila «Para estimar» es el reparto por edad que usa la proyección en las semanas estimadas: por defecto el promedio; puedes cambiarlo (debe sumar 100 %), y también el aprovechamiento que se aplica a esas semanas.</div>
       {filas.length === 0 ? (
         <div className="small text-secondary">Todavía no hay semanas liquidadas.</div>
       ) : (
@@ -701,7 +703,8 @@ function PronosticoSemanal() {
   const [simularDesde, setSimularDesde] = useState("");
   // Ventana de la gráfica del ratio (semanas antes y después de hoy); se aplica al pulsar Enter o salir del campo.
   const [ratioPasadas, setRatioPasadas] = useState(26);
-  const [ratioFuturas, setRatioFuturas] = useState(26);
+  // Las semanas futuras de la gráfica del ratio son las mismas «Semanas a proyectar» (máximo 53).
+  const ratioFuturas = Math.min(53, semanasProyectar);
   // Año en particular para comparar en el gráfico de ratio ("" = ninguno).
   const [anioRatio, setAnioRatio] = useState("");
 
@@ -1141,16 +1144,10 @@ function PronosticoSemanal() {
             <div className="col-12 col-md-4">
               <label className="form-label small fw-medium mb-1">Semanas a proyectar</label>
               <div className="d-flex flex-wrap align-items-center gap-1">
-                {SEMANAS_OPCIONES.map((n) => (
-                  <label key={n} className={`btn btn-sm rounded-3 ${semanasProyectar === n ? "btn-brand" : "btn-outline-secondary"}`}>
-                    <input type="radio" className="d-none" checked={semanasProyectar === n} onChange={() => setSemanasProyectar(n)} />
-                    {n}
-                  </label>
-                ))}
                 <input
                   type="number"
                   className="form-control form-control-sm rounded-3"
-                  style={{ width: "5rem" }}
+                  style={{ width: "6rem" }}
                   min="1"
                   max={SEMANAS_MAX}
                   value={semanasProyectar}
@@ -1158,7 +1155,7 @@ function PronosticoSemanal() {
                     const valor = Math.max(1, Math.min(SEMANAS_MAX, Number(e.target.value) || 1));
                     setSemanasProyectar(valor);
                   }}
-                  title={`Personalizado (máximo ${SEMANAS_MAX}, un año calendario)`}
+                  title={`Semanas a proyectar (máximo ${SEMANAS_MAX}); también son las semanas futuras de la gráfica del ratio`}
                 />
               </div>
             </div>
@@ -1257,20 +1254,6 @@ function PronosticoSemanal() {
                       max="156"
                       value={ratioPasadas}
                       onChange={(e) => setRatioPasadas(Math.max(0, Math.min(156, Number(e.target.value) || 0)))}
-                      onBlur={handleConsultar}
-                      onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
-                    />
-                  </label>
-                  <label className="d-flex align-items-center gap-1 mb-0">
-                    Futuras
-                    <input
-                      type="number"
-                      className="form-control form-control-sm rounded-3"
-                      style={{ width: "4.5rem" }}
-                      min="0"
-                      max="53"
-                      value={ratioFuturas}
-                      onChange={(e) => setRatioFuturas(Math.max(0, Math.min(53, Number(e.target.value) || 0)))}
                       onBlur={handleConsultar}
                       onKeyDown={(e) => e.key === "Enter" && e.target.blur()}
                     />
