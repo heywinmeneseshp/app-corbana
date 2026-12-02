@@ -348,16 +348,30 @@ function PatronCorteCard({ porGrupo, grupos, manuales, puedeEditar, onGuardado }
                 </td>
                 {EDADES_COSECHA.map((e, i) =>
                   puedeEditar ? (
-                    <td key={e} className="p-1">
+                    <td key={e} title="Clic para cambiar el %">
+                      {/* Se ve como el texto de las otras filas (sin cuadro); solo al enfocar se marca una línea debajo. */}
                       <input
                         type="text"
                         inputMode="decimal"
-                        className="form-control form-control-sm text-center px-1"
-                        style={{ minWidth: 52 }}
+                        className="input-patron"
                         value={valores[i]}
                         onChange={(ev) => setEditando(valores.map((v, j) => (j === i ? ev.target.value : v)))}
                         onKeyDown={(ev) => ev.key === "Enter" && guardar()}
+                        style={{
+                          width: `${Math.max(String(valores[i]).length, 1) + 0.5}ch`,
+                          border: 0,
+                          borderBottom: "1px dashed transparent",
+                          background: "transparent",
+                          padding: 0,
+                          font: "inherit",
+                          color: "inherit",
+                          textAlign: "right",
+                          outline: "none",
+                        }}
+                        onFocus={(ev) => (ev.target.style.borderBottomColor = "#6c757d")}
+                        onBlur={(ev) => (ev.target.style.borderBottomColor = "transparent")}
                       />
+                      %
                     </td>
                   ) : (
                     <td key={e}>{valores[i] === "" ? "—" : `${Number(valores[i]).toFixed(1)}%`}</td>
