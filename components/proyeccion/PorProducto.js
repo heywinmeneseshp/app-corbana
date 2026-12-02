@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FiArrowDown, FiArrowUp, FiChevronDown, FiChevronRight, FiDownload, FiPlus, FiTrash2 } from "react-icons/fi";
+import { FiArrowDown, FiArrowUp, FiChevronDown, FiChevronRight, FiDownload, FiPlus, FiSend, FiTrash2 } from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
 import { hasPermission } from "@/lib/auth";
 import ModalShell from "@/components/ModalShell";
@@ -201,7 +201,8 @@ function NuevoProductoModal({ onClose, onCreado }) {
 // los kilos y un producto que se queda con el resto. Cada producto convierte sus kilos en cajas con su peso neto. Una sola mezcla para todas las fincas.
 // `soloNormal`: sin el selector conservador / normal / optimista (la proyección semanal reparte solo las cajas normales).
 // `filtroCliente`: muestra un selector de cliente (según los clientes de cada producto) para ver solo las cajas de ese cliente.
-export default function PorProducto({ resultado, ocultas, productos, onChange, puedeEditar, nombreEscenario = "", soloNormal = false, filtroCliente = false }) {
+// `onEnviar` (opcional): muestra el botón «Enviar» junto a «Descargar Excel» y le entrega el mismo Excel ({ nombre, base64 }).
+export default function PorProducto({ resultado, ocultas, productos, onChange, puedeEditar, nombreEscenario = "", soloNormal = false, filtroCliente = false, onEnviar = null }) {
   const tasa = resultado.meta.tasaConversion ?? 18.6;
   const [catalogo, setCatalogo] = useState([]);
   const [texto, setTexto] = useState("");
@@ -418,7 +419,7 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
 
   // Descarga el informe en Excel con el mismo estilo de la pantalla: encabezados verdes, datos centrados, filas de total por mes,
   // semestre y año resaltadas, hoja semanal y hoja mensual.
-  async function descargarExcel() {
+  async function descargarExcel(modo = "descargar") {
     const ExcelJS = (await import("exceljs")).default;
     const wb = new ExcelJS.Workbook();
     const verde = "FF166534";
@@ -495,10 +496,19 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
     hoja("Por semana", "semana");
     hoja("Total por mes", "mes");
     const buffer = await wb.xlsx.writeBuffer();
+    const nombreArchivo = `proyeccion-${resultado.meta.anio}-${(nombreEscenario || "escenario").replace(/[^a-zA-Z0-9-_]+/g, "_")}-por-producto-${escenario}.xlsx`;
+    if (modo === "enviar") {
+      // Base64 por bloques (un archivo grande no cabe en un solo String.fromCharCode).
+      const bytes = new Uint8Array(buffer);
+      let bin = "";
+      for (let i = 0; i < bytes.length; i += 0x8000) bin += String.fromCharCode(...bytes.subarray(i, i + 0x8000));
+      onEnviar?.({ nombre: nombreArchivo, base64: btoa(bin) });
+      return;
+    }
     const url = URL.createObjectURL(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = `proyeccion-${resultado.meta.anio}-${(nombreEscenario || "escenario").replace(/[^a-zA-Z0-9-_]+/g, "_")}-por-producto-${escenario}.xlsx`;
+    a.download = nombreArchivo;
     a.click();
     URL.revokeObjectURL(url);
   }
@@ -775,7 +785,12 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
             </div>
           </div>
           )}
-          <button type="button" className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" onClick={descargarExcel}>
+          {onEnviar && (
+            <button type="button" className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" onClick={() => descargarExcel("enviar")} title="Enviar este Excel por correo">
+              <FiSend /> Enviar
+            </button>
+          )}
+          <button type="button" className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" onClick={() => descargarExcel()}>
             <FiDownload /> Descargar Excel
           </button>
           </div>

@@ -63,7 +63,7 @@ const SIN_OCULTAS = new Set();
 
 // Cajas por producto de la proyección semanal: reparte las Cajas Proyectadas de cada semana con la misma lógica de la proyección anual.
 // Usa su propia configuración si está guardada; si no, la del escenario anual (y se puede volver a ella).
-function ProductosSemanal({ data, puedeEditar }) {
+function ProductosSemanal({ data, puedeEditar, onEnviar }) {
   const [cfg, setCfg] = useState(null); // { origen, escenario, productos }
   const [productos, setProductos] = useState([]);
   const [guardando, setGuardando] = useState(false);
@@ -187,7 +187,7 @@ function ProductosSemanal({ data, puedeEditar }) {
               )}
             </div>
           )}
-          {cfg && <PorProducto resultado={resultado} ocultas={SIN_OCULTAS} productos={productos} onChange={setProductos} puedeEditar={puedeEditar} nombreEscenario="Proyección semanal" soloNormal filtroCliente />}
+          {cfg && <PorProducto resultado={resultado} ocultas={SIN_OCULTAS} productos={productos} onChange={setProductos} puedeEditar={puedeEditar} nombreEscenario="Proyección semanal" soloNormal filtroCliente onEnviar={onEnviar} />}
         </div>
       )}
     </div>
@@ -253,7 +253,8 @@ function fechaHora(v) {
   const d = new Date(String(v).includes("T") ? v : `${String(v).replace(" ", "T")}Z`);
   return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleString("es-CO", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
 }
-function EnviarProyeccionModal({ params, ultimoEnvio, onClose, onEnviado }) {
+// `adjunto` ({ nombre, base64 }): en vez del Excel general se envía ese (p. ej. el de cajas por producto).
+function EnviarProyeccionModal({ params, ultimoEnvio, adjunto, onClose, onEnviado }) {
   const [correos, setCorreos] = useState([]);
   const [nuevo, setNuevo] = useState("");
   const [mensaje, setMensaje] = useState("");
@@ -289,7 +290,7 @@ function EnviarProyeccionModal({ params, ultimoEnvio, onClose, onEnviado }) {
     setEnviando(true);
     setError("");
     try {
-      const r = await apiFetch(`/pronostico/enviar?${params}`, { method: "POST", body: JSON.stringify({ destinatarios: pendientes, mensaje: mensaje.trim() || null }) });
+      const r = await apiFetch(`/pronostico/enviar?${params}`, { method: "POST", body: JSON.stringify({ destinatarios: pendientes, mensaje: mensaje.trim() || null, adjunto: adjunto || null }) });
       onEnviado?.(r?.fallas?.length ? `Enviada a ${r.enviados} de ${r.destinatarios.length} correos (falló: ${r.fallas.map((f) => f.email).join(", ")}).` : `Proyección enviada a ${r?.enviados ?? pendientes.length} correo(s).`);
     } catch (err) {
       setError(err.message);
@@ -300,7 +301,7 @@ function EnviarProyeccionModal({ params, ultimoEnvio, onClose, onEnviado }) {
   return (
     <ModalShell title="Enviar proyección semanal" onClose={onClose}>
       <div className="small text-secondary mb-2">
-        Se envía el mismo Excel de «Exportar Excel» con los filtros actuales. Las Cajas Proyectadas quedan guardadas y la tabla las compara con lo que se ve (columnas Enviada y Dif.).
+        {adjunto ? `Se envía el Excel de cajas por producto (${adjunto.nombre}).` : "Se envía el mismo Excel de «Exportar Excel» con los filtros actuales."} Las Cajas Proyectadas quedan guardadas y la tabla las compara con lo que se ve (columnas Enviada y Dif.).
       </div>
       <label className="form-label small fw-medium mb-1">Destinatarios</label>
       {cargando ? (
@@ -613,6 +614,7 @@ function PronosticoSemanal() {
   // El ratio editado se guarda para todos (solo en semanas proyectadas) y se refleja en la tabla, las cajas y el gráfico de ratio.
   const puedeEditarRatio = hasPermission("proyeccion.editar");
   const [enviarAbierto, setEnviarAbierto] = useState(false);
+  const [adjuntoEnvio, setAdjuntoEnvio] = useState(null);
   const [avisoEnvio, setAvisoEnvio] = useState("");
   // Indicador cuyas gráficas se muestran (null = cerrado).
   const [graficas, setGraficas] = useState(null);
@@ -876,7 +878,10 @@ function PronosticoSemanal() {
               <button
                 type="button"
                 className="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-2"
-                onClick={() => setEnviarAbierto(true)}
+                onClick={() => {
+                  setAdjuntoEnvio(null);
+                  setEnviarAbierto(true);
+                }}
                 disabled={!data || data.rows.length === 0}
                 title="Enviar el Excel por correo y guardar las Cajas Proyectadas para compararlas"
               >
@@ -887,6 +892,7 @@ function PronosticoSemanal() {
               <EnviarProyeccionModal
                 params={buildParams().toString()}
                 ultimoEnvio={data?.meta?.ultimoEnvio}
+                adjunto={adjuntoEnvio}
                 onClose={() => setEnviarAbierto(false)}
                 onEnviado={(msg) => {
                   setEnviarAbierto(false);
@@ -1405,7 +1411,18 @@ function PronosticoSemanal() {
           </div>
         </div>
 
-        {data && data.rows.length > 0 && !data.meta?.simulacion && <ProductosSemanal data={data} puedeEditar={puedeEditarRatio} />}
+        {data && data.rows.length > 0 && !data.meta?.simulacion && <ProductosSemanal
+            data={data}
+            puedeEditar={puedeEditarRatio}
+            onEnviar={
+              puedeEditarRatio
+                ? (adj) => {
+                    setAdjuntoEnvio(adj);
+                    setEnviarAbierto(true);
+                  }
+                : undefined
+            }
+          />}
       </div>
 
       {verEstimacionFincas && data && <EstimacionFincasModal detalle={data.estimacionPorFinca} onClose={() => setVerEstimacionFincas(false)} />}
