@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { FiActivity, FiDownload, FiRefreshCw, FiChevronDown, FiChevronUp, FiAlertTriangle, FiBarChart2, FiChevronRight } from "react-icons/fi";
+import { FiActivity, FiDownload, FiSend, FiRefreshCw, FiChevronDown, FiChevronUp, FiAlertTriangle, FiBarChart2, FiChevronRight } from "react-icons/fi";
 import { apiFetch, apiFetchBlob } from "@/lib/api";
 import RequirePermission from "@/components/RequirePermission";
 import ProyeccionAnual from "@/components/proyeccion/ProyeccionAnual";
@@ -242,6 +242,117 @@ function EstimacionFincasModal({ detalle, onClose }) {
           </table>
         </div>
       )}
+    </ModalShell>
+  );
+}
+
+// Envío por correo de la proyección semanal: el Excel (mismos filtros de la vista) a una lista de correos guardada para todos,
+// que se puede ajustar aquí. Al enviar, el servidor guarda las Cajas Proyectadas para compararlas después (columnas Enviada y Dif.).
+function fechaHora(v) {
+  if (!v) return "";
+  const d = new Date(String(v).includes("T") ? v : `${String(v).replace(" ", "T")}Z`);
+  return Number.isNaN(d.getTime()) ? String(v) : d.toLocaleString("es-CO", { day: "2-digit", month: "2-digit", year: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+function EnviarProyeccionModal({ params, ultimoEnvio, onClose, onEnviado }) {
+  const [correos, setCorreos] = useState([]);
+  const [nuevo, setNuevo] = useState("");
+  const [mensaje, setMensaje] = useState("");
+  const [cargando, setCargando] = useState(true);
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    apiFetch("/pronostico/envio/destinatarios")
+      .then((r) => setCorreos(Array.isArray(r) ? r : []))
+      .catch(() => setCorreos([]))
+      .finally(() => setCargando(false));
+  }, []);
+  function agregar() {
+    const lista = nuevo
+      .split(/[\s,;]+/)
+      .map((c) => c.trim().toLowerCase())
+      .filter(Boolean);
+    const malos = lista.filter((c) => !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c));
+    if (malos.length) {
+      setError(`Correo no válido: ${malos.join(", ")}`);
+      return;
+    }
+    setCorreos((prev) => [...new Set([...prev, ...lista])]);
+    setNuevo("");
+    setError("");
+  }
+  async function enviar() {
+    const pendientes = nuevo.trim() ? [...new Set([...correos, ...nuevo.split(/[\s,;]+/).map((c) => c.trim().toLowerCase()).filter(Boolean)])] : correos;
+    if (!pendientes.length) {
+      setError("Agrega al menos un correo.");
+      return;
+    }
+    setEnviando(true);
+    setError("");
+    try {
+      const r = await apiFetch(`/pronostico/enviar?${params}`, { method: "POST", body: JSON.stringify({ destinatarios: pendientes, mensaje: mensaje.trim() || null }) });
+      onEnviado?.(r?.fallas?.length ? `Enviada a ${r.enviados} de ${r.destinatarios.length} correos (falló: ${r.fallas.map((f) => f.email).join(", ")}).` : `Proyección enviada a ${r?.enviados ?? pendientes.length} correo(s).`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setEnviando(false);
+    }
+  }
+  return (
+    <ModalShell title="Enviar proyección semanal" onClose={onClose}>
+      <div className="small text-secondary mb-2">
+        Se envía el mismo Excel de «Exportar Excel» con los filtros actuales. Las Cajas Proyectadas quedan guardadas y la tabla las compara con lo que se ve (columnas Enviada y Dif.).
+      </div>
+      <label className="form-label small fw-medium mb-1">Destinatarios</label>
+      {cargando ? (
+        <div className="small text-secondary mb-2">Cargando correos…</div>
+      ) : (
+        <div className="d-flex flex-wrap gap-1 mb-2">
+          {correos.length === 0 && <span className="small text-secondary">Sin correos guardados.</span>}
+          {correos.map((c) => (
+            <span key={c} className="badge rounded-pill text-bg-light border d-inline-flex align-items-center gap-1" style={{ fontWeight: 500 }}>
+              {c}
+              <button type="button" className="btn btn-link btn-sm p-0 text-secondary" style={{ lineHeight: 1 }} title="Quitar" onClick={() => setCorreos((prev) => prev.filter((x) => x !== c))}>
+                ×
+              </button>
+            </span>
+          ))}
+        </div>
+      )}
+      <div className="input-group input-group-sm mb-3">
+        <input
+          type="text"
+          className="form-control"
+          placeholder="correo@empresa.com (puedes pegar varios)"
+          value={nuevo}
+          onChange={(e) => setNuevo(e.target.value)}
+          onKeyDown={(e) => {
+            if (e.key === "Enter") {
+              e.preventDefault();
+              agregar();
+            }
+          }}
+        />
+        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={agregar}>
+          Agregar
+        </button>
+      </div>
+      <label className="form-label small fw-medium mb-1">Mensaje (opcional)</label>
+      <textarea className="form-control form-control-sm mb-2" rows={3} value={mensaje} onChange={(e) => setMensaje(e.target.value)} placeholder="Adjunto la proyección semanal de cajas…" />
+      {ultimoEnvio && (
+        <div className="small text-secondary mb-2">
+          Último envío: {fechaHora(ultimoEnvio.enviadoEn)}
+          {ultimoEnvio.enviadoPorNombre ? ` por ${ultimoEnvio.enviadoPorNombre}` : ""}.
+        </div>
+      )}
+      {error && <div className="alert alert-danger py-2 small mb-2">{error}</div>}
+      <div className="d-flex justify-content-end gap-2">
+        <button type="button" className="btn btn-sm btn-outline-secondary" onClick={onClose} disabled={enviando}>
+          Cancelar
+        </button>
+        <button type="button" className="btn btn-sm btn-primary d-flex align-items-center gap-2" onClick={enviar} disabled={enviando || cargando}>
+          <FiSend /> {enviando ? "Enviando…" : "Enviar"}
+        </button>
+      </div>
     </ModalShell>
   );
 }
@@ -501,6 +612,8 @@ function PronosticoSemanal() {
   const [verEstimacionFincas, setVerEstimacionFincas] = useState(false);
   // El ratio editado se guarda para todos (solo en semanas proyectadas) y se refleja en la tabla, las cajas y el gráfico de ratio.
   const puedeEditarRatio = hasPermission("proyeccion.editar");
+  const [enviarAbierto, setEnviarAbierto] = useState(false);
+  const [avisoEnvio, setAvisoEnvio] = useState("");
   // Indicador cuyas gráficas se muestran (null = cerrado).
   const [graficas, setGraficas] = useState(null);
   // Semanas desplegadas (detalle de racimos por edad).
@@ -514,6 +627,8 @@ function PronosticoSemanal() {
     });
 
   const [data, setData] = useState(null);
+  // Columnas Enviada y Dif.: solo fuera de simulación y si ya hubo un envío.
+  const conEnvio = Boolean(data && !data.meta?.simulacion && data.meta?.ultimoEnvio);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -757,6 +872,29 @@ function PronosticoSemanal() {
             >
               <FiDownload /> Exportar Excel
             </button>
+            {puedeEditarRatio && !data?.meta?.simulacion && (
+              <button
+                type="button"
+                className="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-2"
+                onClick={() => setEnviarAbierto(true)}
+                disabled={!data || data.rows.length === 0}
+                title="Enviar el Excel por correo y guardar las Cajas Proyectadas para compararlas"
+              >
+                <FiSend /> Enviar
+              </button>
+            )}
+            {enviarAbierto && (
+              <EnviarProyeccionModal
+                params={buildParams().toString()}
+                ultimoEnvio={data?.meta?.ultimoEnvio}
+                onClose={() => setEnviarAbierto(false)}
+                onEnviado={(msg) => {
+                  setEnviarAbierto(false);
+                  setAvisoEnvio(msg);
+                  handleConsultar();
+                }}
+              />
+            )}
             <button
               type="button"
               className="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-2"
@@ -984,6 +1122,18 @@ function PronosticoSemanal() {
           </div>
         )}
 
+        {avisoEnvio && (
+          <div className="alert alert-success py-2 small d-flex justify-content-between align-items-center">
+            <span>{avisoEnvio}</span>
+            <button type="button" className="btn-close btn-sm" onClick={() => setAvisoEnvio("")} />
+          </div>
+        )}
+        {conEnvio && (
+          <div className="small text-secondary mb-1 text-end">
+            Comparado con el envío del {fechaHora(data.meta.ultimoEnvio.enviadoEn)}
+            {data.meta.ultimoEnvio.enviadoPorNombre ? ` por ${data.meta.ultimoEnvio.enviadoPorNombre}` : ""}
+          </div>
+        )}
         <div className="card border-0 shadow-sm rounded-4 overflow-hidden">
           <div className="table-responsive">
             <table className="table table-sm table-hover mb-0 align-middle tabla-pronostico" style={{ fontSize: "0.84rem" }}>
@@ -1012,6 +1162,12 @@ function PronosticoSemanal() {
                     </span>
                   </th>
                   <th className="text-end" title="Por defecto la Estimación; se puede editar">Cajas Proyectadas</th>
+                  {conEnvio && (
+                    <th className="text-end" title={`Cajas Proyectadas del último envío (${fechaHora(data.meta.ultimoEnvio.enviadoEn)})`}>
+                      Enviada
+                    </th>
+                  )}
+                  {conEnvio && <th className="text-end" title="Cajas Proyectadas de ahora menos las del último envío">Dif.</th>}
                   {data?.meta?.simulacion && <th className="text-end">Cajas reales</th>}
                   {data?.meta?.simulacion && <th className="text-end">Dif.</th>}
                   <th>Confianza</th>
@@ -1019,10 +1175,10 @@ function PronosticoSemanal() {
               </thead>
               <tbody>
                 {loading && (
-                  <tr><td colSpan={data?.meta?.simulacion ? 16 : 14} className="text-center text-secondary py-4">Cargando...</td></tr>
+                  <tr><td colSpan={(data?.meta?.simulacion ? 16 : 14) + (conEnvio ? 2 : 0)} className="text-center text-secondary py-4">Cargando...</td></tr>
                 )}
                 {!loading && (!data || data.rows.length === 0) && (
-                  <tr><td colSpan={data?.meta?.simulacion ? 16 : 14} className="text-center text-secondary py-4">No hay datos para los filtros seleccionados.</td></tr>
+                  <tr><td colSpan={(data?.meta?.simulacion ? 16 : 14) + (conEnvio ? 2 : 0)} className="text-center text-secondary py-4">No hay datos para los filtros seleccionados.</td></tr>
                 )}
                 {!loading && data && data.rows.map((row, idx) => {
                   const key = rowKey(row);
@@ -1035,7 +1191,7 @@ function PronosticoSemanal() {
                     <Fragment key={key}>
                     {esNuevaFinca && (
                       <tr>
-                        <td colSpan={data?.meta?.simulacion ? 16 : 14} className="bg-light fw-bold small py-2" style={{ borderTop: "2px solid #cbd5e1" }}>
+                        <td colSpan={(data?.meta?.simulacion ? 16 : 14) + (conEnvio ? 2 : 0)} className="bg-light fw-bold small py-2" style={{ borderTop: "2px solid #cbd5e1" }}>
                           {row.fincaCodigo} — {row.fincaNombre}
                         </td>
                       </tr>
@@ -1167,6 +1323,20 @@ function PronosticoSemanal() {
                           </span>
                         )}
                       </td>
+                      {conEnvio && (() => {
+                        const proy = row.cajasProyectada ?? row.cajasTotal ?? cajasMostradas;
+                        const env = row.cajasEnviada;
+                        const dif = env == null ? null : Math.round(proy - env);
+                        const pct = env ? (proy / env - 1) * 100 : null;
+                        return (
+                          <>
+                            <td className="text-end text-secondary">{env == null ? "—" : env.toLocaleString("es", { maximumFractionDigits: 0 })}</td>
+                            <td className="text-end small" style={{ color: dif == null || dif === 0 ? "#6b7280" : dif > 0 ? "#16a34a" : "#dc2626", whiteSpace: "nowrap" }}>
+                              {dif == null ? "—" : dif === 0 ? "0" : `${dif > 0 ? "+" : ""}${dif.toLocaleString("es")}${pct != null ? ` (${pct > 0 ? "+" : ""}${pct.toFixed(1)}%)` : ""}`}
+                            </td>
+                          </>
+                        );
+                      })()}
                       {data?.meta?.simulacion && (
                         <>
                           <td className="text-end">{row.cajasReales != null ? row.cajasReales.toLocaleString("es", { maximumFractionDigits: 0 }) : "—"}</td>
@@ -1188,7 +1358,7 @@ function PronosticoSemanal() {
                     {abiertas.has(key) && (
                       <tr>
                         <td />
-                        <td colSpan={data?.meta?.simulacion ? 15 : 13} className="py-2" style={{ background: "#f8fafc" }}>
+                        <td colSpan={(data?.meta?.simulacion ? 15 : 13) + (conEnvio ? 2 : 0)} className="py-2" style={{ background: "#f8fafc" }}>
                           <table className="table table-sm mb-0" style={{ fontSize: "0.72rem", maxWidth: 560, background: "transparent" }}>
                             <thead>
                               <tr className="text-secondary">
