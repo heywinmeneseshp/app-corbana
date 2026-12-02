@@ -2,7 +2,7 @@
 
 import { Fragment, useEffect, useMemo, useState } from "react";
 import Link from "next/link";
-import { FiActivity, FiDownload, FiSend, FiRefreshCw, FiChevronDown, FiChevronUp, FiAlertTriangle, FiBarChart2, FiChevronRight } from "react-icons/fi";
+import { FiActivity, FiDownload, FiSend, FiSave, FiRefreshCw, FiChevronDown, FiChevronUp, FiAlertTriangle, FiBarChart2, FiChevronRight } from "react-icons/fi";
 import { apiFetch, apiFetchBlob } from "@/lib/api";
 import RequirePermission from "@/components/RequirePermission";
 import ProyeccionAnual from "@/components/proyeccion/ProyeccionAnual";
@@ -341,7 +341,7 @@ function EnviarProyeccionModal({ params, ultimoEnvio, adjunto, onClose, onEnviad
       <textarea className="form-control form-control-sm mb-2" rows={3} value={mensaje} onChange={(e) => setMensaje(e.target.value)} placeholder="Adjunto la proyección semanal de cajas…" />
       {ultimoEnvio && (
         <div className="small text-secondary mb-2">
-          Último envío: {fechaHora(ultimoEnvio.enviadoEn)}
+          Última versión ({ultimoEnvio.destinatarios?.length ? "enviada" : "guardada sin enviar"}): {fechaHora(ultimoEnvio.enviadoEn)}
           {ultimoEnvio.enviadoPorNombre ? ` por ${ultimoEnvio.enviadoPorNombre}` : ""}.
         </div>
       )}
@@ -615,6 +615,7 @@ function PronosticoSemanal() {
   const puedeEditarRatio = hasPermission("proyeccion.editar");
   const [enviarAbierto, setEnviarAbierto] = useState(false);
   const [adjuntoEnvio, setAdjuntoEnvio] = useState(null);
+  const [guardandoVersion, setGuardandoVersion] = useState(false);
   const [avisoEnvio, setAvisoEnvio] = useState("");
   // Indicador cuyas gráficas se muestran (null = cerrado).
   const [graficas, setGraficas] = useState(null);
@@ -669,6 +670,21 @@ function PronosticoSemanal() {
     else if (semanaInicioUuid) params.set("semanaInicioUuid", semanaInicioUuid);
     if (pctNoCosechadoAplicado !== null) params.set("pctNoCosechado", String(pctNoCosechadoAplicado));
     return params;
+  }
+
+  // Guarda la versión actual (sin correo): las columnas Versión/Dif. comparan contra la última versión, enviada o guardada.
+  async function guardarVersion() {
+    if (!window.confirm("¿Guardar las Cajas Proyectadas actuales como nueva versión? La tabla comparará contra ella.")) return;
+    setGuardandoVersion(true);
+    try {
+      await apiFetch(`/pronostico/version?${buildParams().toString()}`, { method: "POST" });
+      setAvisoEnvio("Versión guardada.");
+      await handleConsultar();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setGuardandoVersion(false);
+    }
   }
 
   async function handleConsultar() {
@@ -886,6 +902,17 @@ function PronosticoSemanal() {
                 title="Enviar el Excel por correo y guardar las Cajas Proyectadas para compararlas"
               >
                 <FiSend /> Enviar
+              </button>
+            )}
+            {puedeEditarRatio && !data?.meta?.simulacion && (
+              <button
+                type="button"
+                className="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-2"
+                onClick={guardarVersion}
+                disabled={!data || data.rows.length === 0 || guardandoVersion}
+                title="Guardar las Cajas Proyectadas actuales como versión (sin enviar correo) para comparar después"
+              >
+                <FiSave /> {guardandoVersion ? "Guardando…" : "Guardar versión"}
               </button>
             )}
             {enviarAbierto && (
@@ -1136,7 +1163,7 @@ function PronosticoSemanal() {
         )}
         {conEnvio && (
           <div className="small text-secondary mb-1 text-end">
-            Comparado con el envío del {fechaHora(data.meta.ultimoEnvio.enviadoEn)}
+            Comparado con la versión {data.meta.ultimoEnvio.destinatarios?.length ? "enviada" : "guardada"} el {fechaHora(data.meta.ultimoEnvio.enviadoEn)}
             {data.meta.ultimoEnvio.enviadoPorNombre ? ` por ${data.meta.ultimoEnvio.enviadoPorNombre}` : ""}
           </div>
         )}
@@ -1169,11 +1196,11 @@ function PronosticoSemanal() {
                   </th>
                   <th className="text-end" title="Por defecto la Estimación; se puede editar">Cajas Proyectadas</th>
                   {conEnvio && (
-                    <th className="text-end" title={`Cajas Proyectadas del último envío (${fechaHora(data.meta.ultimoEnvio.enviadoEn)})`}>
-                      Enviada
+                    <th className="text-end" title={`Cajas Proyectadas de la última versión (${fechaHora(data.meta.ultimoEnvio.enviadoEn)})`}>
+                      Versión
                     </th>
                   )}
-                  {conEnvio && <th className="text-end" title="Cajas Proyectadas de ahora menos las del último envío">Dif.</th>}
+                  {conEnvio && <th className="text-end" title="Cajas Proyectadas de ahora menos las de la última versión">Dif.</th>}
                   {data?.meta?.simulacion && <th className="text-end">Cajas reales</th>}
                   {data?.meta?.simulacion && <th className="text-end">Dif.</th>}
                   <th>Confianza</th>
