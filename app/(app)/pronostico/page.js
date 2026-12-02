@@ -1155,61 +1155,30 @@ function PronosticoSemanal() {
             </div>
             <div>
               <label className="form-label small fw-medium mb-1 d-flex align-items-center gap-1">
-                Simular desde
-                <FiInfo className="text-secondary" style={{ cursor: "help" }} title="Pronostica como si hoy fuera esa fecha (pasada), usando solo lo que se sabía entonces, y lo compara con lo que pasó. Pulsa actualizar para aplicarlo." />
+                % no cosechado
+                <FiInfo className="text-secondary" style={{ cursor: "help" }} title={`Opcional: reemplaza el % de racimos embolsados que no se cosechan en las semanas estimadas. Histórico calculado: ${pctHistoricoLabel}`} />
               </label>
               <div className="d-flex align-items-center gap-1">
                 <input
-                  type="date"
+                  type="number"
                   className="form-control form-control-sm rounded-3"
-                  style={{ width: "10rem" }}
-                  max={new Date().toISOString().slice(0, 10)}
-                  value={simularDesde}
-                  onChange={(e) => setSimularDesde(e.target.value)}
+                  style={{ width: "6.5rem" }}
+                  min="0"
+                  max="90"
+                  step="0.5"
+                  placeholder={pctHistoricoLabel}
+                  value={pctNoCosechadoInput}
+                  onChange={(e) => setPctNoCosechadoInput(e.target.value)}
+                  onKeyDown={(e) => e.key === "Enter" && aplicarOverride()}
                 />
-                {simularDesde && (
-                  <button type="button" className="btn btn-link btn-sm text-decoration-none px-1" onClick={() => setSimularDesde("")}>
-                    Quitar
-                  </button>
-                )}
-              </div>
-            </div>
-            <button
-              type="button"
-              className="btn btn-link btn-sm text-decoration-none px-0 d-flex align-items-center gap-1 ms-auto mb-1"
-              onClick={() => setAjustesAbiertos((v) => !v)}
-            >
-              {ajustesAbiertos ? <FiChevronUp /> : <FiChevronDown />}
-              Ajustes avanzados
-            </button>
-          </div>
-
-          <div>
-            {ajustesAbiertos && (
-              <div className="d-flex flex-wrap align-items-end gap-2 mt-3 pt-2 border-top">
-                <div>
-                  <label className="form-label small fw-medium mb-1">% no cosechado (opcional)</label>
-                  <input
-                    type="number"
-                    className="form-control form-control-sm rounded-3"
-                    style={{ width: "8rem" }}
-                    min="0"
-                    max="90"
-                    step="0.5"
-                    placeholder={pctHistoricoLabel}
-                    value={pctNoCosechadoInput}
-                    onChange={(e) => setPctNoCosechadoInput(e.target.value)}
-                  />
-                </div>
                 <button type="button" className="btn btn-outline-secondary btn-sm rounded-3" onClick={aplicarOverride}>
                   Aplicar
                 </button>
-                <button type="button" className="btn btn-link btn-sm text-decoration-none" onClick={restablecerOverride}>
+                <button type="button" className="btn btn-link btn-sm text-decoration-none px-1" onClick={restablecerOverride}>
                   Restablecer
                 </button>
-                <span className="text-secondary small mb-2">Histórico calculado: {pctHistoricoLabel}</span>
               </div>
-            )}
+            </div>
           </div>
         </div>
 
