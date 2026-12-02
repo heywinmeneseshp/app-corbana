@@ -621,6 +621,7 @@ function PronosticoSemanal() {
   const [fincas, setFincas] = useState([]);
   const [fincaUuidsSeleccionadas, setFincaUuidsSeleccionadas] = useState([]);
   const [todasFincas, setTodasFincas] = useState(true);
+  const [fincasAbierto, setFincasAbierto] = useState(false);
 
   const anioActual = new Date().getFullYear();
   const [anio, setAnio] = useState(anioActual);
@@ -1019,26 +1020,50 @@ function PronosticoSemanal() {
         <div className="card border-0 shadow-sm rounded-4 p-3 mb-3">
           <div className="row g-3 align-items-end">
             <div className="col-12">
-              <label className="form-label small fw-medium mb-1">Finca</label>
-              <div className="d-flex flex-wrap gap-1">
-                <label className={`btn btn-sm rounded-3 ${todasFincas ? "btn-brand" : "btn-outline-secondary"}`}>
-                  <input type="checkbox" className="d-none" checked={todasFincas} onChange={seleccionarTodas} />
-                  Todas
-                </label>
-                {fincas.map((f) => (
-                  <label
-                    key={f.uuid}
-                    className={`btn btn-sm rounded-3 ${!todasFincas && fincaUuidsSeleccionadas.includes(f.uuid) ? "btn-brand" : "btn-outline-secondary"}`}
-                  >
-                    <input
-                      type="checkbox"
-                      className="d-none"
-                      checked={!todasFincas && fincaUuidsSeleccionadas.includes(f.uuid)}
-                      onChange={() => toggleFinca(f.uuid)}
-                    />
-                    {f.nombre}
-                  </label>
-                ))}
+              <div className="border rounded-3">
+                <button
+                  type="button"
+                  className="btn btn-sm d-flex align-items-center justify-content-between w-100 px-3 py-1"
+                  onClick={() => setFincasAbierto((v) => !v)}
+                >
+                  <span className="d-flex align-items-center gap-2 small">
+                    <span className="fw-semibold">Fincas</span>
+                    <span className="text-secondary">
+                      {todasFincas || fincaUuidsSeleccionadas.length === 0
+                        ? `Todas (${fincas.length})`
+                        : fincaUuidsSeleccionadas.length <= 3
+                          ? fincas.filter((f) => fincaUuidsSeleccionadas.includes(f.uuid)).map((f) => f.nombre).join(", ")
+                          : `${fincaUuidsSeleccionadas.length} de ${fincas.length}`}
+                    </span>
+                    {!todasFincas && fincaUuidsSeleccionadas.length > 0 && (
+                      <span className="badge bg-warning text-dark" style={{ fontSize: "0.6rem" }}>
+                        Filtrado
+                      </span>
+                    )}
+                  </span>
+                  {fincasAbierto ? <FiChevronUp /> : <FiChevronDown />}
+                </button>
+                {fincasAbierto && (
+                  <div className="px-3 pb-2 small">
+                    <label className="d-flex align-items-center gap-2 py-1 border-bottom fw-semibold" style={{ cursor: "pointer" }}>
+                      <input type="checkbox" className="form-check-input m-0" checked={todasFincas || fincaUuidsSeleccionadas.length === 0} onChange={seleccionarTodas} />
+                      Todas
+                    </label>
+                    <div className="pt-1" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(170px, 1fr))", columnGap: 12 }}>
+                      {fincas.map((f) => (
+                        <label key={f.uuid} className="d-flex align-items-center gap-2 py-1" style={{ cursor: "pointer" }}>
+                          <input
+                            type="checkbox"
+                            className="form-check-input m-0"
+                            checked={!todasFincas && fincaUuidsSeleccionadas.includes(f.uuid)}
+                            onChange={() => toggleFinca(f.uuid)}
+                          />
+                          {f.nombre}
+                        </label>
+                      ))}
+                    </div>
+                  </div>
+                )}
               </div>
             </div>
 

@@ -884,7 +884,7 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
         <p className="text-secondary small">Agrega los productos para ver el reparto de cajas por semana.</p>
       ) : (
         <>
-          <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
+          <div className="d-flex flex-wrap align-items-center gap-3 mb-2">
           <div className="d-inline-flex gap-1 p-1" style={{ background: "#e6eee8", borderRadius: 8 }}>
             {[
               ["semana", "Por semana"],
@@ -967,6 +967,7 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
             </div>
           </div>
           )}
+          <div className="ms-auto" />
           {onEnviar && (
             <button type="button" className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" onClick={() => descargarExcel("enviar")} title="Enviar este Excel por correo">
               <FiSend /> Enviar
