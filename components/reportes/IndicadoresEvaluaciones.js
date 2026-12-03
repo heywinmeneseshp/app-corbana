@@ -591,8 +591,14 @@ export default function IndicadoresEvaluaciones() {
           onClose={() => setMapaFinca(null)}
         />
       )}
-      <FincasEvaluadasSemana />
-      <AreasAsperjadasSemana />
+      <div className="row g-3">
+        <div className="col-12 col-xl-6">
+          <FincasEvaluadasSemana />
+        </div>
+        <div className="col-12 col-xl-6">
+          <AreasAsperjadasSemana />
+        </div>
+      </div>
       <AreasPorUsuario />
     </div>
   );
