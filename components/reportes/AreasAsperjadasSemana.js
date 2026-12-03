@@ -51,7 +51,7 @@ export default function AreasAsperjadasSemana() {
         <FiInfo
           className="text-secondary"
           style={{ cursor: "help" }}
-          title="Hectáreas aplicadas según los comprobantes de aspersión (sin los anulados), en la semana de cada ejecución. Pasa el mouse sobre una barra para ver las hectáreas por finca."
+          title="Hectáreas aplicadas según los comprobantes de aspersión (sin los anulados), en la semana de la fecha programada de cada aspersión. Pasa el mouse sobre una barra para ver las hectáreas por finca."
         />
         {datos?.length > 0 && (
           <span className="text-secondary small ms-auto">
