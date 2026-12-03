@@ -1,6 +1,7 @@
 "use client";
 
 import AreasPorUsuario from "@/components/dashboard/AreasPorUsuario";
+import FincasEvaluadasSemana from "@/components/reportes/FincasEvaluadasSemana";
 import { useEffect, useMemo, useState } from "react";
 import {
   FiTrendingUp,
@@ -589,6 +590,7 @@ export default function IndicadoresEvaluaciones() {
           onClose={() => setMapaFinca(null)}
         />
       )}
+      <FincasEvaluadasSemana />
       <AreasPorUsuario />
     </div>
   );
