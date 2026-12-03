@@ -57,9 +57,10 @@ export default function AreasPorUsuario() {
   if (error) return null;
   if (!data) return null;
   const t = data.total;
-  const esVisible = (u) => visibles === null || visibles.includes(u.uuid);
+  // Sin selección se ven los usuarios con fincas asignadas; los que ven todas solo si se eligen.
+  const esVisible = (u) => (visibles === null ? !u.todasLasFincas : visibles.includes(u.uuid));
   const filas = data.items.filter(esVisible);
-  const opciones = data.items.map((u) => ({ uuid: u.uuid, label: u.nombre, sublabel: `${u.fincas.length} finca(s)` }));
+  const opciones = data.items.map((u) => ({ uuid: u.uuid, label: u.nombre, sublabel: `${u.usuario || ""}${u.email ? ` · ${u.email}` : ""} · ${u.todasLasFincas ? "todas las fincas" : `${u.fincas.length} finca(s)`}` }));
   const abrirConfig = () => {
     setSeleccion(visibles === null ? [] : opciones.filter((o) => visibles.includes(o.uuid)));
     setConfig(true);
@@ -72,13 +73,13 @@ export default function AreasPorUsuario() {
         <FiInfo
           className="text-secondary"
           style={{ cursor: "help" }}
-          title="Suma de las áreas de las fincas asignadas a cada usuario (lotes activos): bruta, de fumigación y en producción (la última registrada). El % es sobre el total de las fincas propias activas; si dos usuarios comparten una finca, cuenta para ambos. Los usuarios sin fincas asignadas ven todas y no aparecen."
+          title="Suma de las áreas de las fincas asignadas a cada usuario (lotes activos): bruta, de fumigación y en producción (la última registrada). El % es sobre el total de las fincas propias activas; si dos usuarios comparten una finca, cuenta para ambos. Los usuarios sin fincas asignadas ven todas (100 %): solo aparecen si los eliges con la tuerca."
         />
         <span className="text-secondary small ms-auto">
           Total {t.fincas} fincas: {ha(t.bruta)} ha brutas · {ha(t.fumigacion)} ha fumigación · {ha(t.produccion)} ha producción
         </span>
         <BotonConfiguracion soloIcono compacto onClick={abrirConfig} title="Elegir los usuarios que se ven en la tabla" />
-        {visibles !== null && <span className="small text-warning">{filas.length}/{data.items.length}</span>}
+        {visibles !== null && <span className="small text-warning">{filas.length} usuario(s)</span>}
       </div>
       {config && (
         <ModalShell
@@ -88,7 +89,7 @@ export default function AreasPorUsuario() {
           height="auto"
           minHeight="0"
         >
-          <p className="small text-secondary mb-2">Busca y agrega los usuarios que quieres ver en la tabla. Sin ninguno, se muestran todos.</p>
+          <p className="small text-secondary mb-2">Busca y agrega los usuarios que quieres ver en la tabla. Sin ninguno, se muestran los que tienen fincas asignadas. Puedes buscar por nombre, usuario o correo; quien no tiene fincas asignadas ve todas (100 %).</p>
           <TagPicker items={opciones} selected={seleccion} onChange={setSeleccion} placeholder="Buscar usuario para agregar..." />
           <div className="d-flex justify-content-end gap-2 mt-3">
               <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setConfig(false)}>
@@ -126,8 +127,14 @@ export default function AreasPorUsuario() {
                 <tr key={u.uuid}>
                   <td className="fw-medium text-nowrap">{u.nombre}</td>
                   <td className="text-secondary" style={{ maxWidth: 360 }} title={u.fincas.join(", ")}>
-                    <span className="badge text-bg-light border me-1">{u.fincas.length}</span>
-                    {u.fincas.join(", ")}
+                    {u.todasLasFincas ? (
+                      <span className="fst-italic">Todas las fincas (sin fincas asignadas)</span>
+                    ) : (
+                      <>
+                        <span className="badge text-bg-light border me-1">{u.fincas.length}</span>
+                        {u.fincas.join(", ")}
+                      </>
+                    )}
                   </td>
                   <Celda valor={u.bruta} porcentaje={u.pctBruta} color="#16a34a" />
                   <Celda valor={u.fumigacion} porcentaje={u.pctFumigacion} color="#2563eb" />
