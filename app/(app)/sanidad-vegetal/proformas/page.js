@@ -171,14 +171,14 @@ export default function ProformasPage() {
           </button>
           {configAbierta && borrador && (
             <div className="px-3 pb-3">
-              <div className="d-flex flex-wrap gap-2 mb-3">
+              <div className="mb-3 pb-3 border-bottom" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(130px, 1fr))", gap: "8px 12px" }}>
                 {CAMPOS.map(([k, label, max]) => (
                   <div key={k}>
-                    <label className="form-label small fw-medium mb-1">{label}</label>
+                    <label className="form-label small fw-medium mb-1 text-nowrap">{label}</label>
                     <input
                       type="text"
                       className="form-control form-control-sm"
-                      style={{ width: `${Math.max(6, max + 2)}ch` }}
+                      style={{ width: "100%" }}
                       maxLength={max}
                       disabled={!puedeEditar}
                       value={borrador[k] ?? ""}
@@ -188,14 +188,14 @@ export default function ProformasPage() {
                 ))}
               </div>
               <div className="small fw-semibold mb-1">Centro de costos destino por finca</div>
-              <div className="mb-2" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(220px, 1fr))", gap: "4px 16px" }}>
+              <div className="mb-2" style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(190px, 1fr))", gap: "6px 24px" }}>
                 {fincas.map((f) => (
-                  <label key={f.uuid} className="d-flex align-items-center justify-content-between gap-2 small mb-0">
-                    <span>{f.nombre}</span>
+                  <label key={f.uuid} className="d-flex align-items-center gap-2 small mb-0 border-bottom pb-1">
+                    <span className="text-truncate flex-grow-1" title={f.nombre}>{f.nombre}</span>
                     <input
                       type="text"
                       className="form-control form-control-sm"
-                      style={{ width: "8ch" }}
+                      style={{ width: "5.5rem", flexShrink: 0 }}
                       maxLength={10}
                       disabled={!puedeEditar}
                       placeholder="—"
