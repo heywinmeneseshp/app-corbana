@@ -129,7 +129,7 @@ export default function AreasPorUsuario() {
               {filas.map((u) => (
                 <tr key={u.uuid}>
                   <td className="fw-medium text-nowrap">{u.nombre}</td>
-                  <td className="text-secondary" style={{ maxWidth: 360 }} title={u.fincas.join(", ")}>
+                  <td className="text-secondary" style={{ maxWidth: 360, fontSize: "0.7rem", lineHeight: 1.3 }} title={u.fincas.join(", ")}>
                     {u.todasLasFincas ? (
                       <span className="fst-italic">Todas las fincas (sin fincas asignadas)</span>
                     ) : (
