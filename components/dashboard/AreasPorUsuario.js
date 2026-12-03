@@ -136,19 +136,9 @@ export default function AreasPorUsuario() {
               {filas.map((u) => (
                 <tr key={u.uuid}>
                   <td className="fw-medium text-nowrap">{u.nombre}</td>
-                  <td className="text-secondary" style={{ maxWidth: 360, fontSize: "0.7rem", lineHeight: 1.3 }} title={u.fincas.join(", ")}>
-                    {u.todasLasFincas ? (
-                      <span className="fst-italic">Todas las fincas (sin fincas asignadas)</span>
-                    ) : (
-                      <>
-                        <span className="badge text-bg-light border me-1">{u.fincas.length}</span>
-                        {u.fincas.map((nombre, i) => (
-                          <span key={nombre} className="d-inline-block text-nowrap me-2">
-                            <span className="fw-semibold text-dark">{i + 1}.</span> {nombre}
-                          </span>
-                        ))}
-                      </>
-                    )}
+                  <td className="text-nowrap" style={{ cursor: "help" }} title={u.fincas.map((n, i) => `${i + 1}. ${n}`).join("\n")}>
+                    <span className="badge text-bg-light border">{u.fincas.length}</span>
+                    <span className="text-secondary small ms-1">{u.todasLasFincas ? "todas (sin asignar)" : `finca${u.fincas.length === 1 ? "" : "s"}`}</span>
                   </td>
                   <Celda valor={u.bruta} porcentaje={pctDe(u.bruta, suma.bruta)} color="#16a34a" />
                   <Celda valor={u.fumigacion} porcentaje={pctDe(u.fumigacion, suma.fumigacion)} color="#2563eb" />
