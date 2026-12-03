@@ -60,6 +60,9 @@ export default function AreasPorUsuario() {
   // Sin selección se ven los usuarios con fincas asignadas; los que ven todas solo si se eligen.
   const esVisible = (u) => (visibles === null ? !u.todasLasFincas : visibles.includes(u.uuid));
   const filas = data.items.filter(esVisible);
+  // Sumatoria de los usuarios que se ven; el % de cada uno es sobre esa sumatoria.
+  const suma = filas.reduce((a, u) => ({ bruta: a.bruta + u.bruta, fumigacion: a.fumigacion + u.fumigacion, produccion: a.produccion + u.produccion }), { bruta: 0, fumigacion: 0, produccion: 0 });
+  const pctDe = (v, tot) => (tot > 0 ? (v / tot) * 100 : null);
   const opciones = data.items.map((u) => ({ uuid: u.uuid, label: u.nombre, sublabel: `${u.usuario || ""}${u.email ? ` · ${u.email}` : ""} · ${u.todasLasFincas ? "todas las fincas" : `${u.fincas.length} finca(s)`}` }));
   const abrirConfig = () => {
     setSeleccion(visibles === null ? [] : opciones.filter((o) => visibles.includes(o.uuid)));
@@ -73,10 +76,10 @@ export default function AreasPorUsuario() {
         <FiInfo
           className="text-secondary"
           style={{ cursor: "help" }}
-          title="Suma de las áreas de las fincas asignadas a cada usuario (lotes activos): bruta, de fumigación y en producción (la última registrada). El % es sobre el total de las fincas propias activas; si dos usuarios comparten una finca, cuenta para ambos. Los usuarios sin fincas asignadas ven todas (100 %): solo aparecen si los eliges con la tuerca."
+          title="Suma de las áreas de las fincas asignadas a cada usuario (lotes activos): bruta, de fumigación y en producción (la última registrada). El % de cada usuario es sobre la suma de los usuarios que se ven en la tabla; si dos usuarios comparten una finca, cuenta para ambos. Los usuarios sin fincas asignadas ven todas (100 %): solo aparecen si los eliges con la tuerca."
         />
-        <span className="text-secondary small ms-auto">
-          Total {t.fincas} fincas: {ha(t.bruta)} ha brutas · {ha(t.fumigacion)} ha fumigación · {ha(t.produccion)} ha producción
+        <span className="text-secondary small ms-auto" title={`Total de las ${t.fincas} fincas: ${ha(t.bruta)} ha brutas · ${ha(t.fumigacion)} ha fumigación · ${ha(t.produccion)} ha producción`}>
+          Suma de {filas.length} usuario(s): {ha(suma.bruta)} ha brutas · {ha(suma.fumigacion)} ha fumigación · {ha(suma.produccion)} ha producción
         </span>
         <BotonConfiguracion soloIcono compacto onClick={abrirConfig} title="Elegir los usuarios que se ven en la tabla" />
         {visibles !== null && <span className="small text-warning">{filas.length} usuario(s)</span>}
@@ -136,12 +139,20 @@ export default function AreasPorUsuario() {
                       </>
                     )}
                   </td>
-                  <Celda valor={u.bruta} porcentaje={u.pctBruta} color="#16a34a" />
-                  <Celda valor={u.fumigacion} porcentaje={u.pctFumigacion} color="#2563eb" />
-                  <Celda valor={u.produccion} porcentaje={u.pctProduccion} color="#b45309" />
+                  <Celda valor={u.bruta} porcentaje={pctDe(u.bruta, suma.bruta)} color="#16a34a" />
+                  <Celda valor={u.fumigacion} porcentaje={pctDe(u.fumigacion, suma.fumigacion)} color="#2563eb" />
+                  <Celda valor={u.produccion} porcentaje={pctDe(u.produccion, suma.produccion)} color="#b45309" />
                 </tr>
               ))}
             </tbody>
+            <tfoot>
+              <tr className="table-light fw-bold">
+                <td colSpan={2}>Total ({filas.length} usuario(s))</td>
+                <td className="text-end">{ha(suma.bruta)}<div className="text-secondary fw-normal" style={{ fontSize: "0.7rem" }}>100%</div></td>
+                <td className="text-end">{ha(suma.fumigacion)}<div className="text-secondary fw-normal" style={{ fontSize: "0.7rem" }}>{suma.fumigacion > 0 ? "100%" : "—"}</div></td>
+                <td className="text-end">{ha(suma.produccion)}<div className="text-secondary fw-normal" style={{ fontSize: "0.7rem" }}>100%</div></td>
+              </tr>
+            </tfoot>
           </table>
         </div>
       )}
