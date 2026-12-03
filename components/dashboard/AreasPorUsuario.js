@@ -142,7 +142,11 @@ export default function AreasPorUsuario() {
                     ) : (
                       <>
                         <span className="badge text-bg-light border me-1">{u.fincas.length}</span>
-                        {u.fincas.join(", ")}
+                        {u.fincas.map((nombre, i) => (
+                          <span key={nombre} className="d-inline-block text-nowrap me-2">
+                            <span className="fw-semibold text-dark">{i + 1}.</span> {nombre}
+                          </span>
+                        ))}
                       </>
                     )}
                   </td>
