@@ -1,7 +1,10 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiInfo, FiSettings, FiUsers } from "react-icons/fi";
+import { FiInfo, FiUsers } from "react-icons/fi";
+import BotonConfiguracion from "@/components/BotonConfiguracion";
+import ModalShell from "@/components/ModalShell";
+import TagPicker from "@/components/TagPicker";
 import { apiFetch } from "@/lib/api";
 
 const ha = (n) => (n == null ? "—" : Number(n).toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
@@ -28,6 +31,7 @@ export default function AreasPorUsuario() {
   // Usuarios que se ven en la tabla (se recuerda en este navegador); null = todos.
   const [visibles, setVisibles] = useState(null);
   const [config, setConfig] = useState(false);
+  const [seleccion, setSeleccion] = useState([]);
   useEffect(() => {
     try {
       const g = JSON.parse(localStorage.getItem("areasPorUsuario.visibles") || "null");
@@ -55,10 +59,10 @@ export default function AreasPorUsuario() {
   const t = data.total;
   const esVisible = (u) => visibles === null || visibles.includes(u.uuid);
   const filas = data.items.filter(esVisible);
-  const alternar = (uuid) => {
-    const actual = visibles === null ? data.items.map((u) => u.uuid) : visibles;
-    const nueva = actual.includes(uuid) ? actual.filter((x) => x !== uuid) : [...actual, uuid];
-    guardarVisibles(nueva.length === data.items.length ? null : nueva);
+  const opciones = data.items.map((u) => ({ uuid: u.uuid, label: u.nombre, sublabel: `${u.fincas.length} finca(s)` }));
+  const abrirConfig = () => {
+    setSeleccion(visibles === null ? [] : opciones.filter((o) => visibles.includes(o.uuid)));
+    setConfig(true);
   };
   return (
     <div className="card border-0 shadow-sm rounded-4 p-3 mt-3">
@@ -73,37 +77,36 @@ export default function AreasPorUsuario() {
         <span className="text-secondary small ms-auto">
           Total {t.fincas} fincas: {ha(t.bruta)} ha brutas · {ha(t.fumigacion)} ha fumigación · {ha(t.produccion)} ha producción
         </span>
-        <div className="position-relative">
-          <button type="button" className={`btn btn-link btn-sm p-0 border-0 text-decoration-none ${visibles === null ? "text-secondary" : "text-warning"}`} onClick={() => setConfig((v) => !v)} title="Elegir los usuarios que se ven en la tabla">
-            <FiSettings />
-            {visibles !== null && <span className="ms-1 small">{filas.length}/{data.items.length}</span>}
-          </button>
-          {config && (
-            <div className="card shadow position-absolute end-0 p-2 small" style={{ zIndex: 30, top: "110%", width: 280 }}>
-              <div className="d-flex align-items-center justify-content-between mb-1">
-                <span className="fw-semibold">Usuarios visibles</span>
-                <button type="button" className="btn-close" style={{ fontSize: "0.6rem" }} onClick={() => setConfig(false)} />
-              </div>
-              <div className="d-flex gap-2 mb-1 border-bottom pb-1">
-                <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none" onClick={() => guardarVisibles(null)}>
-                  Todos
-                </button>
-                <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none" onClick={() => guardarVisibles([])}>
-                  Ninguno
-                </button>
-              </div>
-              <div style={{ maxHeight: 300, overflowY: "auto" }}>
-                {data.items.map((u) => (
-                  <label key={u.uuid} className="d-flex align-items-center gap-2 py-1 mb-0" style={{ cursor: "pointer" }}>
-                    <input type="checkbox" className="form-check-input m-0" checked={esVisible(u)} onChange={() => alternar(u.uuid)} />
-                    <span className="text-truncate">{u.nombre}</span>
-                  </label>
-                ))}
-              </div>
-            </div>
-          )}
-        </div>
+        <BotonConfiguracion soloIcono compacto onClick={abrirConfig} title="Elegir los usuarios que se ven en la tabla" />
+        {visibles !== null && <span className="small text-warning">{filas.length}/{data.items.length}</span>}
       </div>
+      {config && (
+        <ModalShell
+          title="Usuarios en Áreas por usuario"
+          onClose={() => setConfig(false)}
+          width="560px"
+          height="auto"
+          minHeight="0"
+        >
+          <p className="small text-secondary mb-2">Busca y agrega los usuarios que quieres ver en la tabla. Sin ninguno, se muestran todos.</p>
+          <TagPicker items={opciones} selected={seleccion} onChange={setSeleccion} placeholder="Buscar usuario para agregar..." />
+          <div className="d-flex justify-content-end gap-2 mt-3">
+              <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setConfig(false)}>
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-success"
+                onClick={() => {
+                  guardarVisibles(seleccion.length ? seleccion.map((x) => x.uuid) : null);
+                  setConfig(false);
+                }}
+              >
+                Guardar
+              </button>
+          </div>
+        </ModalShell>
+      )}
       {filas.length === 0 ? (
         <div className="small text-secondary">{data.items.length === 0 ? "Ningún usuario tiene fincas asignadas." : "No hay usuarios seleccionados: elígelos con la tuerca."}</div>
       ) : (
