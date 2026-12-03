@@ -2,6 +2,7 @@
 
 import AreasPorUsuario from "@/components/dashboard/AreasPorUsuario";
 import FincasEvaluadasSemana from "@/components/reportes/FincasEvaluadasSemana";
+import AreasAsperjadasSemana from "@/components/reportes/AreasAsperjadasSemana";
 import { useEffect, useMemo, useState } from "react";
 import {
   FiTrendingUp,
@@ -591,6 +592,7 @@ export default function IndicadoresEvaluaciones() {
         />
       )}
       <FincasEvaluadasSemana />
+      <AreasAsperjadasSemana />
       <AreasPorUsuario />
     </div>
   );
