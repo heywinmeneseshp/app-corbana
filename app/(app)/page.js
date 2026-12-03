@@ -18,7 +18,6 @@ import { apiFetch } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
 import SemanaAutocomplete from "@/components/SemanaAutocomplete";
 import GraficosInicio from "@/components/dashboard/GraficosInicio";
-import AreasPorUsuario from "@/components/dashboard/AreasPorUsuario";
 import { COLOR_HEX, COLOR_TEXT } from "@/lib/semanaColor";
 
 const FILAS_CONCEPTO = [
@@ -427,8 +426,6 @@ export default function InicioPage() {
         dashboard={data}
         etiquetaBase={fetchParam && fetchParam !== "none" ? `${fetchParam.split(",").length} finca(s) seleccionada(s)` : "Todas las fincas activas"}
       />
-
-      <AreasPorUsuario />
 
       <div className="card border-0 shadow-sm rounded-4 p-0 overflow-auto mt-4">
         <div style={{ minWidth: totAncho + "px" }}>

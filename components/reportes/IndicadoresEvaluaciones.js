@@ -1,5 +1,6 @@
 "use client";
 
+import AreasPorUsuario from "@/components/dashboard/AreasPorUsuario";
 import { useEffect, useMemo, useState } from "react";
 import {
   FiTrendingUp,
@@ -588,6 +589,7 @@ export default function IndicadoresEvaluaciones() {
           onClose={() => setMapaFinca(null)}
         />
       )}
+      <AreasPorUsuario />
     </div>
   );
 }
