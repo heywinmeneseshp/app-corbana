@@ -51,7 +51,7 @@ export default function FincasEvaluadasSemana() {
       <div className="d-flex align-items-center gap-2 mb-2">
         <FiBarChart2 className="text-success" />
         <span className="fw-semibold">Fincas evaluadas por semana</span>
-        <FiInfo className="text-secondary" style={{ cursor: "help" }} title="Número de fincas distintas con al menos una evaluación (cualquier tipo) en cada semana. Pasa el mouse sobre una barra para ver las fincas y el detalle por tipo." />
+        <FiInfo className="text-secondary" style={{ cursor: "help" }} title="Número de fincas distintas con al menos una evaluación (cualquier tipo) en cada semana. Pasa el mouse sobre una barra para ver las fincas evaluadas y las que tienen objetivos de evaluación pero no se evaluaron." />
         {promedio != null && <span className="text-secondary small ms-auto">Promedio: {promedio.toFixed(1)} fincas por semana</span>}
         <select className={`form-select form-select-sm ${promedio == null ? "ms-auto" : ""}`} style={{ width: "auto" }} value={anio} onChange={(e) => setAnio(Number(e.target.value))}>
           {[anioActual - 2, anioActual - 1, anioActual].map((a) => (
