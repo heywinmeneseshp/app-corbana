@@ -19,8 +19,13 @@ function Detalle({ active, payload }) {
           .join(" · ")}
       </div>
       <div className="mt-1" style={{ fontSize: "0.7rem" }}>
-        {d.nombres.join(", ")}
+        <span className="fw-semibold text-success">Evaluadas ({d.nombres.length}):</span> {d.nombres.join(", ")}
       </div>
+      {d.sinEvaluar?.length > 0 && (
+        <div className="mt-1" style={{ fontSize: "0.7rem" }}>
+          <span className="fw-semibold text-danger">Sin evaluar ({d.sinEvaluar.length}):</span> {d.sinEvaluar.join(", ")}
+        </div>
+      )}
     </div>
   );
 }
