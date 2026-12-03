@@ -60,8 +60,15 @@ export default function AreasPorUsuario() {
   // Sin selección se ven los usuarios con fincas asignadas; los que ven todas solo si se eligen.
   const esVisible = (u) => (visibles === null ? !u.todasLasFincas : visibles.includes(u.uuid));
   const filas = data.items.filter(esVisible);
-  // Sumatoria de los usuarios que se ven; el % de cada uno es sobre esa sumatoria.
-  const suma = filas.reduce((a, u) => ({ bruta: a.bruta + u.bruta, fumigacion: a.fumigacion + u.fumigacion, produccion: a.produccion + u.produccion }), { bruta: 0, fumigacion: 0, produccion: 0 });
+  // Área de todas las fincas de los usuarios que se ven, sin repetir las fincas compartidas; el % de cada usuario es sobre esa área.
+  const fincasUnion = new Set(filas.flatMap((u) => u.fincaUuids || []));
+  const suma = [...fincasUnion].reduce(
+    (a, id) => {
+      const f = data.areasFinca?.[id] || {};
+      return { bruta: a.bruta + (f.bruta || 0), fumigacion: a.fumigacion + (f.fumigacion || 0), produccion: a.produccion + (f.produccion || 0) };
+    },
+    { bruta: 0, fumigacion: 0, produccion: 0 },
+  );
   const pctDe = (v, tot) => (tot > 0 ? (v / tot) * 100 : null);
   const opciones = data.items.map((u) => ({ uuid: u.uuid, label: u.nombre, sublabel: `${u.usuario || ""}${u.email ? ` · ${u.email}` : ""} · ${u.todasLasFincas ? "todas las fincas" : `${u.fincas.length} finca(s)`}` }));
   const abrirConfig = () => {
@@ -76,10 +83,10 @@ export default function AreasPorUsuario() {
         <FiInfo
           className="text-secondary"
           style={{ cursor: "help" }}
-          title="Suma de las áreas de las fincas asignadas a cada usuario (lotes activos): bruta, de fumigación y en producción (la última registrada). El % de cada usuario es sobre la suma de los usuarios que se ven en la tabla; si dos usuarios comparten una finca, cuenta para ambos. Los usuarios sin fincas asignadas ven todas (100 %): solo aparecen si los eliges con la tuerca."
+          title="Suma de las áreas de las fincas asignadas a cada usuario (lotes activos): bruta, de fumigación y en producción (la última registrada). El total es el área de todas las fincas de los usuarios que se ven en la tabla, contando una sola vez las fincas compartidas; el % de cada usuario es sobre ese total (con fincas compartidas, los % suman más de 100). Los usuarios sin fincas asignadas ven todas (100 %): solo aparecen si los eliges con la tuerca."
         />
         <span className="text-secondary small ms-auto" title={`Total de las ${t.fincas} fincas: ${ha(t.bruta)} ha brutas · ${ha(t.fumigacion)} ha fumigación · ${ha(t.produccion)} ha producción`}>
-          Suma de {filas.length} usuario(s): {ha(suma.bruta)} ha brutas · {ha(suma.fumigacion)} ha fumigación · {ha(suma.produccion)} ha producción
+          {fincasUnion.size} finca(s) de {filas.length} usuario(s): {ha(suma.bruta)} ha brutas · {ha(suma.fumigacion)} ha fumigación · {ha(suma.produccion)} ha producción
         </span>
         <BotonConfiguracion soloIcono compacto onClick={abrirConfig} title="Elegir los usuarios que se ven en la tabla" />
         {visibles !== null && <span className="small text-warning">{filas.length} usuario(s)</span>}
@@ -147,7 +154,7 @@ export default function AreasPorUsuario() {
             </tbody>
             <tfoot>
               <tr className="table-light fw-bold">
-                <td colSpan={2}>Total ({filas.length} usuario(s))</td>
+                <td colSpan={2}>Total {fincasUnion.size} finca(s) sin repetir ({filas.length} usuario(s))</td>
                 <td className="text-end">{ha(suma.bruta)}<div className="text-secondary fw-normal" style={{ fontSize: "0.7rem" }}>100%</div></td>
                 <td className="text-end">{ha(suma.fumigacion)}<div className="text-secondary fw-normal" style={{ fontSize: "0.7rem" }}>{suma.fumigacion > 0 ? "100%" : "—"}</div></td>
                 <td className="text-end">{ha(suma.produccion)}<div className="text-secondary fw-normal" style={{ fontSize: "0.7rem" }}>100%</div></td>
