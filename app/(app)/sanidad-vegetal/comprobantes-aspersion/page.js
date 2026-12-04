@@ -49,6 +49,10 @@ export default function ComprobantesAspersionPage() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [pestana, setPestana] = useState("comprobantes");
+  // «?pestana=ciclos» (p. ej. desde Indicadores → Ciclos por finca) abre directo la pestaña Ciclos.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get("pestana") === "ciclos") setPestana("ciclos"); // eslint-disable-line react-hooks/set-state-in-effect
+  }, []);
   const [fincas, setFincas] = useState([]);
 
   // `filtros` es lo que se escribe; `aplicados` lo que realmente se consulta

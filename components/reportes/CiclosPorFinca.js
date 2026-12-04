@@ -3,6 +3,7 @@
 import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { FiInfo, FiRepeat } from "react-icons/fi";
+import Link from "next/link";
 import { apiFetch } from "@/lib/api";
 
 function Detalle({ active, payload }) {
@@ -45,7 +46,10 @@ export default function CiclosPorFinca() {
           title="Cada comprobante de aspersión (sin los anulados) es un ciclo. Si un comprobante tiene varias aspersiones, cuenta como un solo ciclo con la fecha programada de la última, en las últimas 52 semanas hasta hoy o en las semanas del año elegido."
         />
         {promedio != null && <span className="text-secondary small ms-auto">Promedio: {promedio.toFixed(1)} ciclos por finca</span>}
-        <select className={`form-select form-select-sm ${promedio == null ? "ms-auto" : ""}`} style={{ width: "auto" }} value={periodo} onChange={(e) => setPeriodo(e.target.value)}>
+        <Link href="/sanidad-vegetal/comprobantes-aspersion?pestana=ciclos" className={`small text-decoration-none text-nowrap ${promedio == null ? "ms-auto" : ""}`}>
+          Ver detalles
+        </Link>
+        <select className="form-select form-select-sm" style={{ width: "auto" }} value={periodo} onChange={(e) => setPeriodo(e.target.value)}>
           <option value="52">Últimas 52 semanas</option>
           {[anioActual, anioActual - 1, anioActual - 2].map((a) => (
             <option key={a} value={String(a)}>
