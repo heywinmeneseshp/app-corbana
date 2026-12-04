@@ -34,6 +34,8 @@ function ModalHistorico({ titulo, semanas, series, onClose }) {
     codigo,
     ...Object.fromEntries(series.map((x) => [x.nombre, x.datos[i]])),
   }));
+  // Clic en una leyenda: solo esa línea; otro clic en la misma vuelve a mostrar todas.
+  const [activa, setActiva] = useState(null);
   const conDerecho = series.some((x) => x.eje === "der");
   return (
     <ModalShell title={titulo} onClose={onClose} width={900} height="auto">
@@ -62,9 +64,17 @@ function ModalHistorico({ titulo, semanas, series, onClose }) {
               labelFormatter={(_, p) => p?.[0]?.payload?.codigo || ""}
               formatter={(v) => (v == null ? "—" : n(v, 2))}
             />
-            {series.length > 1 && <Legend wrapperStyle={{ fontSize: 12 }} />}
+            {series.length > 1 && (
+              <Legend
+                wrapperStyle={{ fontSize: 12, cursor: "pointer" }}
+                onClick={(o) =>
+                  setActiva((a) => (a === o.dataKey ? null : o.dataKey))
+                }
+              />
+            )}
             {series.map((x) => (
               <Line
+                hide={activa != null && activa !== x.nombre}
                 key={x.nombre}
                 yAxisId={x.eje || "izq"}
                 type="monotone"
