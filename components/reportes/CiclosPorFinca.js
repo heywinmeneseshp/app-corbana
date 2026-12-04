@@ -36,7 +36,7 @@ export default function CiclosPorFinca() {
         <FiInfo
           className="text-secondary"
           style={{ cursor: "help" }}
-          title="Cada comprobante de aspersión (sin los anulados) es un ciclo. Se cuentan por la fecha programada de la aspersión, en las últimas 52 semanas hasta hoy."
+          title="Cada comprobante de aspersión (sin los anulados) es un ciclo. Si un comprobante tiene varias aspersiones, cuenta como un solo ciclo con la fecha programada de la última, en las últimas 52 semanas hasta hoy."
         />
         {promedio != null && <span className="text-secondary small ms-auto">Promedio: {promedio.toFixed(1)} ciclos por finca</span>}
       </div>
