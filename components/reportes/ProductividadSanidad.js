@@ -78,7 +78,7 @@ function Tabla({
   );
 }
 
-function Kpi({ ancho = "col-6 col-md-4", titulo, valor, detalle, ayuda }) {
+function Kpi({ ancho = "col-6 col-md", titulo, valor, detalle, ayuda }) {
   return (
     <div className={ancho}>
       <div className="border rounded-3 p-2 h-100" title={ayuda}>
@@ -353,10 +353,22 @@ export default function ProductividadSanidad({
                   filas={a.porPiloto}
                 />
               </div>
-              <div className="col-lg-7">
+              <div className="col-12">
                 <div className="card border-0 shadow-sm rounded-4 p-3 h-100">
                   <div className="fw-semibold small mb-2">Gestión</div>
                   <div className="row g-2">
+                    <Kpi
+                      titulo="Días para ejecutar una aspersión"
+                      valor={n(g.diasEjecucionPromedio)}
+                      detalle={`${g.aspersionesEjecutadas} ejecutadas, ${g.aspersionesTarde} después de lo programado`}
+                      ayuda="Desde la fecha programada de cada aspersión hasta su fecha de ejecución. Solo aspersiones ejecutadas."
+                    />
+                    <Kpi
+                      titulo="Días de la ejecución al KML"
+                      valor={n(g.diasKmlPromedio)}
+                      detalle={`${g.conKml} con KML, ${g.sinKml} sin KML`}
+                      ayuda="Desde que se ejecuta la aspersión hasta que se sube el primer KML del comprobante. Dron y avión (terrestre no lleva KML)."
+                    />
                     <Kpi
                       titulo="Días para cerrar un comprobante"
                       valor={n(g.diasCierrePromedio)}
