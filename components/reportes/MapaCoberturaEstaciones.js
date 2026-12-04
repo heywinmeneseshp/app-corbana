@@ -2,7 +2,7 @@
 
 // Indicadores: estaciones meteorológicas y fincas, con el radio de cobertura de cada estación.
 import { useEffect, useMemo, useState } from "react";
-import { Circle, CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from "react-leaflet";
+import { Circle, CircleMarker, MapContainer, Popup, TileLayer, Tooltip, useMap } from "react-leaflet";
 import { FiInfo, FiMapPin, FiMaximize2 } from "react-icons/fi";
 import ModalShell from "@/components/ModalShell";
 import { apiFetch } from "@/lib/api";
@@ -87,6 +87,7 @@ export default function MapaCoberturaEstaciones({ className = "" }) {
               {data.fincas.map((f) => (
                 <CircleMarker key={f.uuid} center={[f.lat, f.lng]} radius={5} pathOptions={{ color: "#fff", weight: 1, fillColor: colorFinca.get(f.uuid) || "#6b7280", fillOpacity: 1 }}>
                   <Tooltip>{f.nombre}</Tooltip>
+                  <Popup>{f.nombre}</Popup>
                 </CircleMarker>
               ))}
               {cobertura.map((e) => (
@@ -94,6 +95,9 @@ export default function MapaCoberturaEstaciones({ className = "" }) {
                   <Tooltip>
                     {e.nombre}{e.finca ? ` (${e.finca})` : ""} · {e.fincas.length} fincas · radio {km(e.radioKm)} km
                   </Tooltip>
+                  <Popup>
+                    {e.nombre}{e.finca ? ` (${e.finca})` : ""} · {e.fincas.length} fincas · radio {km(e.radioKm)} km
+                  </Popup>
                 </CircleMarker>
               ))}
             </MapContainer>
