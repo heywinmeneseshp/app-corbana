@@ -5,7 +5,8 @@
 // asignando primero los pares estación–finca más cercanos. El radio llega a la finca asignada más lejana.
 import { useEffect, useMemo, useState } from "react";
 import { Circle, CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from "react-leaflet";
-import { FiInfo, FiMapPin } from "react-icons/fi";
+import { FiInfo, FiMapPin, FiMaximize2 } from "react-icons/fi";
+import ModalShell from "@/components/ModalShell";
 import { apiFetch } from "@/lib/api";
 
 const COLORES = ["#dc2626", "#2563eb", "#d97706", "#7c3aed", "#059669"];
@@ -48,6 +49,7 @@ function Ajustar({ puntos }) {
 export default function MapaCoberturaEstaciones() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
+  const [ampliado, setAmpliado] = useState(false);
   useEffect(() => {
     apiFetch("/evaluaciones/mapa-estaciones")
       .then(setData)
@@ -69,22 +71,8 @@ export default function MapaCoberturaEstaciones() {
   const colorFinca = new Map(cobertura.flatMap((e) => e.fincas.map((f) => [f.uuid, e.color])));
   const km = (n) => n.toLocaleString("es-CO", { maximumFractionDigits: 1 });
 
-  return (
-    <div className="card border-0 shadow-sm rounded-4 p-3 mt-3">
-      <div className="d-flex align-items-center gap-2 mb-2">
-        <FiMapPin className="text-danger" />
-        <span className="fw-semibold">Cobertura de estaciones</span>
-        <FiInfo
-          className="text-secondary"
-          style={{ cursor: "help" }}
-          title="Cada estación se ubica en su finca. Las fincas se reparten por igual entre las estaciones (la más cercana primero, sin pasar del cupo) y el radio de cada estación llega hasta su finca asignada más lejana."
-        />
-      </div>
-      {error && <div className="small text-danger">{error}</div>}
-      {data && (
-        <>
-          <div style={{ height: 320, borderRadius: 12, overflow: "hidden" }}>
-            <MapContainer center={[10.8, -74.17]} zoom={10} style={{ height: "100%", width: "100%" }} scrollWheelZoom={false}>
+  const dibujarMapa = (grande) => (
+            <MapContainer center={[10.8, -74.17]} zoom={10} style={{ height: "100%", width: "100%" }} scrollWheelZoom={grande}>
               <TileLayer url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" attribution="Esri" />
               <Ajustar puntos={puntos} />
               {cobertura.map((e) => (
@@ -103,6 +91,34 @@ export default function MapaCoberturaEstaciones() {
                 </CircleMarker>
               ))}
             </MapContainer>
+  );
+
+  return (
+    <div className="card border-0 shadow-sm rounded-4 p-3 mt-3">
+      <div className="d-flex align-items-center gap-2 mb-2">
+        <FiMapPin className="text-danger" />
+        <span className="fw-semibold">Cobertura de estaciones</span>
+        <FiInfo
+          className="text-secondary"
+          style={{ cursor: "help" }}
+          title="Cada estación se ubica en su finca. Las fincas se reparten por igual entre las estaciones (la más cercana primero, sin pasar del cupo) y el radio de cada estación llega hasta su finca asignada más lejana."
+        />
+        {data && (
+          <button type="button" className="btn btn-sm btn-link text-secondary p-0 ms-auto" title="Ampliar mapa" onClick={() => setAmpliado(true)}>
+            <FiMaximize2 />
+          </button>
+        )}
+      </div>
+      {ampliado && (
+        <ModalShell title="Cobertura de estaciones" onClose={() => setAmpliado(false)} fullscreen>
+          <div style={{ height: "calc(100vh - 140px)" }}>{dibujarMapa(true)}</div>
+        </ModalShell>
+      )}
+      {error && <div className="small text-danger">{error}</div>}
+      {data && (
+        <>
+          <div style={{ height: 320, borderRadius: 12, overflow: "hidden" }}>
+            {dibujarMapa(false)}
           </div>
           <div className="d-flex flex-wrap gap-3 mt-2 small">
             {cobertura.map((e) => (
