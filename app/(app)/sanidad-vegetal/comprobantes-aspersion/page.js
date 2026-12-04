@@ -17,6 +17,7 @@ import PilotoAsistentes from "@/components/aspersion/PilotoAsistentes";
 import RecorridoKml from "@/components/aspersion/RecorridoKml";
 import ManipuladoresPicker from "@/components/aspersion/ManipuladoresPicker";
 import { verComprobanteAspersionPdf, generarComprobanteAspersionPdfBlob } from "@/lib/comprobanteAspersionExport";
+import HoraAmPm from "@/components/HoraAmPm";
 
 const MEDIO_LABEL = { AVION: "Avión", DRON: "Dron", TERRESTRE: "Terrestre" };
 
@@ -829,26 +830,20 @@ Se abrirá la edición para completarlo.`);
               </div>
               <div className="col-6">
                 <label className="form-label small fw-medium mb-1">Hora inicio</label>
-                <input
-                  type="time"
-                  
-                  className="form-control form-control-sm rounded-3"
+                <HoraAmPm
                   value={edicion.horaInicio}
                   disabled={!vacioOriginal("horaInicio")}
                   title={vacioOriginal("horaInicio") ? "No se registró al ejecutar: puedes completarlo" : "Dato de la ejecución: no se edita en el borrador"}
-                  onChange={(e) => setEdicion((m) => ({ ...m, horaInicio: e.target.value }))}
+                  onChange={(v) => setEdicion((m) => ({ ...m, horaInicio: v }))}
                 />
               </div>
               <div className="col-6">
                 <label className="form-label small fw-medium mb-1">Hora final</label>
-                <input
-                  type="time"
-                  
-                  className="form-control form-control-sm rounded-3"
+                <HoraAmPm
                   value={edicion.horaFinal}
                   disabled={!vacioOriginal("horaFinal")}
                   title={vacioOriginal("horaFinal") ? "No se registró al ejecutar: puedes completarlo" : "Dato de la ejecución: no se edita en el borrador"}
-                  onChange={(e) => setEdicion((m) => ({ ...m, horaFinal: e.target.value }))}
+                  onChange={(v) => setEdicion((m) => ({ ...m, horaFinal: v }))}
                 />
               </div>
               <div className="col-12 small fw-semibold text-secondary mt-3">Reporte operacional de fumigación</div>
