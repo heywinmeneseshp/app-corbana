@@ -514,7 +514,7 @@ Se abrirá la edición para completarlo.`);
         {/* Misma vista que la tabla de Programación de Aspersiones. */}
         <div className="card border-0 rounded-2 overflow-hidden" style={{ boxShadow: "0 1px 3px rgba(0,0,0,.06)" }}>
           <div className="table-responsive">
-            <table className="table table-sm table-hover mb-0 align-middle text-nowrap" style={{ fontSize: "0.72rem" }}>
+            <table className="table table-sm table-hover mb-0 align-middle text-nowrap text-center" style={{ fontSize: "0.72rem" }}>
               <thead>
                 <tr className="table-light text-secondary" style={{ borderBottom: "1px solid #e9ecef" }}>
                   <th className="fw-medium text-nowrap">Semana</th>
@@ -526,7 +526,7 @@ Se abrirá la edición para completarlo.`);
                   <th className="fw-medium text-nowrap">Ha aplicadas</th>
                   <th className="fw-medium">Galones</th>
                   <th className="fw-medium">Estado</th>
-                  <th className="fw-medium text-end">Acciones</th>
+                  <th className="fw-medium">Acciones</th>
                 </tr>
               </thead>
               <tbody>
@@ -570,7 +570,7 @@ Se abrirá la edición para completarlo.`);
                           <EstadoBadge estado={c.estado} />
                         </td>
                         <td onClick={(e) => e.stopPropagation()} style={{ cursor: "default" }}>
-                          <div className="d-flex justify-content-end gap-1 flex-nowrap">
+                          <div className="d-flex justify-content-center gap-1 flex-nowrap">
                           {verEliminados ? (
                             <button type="button" className="btn btn-sm btn-link p-1 d-inline-flex align-items-center gap-1 text-success text-decoration-none" title="Restaurar el comprobante" disabled={ocupado} onClick={() => restaurar(c)}>
                               <FiRefreshCcw size={15} /> Restaurar
