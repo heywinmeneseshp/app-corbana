@@ -51,7 +51,7 @@ export default function MapaCoberturaEstaciones() {
   const [fuente, setFuente] = useState("estaciones");
   useEffect(() => {
     apiFetch("/evaluaciones/mapa-estaciones")
-      .then(setData)
+      .then((r) => (r?.fincas ? setData(r) : setError("La API no devolvió el mapa: reinicia la API para cargar /evaluaciones/mapa-estaciones.")))
       .catch((err) => setError(err.message));
   }, []);
   const cobertura = useMemo(() => (data ? repartir(fuente === "openmeteo" ? data.celdas || [] : data.estaciones, data.fincas) : []), [data, fuente]);
@@ -120,6 +120,7 @@ export default function MapaCoberturaEstaciones() {
         </ModalShell>
       )}
       {error && <div className="small text-danger">{error}</div>}
+      {!data && !error && <div className="small text-secondary">Cargando mapa...</div>}
       {data && (
         <>
           <div style={{ height: 320, borderRadius: 12, overflow: "hidden" }}>
