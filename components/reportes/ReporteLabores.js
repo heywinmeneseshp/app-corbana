@@ -194,6 +194,7 @@ export default function ReporteLabores() {
                   <th className="fw-medium">Finca</th>
                   <th className="fw-medium">Lotes</th>
                   <th className="fw-medium">Responsable</th>
+                  <th className="fw-medium">Revisó</th>
                   <th className="fw-medium">Hallazgos</th>
                   <th className="fw-medium">Estado</th>
                   {esAdministrador() && <th className="fw-medium">Acciones</th>}
@@ -207,6 +208,7 @@ export default function ReporteLabores() {
                     <td className="fw-medium">{v.fincaNombre || "—"}</td>
                     <td className="text-secondary">{v.totalLotes}</td>
                     <td className="text-secondary">{v.usuarioNombre || "—"}</td>
+                    <td className="text-secondary">{v.revisadoEn ? v.revisadoPorNombre || "—" : "—"}</td>
                     <td>
                       {Number(v.mokoPresente) === 1 || Number(v.fusariumPresente) === 1 ? (
                         <span className="badge rounded-pill text-bg-danger d-inline-flex align-items-center gap-1">
