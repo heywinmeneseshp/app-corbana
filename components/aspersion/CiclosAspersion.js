@@ -86,8 +86,7 @@ export default function CiclosAspersion() {
                   <th>Fecha</th>
                   <th>Día</th>
                   <th>Finca</th>
-                  <th>Insumo principal</th>
-                  <th>Insumos secundarios</th>
+                  <th title="Insumo principal + secundarios de la receta">Insumos</th>
                   <th className="text-end">Hectáreas</th>
                   <th className="text-end" title="Días desde el ciclo anterior de la misma finca">Intervalo (días)</th>
                   <th>Comprobante</th>
@@ -96,7 +95,7 @@ export default function CiclosAspersion() {
               <tbody>
                 {filas.length === 0 && (
                   <tr>
-                    <td colSpan={11} className="text-center text-secondary py-3">
+                    <td colSpan={10} className="text-center text-secondary py-3">
                       No hay ciclos con estos filtros.
                     </td>
                   </tr>
@@ -109,8 +108,7 @@ export default function CiclosAspersion() {
                     <td className="text-nowrap">{fechaCorta(c.fecha)}</td>
                     <td>{c.dia}</td>
                     <td className="text-nowrap fw-medium">{c.finca}</td>
-                    <td>{c.insumoPrincipal || "—"}</td>
-                    <td className="text-secondary">{c.insumosSecundarios || "—"}</td>
+                    <td>{[c.insumoPrincipal, c.insumosSecundarios].filter(Boolean).join(", ").split(", ").filter(Boolean).join(" + ") || "—"}</td>
                     <td className="text-end">{ha(c.hectareas)}</td>
                     <td className="text-end">{c.intervalo ?? "—"}</td>
                     <td className="text-nowrap" title={c.aspersiones ? `Aspersiones: ${c.aspersiones}` : undefined}>
