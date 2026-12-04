@@ -30,6 +30,15 @@ const fmtN = (n) => (n === null || n === undefined ? "—" : Number(n).toLocaleS
 
 // Planes de mantenimiento: qué se le hace a cada equipo y cada cuánto. Al cerrar una orden de un plan por días/meses se agenda sola la
 // siguiente programación.
+// Qué tan cerca está el próximo mantenimiento, como fracción del intervalo que falta (negativa = vencido), para ordenar planes de
+// km, horas, días y meses juntos. Los que no tienen base van al final.
+function cercania(p) {
+  const intervalo = Number(p.periodicidadValor) || 1;
+  if (p.estadoLectura && p.estadoLectura !== "SIN_BASE" && p.faltan != null) return Number(p.faltan) / intervalo;
+  if (p.proximaFecha && p.diasFaltan != null) return p.diasFaltan / (p.periodicidadUnidad === "MESES" ? intervalo * 30 : intervalo);
+  return Infinity;
+}
+
 export default function PlanesMantenimientoPage() {
   const [items, setItems] = useState([]);
   const [equipos, setEquipos] = useState([]);
@@ -240,7 +249,7 @@ export default function PlanesMantenimientoPage() {
                   </tr>
                 )}
                 {!loading &&
-                  items.map((p) => (
+                  [...items].sort((a, b) => cercania(a) - cercania(b)).map((p) => (
                     <tr key={p.uuid}>
                       <td>
                         <span className="fw-medium">{p.equipo?.codigo}</span> <span className="text-secondary">{p.equipo?.nombre}</span>

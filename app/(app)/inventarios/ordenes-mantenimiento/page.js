@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import { FiPlus, FiEdit2, FiTrash2, FiCheckCircle, FiX, FiFileText, FiEye } from "react-icons/fi";
-import { apiFetch, apiFetchFormData, apiFetchTodos } from "@/lib/api";
+import { apiFetch, apiFetchFormData, apiFetchTodos, apiFetchBlob } from "@/lib/api";
 import { hasPermission } from "@/lib/auth";
 import RequirePermission from "@/components/RequirePermission";
 import ModalShell from "@/components/ModalShell";
@@ -15,12 +15,29 @@ import { TIPOS_MANTENIMIENTO, PRIORIDADES, ESTADOS_ORDEN, Insignia, TextoPriorid
 
 const clave = () => Math.random().toString(36).slice(2);
 // Lectura que se pide al ejecutar según la periodicidad del plan (por días o meses basta la fecha de ejecución).
-function campoLectura(plan) {
-  if (!plan) return null;
-  if (plan.periodicidadUnidad === "KILOMETROS") return { label: "Kilometraje al ejecutar (km)" };
-  if (["HORAS", "HOROMETRO"].includes(plan.periodicidadUnidad)) return { label: "Horómetro al ejecutar (h)" };
-  return null;
+// Kilometraje y horómetro del tablero al terminar un mantenimiento (se piden siempre; se pueden dejar con la última lectura).
+function LecturasCierre({ equipo, km, horas, onChange, col = "col-6" }) {
+  const ult = (v, u) => (v != null && v !== "" ? `Última: ${Number(v).toLocaleString("es-CO")} ${u}` : "");
+  return (
+    <>
+      <div className={col}>
+        <label className="form-label small fw-medium mb-1">
+          Kilometraje al terminar (km) <span className="text-danger">*</span>
+        </label>
+        <input type="number" min="0" step="any" required className="form-control form-control-sm rounded-3" value={km} placeholder={ult(equipo?.kilometraje, "km")} onChange={(e) => onChange({ lecturaKm: e.target.value })} />
+      </div>
+      <div className={col}>
+        <label className="form-label small fw-medium mb-1">
+          Horómetro al terminar (h) <span className="text-danger">*</span>
+        </label>
+        <input type="number" min="0" step="any" required className="form-control form-control-sm rounded-3" value={horas} placeholder={ult(equipo?.horometro, "h")} onChange={(e) => onChange({ lecturaHoras: e.target.value })} />
+      </div>
+    </>
+  );
 }
+
+const numLectura = (v) => Number(String(v).replace(",", "."));
+const faltaLectura = (km, horas) => String(km ?? "").trim() === "" || String(horas ?? "").trim() === "";
 
 const vacio = () => ({
   equipoUuid: "",
@@ -102,7 +119,8 @@ export default function OrdenesMantenimientoPage() {
             evidencias: [],
             form: {
               ...vacio(),
-              lectura: "",
+              lecturaKm: "",
+              lecturaHoras: "",
               equipoUuid: params.get("equipoUuid") || "",
               planUuid: params.get("planUuid") || "",
               programacionUuid: params.get("programacionUuid") || "",
@@ -200,8 +218,7 @@ export default function OrdenesMantenimientoPage() {
         servicios: f.servicios.filter((s) => s.descripcion.trim()).map((s) => ({ descripcion: s.descripcion.trim(), proveedor: s.proveedor || null, costo: num(s.costo) })),
       };
       if (modal.ejecutar) {
-        const campo = campoLectura(planes.find((p) => p.uuid === f.planUuid));
-        if (campo && String(f.lectura ?? "").trim() === "") throw new Error(`Escribe ${campo.label.toLowerCase()} del equipo al hacer el mantenimiento.`);
+        if (faltaLectura(f.lecturaKm, f.lecturaHoras)) throw new Error("Escribe el kilometraje y el horómetro del equipo al terminar el mantenimiento (0 si no aplica).");
         if (!modal.evidencias?.length) throw new Error("Sube la evidencia del mantenimiento (al menos una foto o PDF).");
         body.estado = "ABIERTA";
         const creada = await apiFetch("/inventarios/ordenes-mantenimiento", { method: "POST", body: JSON.stringify(body) });
@@ -218,7 +235,8 @@ export default function OrdenesMantenimientoPage() {
             body: JSON.stringify({
               almacenUuid: f.almacenUuid || null,
               fechaEjecucion: f.fecha,
-              ...(campo ? { lectura: Number(String(f.lectura).replace(",", ".")) } : {}),
+              lecturaKm: numLectura(f.lecturaKm),
+              lecturaHoras: numLectura(f.lecturaHoras),
             }),
           });
         } catch (err) {
@@ -241,9 +259,15 @@ export default function OrdenesMantenimientoPage() {
     setSaving(true);
     setError("");
     try {
+      if (faltaLectura(cierre.lecturaKm, cierre.lecturaHoras)) throw new Error("Escribe el kilometraje y el horómetro del equipo al terminar el mantenimiento (0 si no aplica).");
       await apiFetch(`/inventarios/ordenes-mantenimiento/${cierre.orden.uuid}/cerrar`, {
         method: "POST",
-        body: JSON.stringify({ almacenUuid: cierre.almacenUuid || null, observaciones: cierre.observaciones || null }),
+        body: JSON.stringify({
+          almacenUuid: cierre.almacenUuid || null,
+          observaciones: cierre.observaciones || null,
+          lecturaKm: numLectura(cierre.lecturaKm),
+          lecturaHoras: numLectura(cierre.lecturaHoras),
+        }),
       });
       setCierre(null);
       load();
@@ -289,8 +313,9 @@ export default function OrdenesMantenimientoPage() {
         apiFetch(`${base}/checklist`),
         apiFetch(`/inventarios/equipos/${orden.equipo?.uuid}/partes`).then((r) => r.asignadas || []).catch(() => []),
       ]);
-      const { verInformeServicioPdf } = await import("@/lib/informeMantenimientoPdf");
-      verInformeServicioPdf({ orden: completa, equipo, servicio, checklist, partes }, ventana);
+      const { verInformeServicioPdf, prepararImagenes } = await import("@/lib/informeMantenimientoPdf");
+      const imagenes = await prepararImagenes(servicio?.adjuntos, (a) => apiFetchBlob(`/inventarios/ordenes-mantenimiento/adjuntos/${a.uuid}/archivo`));
+      verInformeServicioPdf({ orden: completa, equipo, servicio, checklist, partes, imagenes }, ventana);
     } catch (err) {
       ventana?.close();
       setErrorInforme(err.message);
@@ -299,9 +324,8 @@ export default function OrdenesMantenimientoPage() {
       setGenerandoInforme(false);
     }
   }
-  const planSel = modal ? planes.find((p) => p.uuid === modal.form.planUuid) : null;
   // Al ejecutar la fila es Fecha · Tipo (· Lectura): repartida en partes iguales, sin huecos.
-  const colFila = !modal?.ejecutar ? "col-6 col-md-3" : campoLectura(planSel) ? "col-12 col-md-4" : "col-6";
+  const colFila = !modal?.ejecutar ? "col-6 col-md-3" : "col-6";
   const planesDelEquipo = modal ? planes.filter((p) => !modal.form.equipoUuid || p.equipo?.uuid === modal.form.equipoUuid) : [];
 
   return (
@@ -435,7 +459,11 @@ export default function OrdenesMantenimientoPage() {
                               type="button"
                               className="btn btn-sm btn-link p-1 text-success"
                               title="Cerrar orden (descuenta los repuestos del inventario)"
-                              onClick={() => setCierre({ orden: o, almacenUuid: o.almacen?.uuid || (almacenes.length === 1 ? almacenes[0].uuid : ""), observaciones: "" })}
+                              onClick={() => {
+                                const eq = equipos.find((e) => e.uuid === o.equipo?.uuid);
+                                const prev = (v) => (v != null && v !== "" ? String(Number(v)) : "");
+                                setCierre({ orden: o, almacenUuid: o.almacen?.uuid || (almacenes.length === 1 ? almacenes[0].uuid : ""), observaciones: "", lecturaKm: prev(eq?.kilometraje), lecturaHoras: prev(eq?.horometro) });
+                              }}
                             >
                               <FiCheckCircle />
                             </button>
@@ -562,22 +590,13 @@ export default function OrdenesMantenimientoPage() {
                     </select>
                   </div>
                   )}
-                  {modal.ejecutar && campoLectura(planSel) && (
-                    <div className={colFila}>
-                      <label className="form-label small fw-medium mb-1">
-                        {campoLectura(planSel).label} <span className="text-danger">*</span>
-                      </label>
-                      <input
-                        type="number"
-                        min="0"
-                        step="any"
-                        required
-                        className="form-control form-control-sm rounded-3"
-                        value={modal.form.lectura}
-                        onChange={(e) => setForm({ lectura: e.target.value })}
-                        placeholder={planSel?.lecturaActual != null ? `Última: ${planSel.lecturaActual}` : ""}
-                      />
-                    </div>
+                  {modal.ejecutar && (
+                    <LecturasCierre
+                      equipo={equipos.find((e) => e.uuid === modal.form.equipoUuid)}
+                      km={modal.form.lecturaKm}
+                      horas={modal.form.lecturaHoras}
+                      onChange={setForm}
+                    />
                   )}
                   <div className="col-6">
                     <label className="form-label small fw-medium mb-1">Responsable</label>
@@ -784,6 +803,14 @@ export default function OrdenesMantenimientoPage() {
                   </option>
                 ))}
               </select>
+            </div>
+            <div className="row g-2 mb-2">
+              <LecturasCierre
+                equipo={equipos.find((e) => e.uuid === cierre.orden.equipo?.uuid)}
+                km={cierre.lecturaKm}
+                horas={cierre.lecturaHoras}
+                onChange={(v) => setCierre((c) => ({ ...c, ...v }))}
+              />
             </div>
             <div className="mb-3">
               <label className="form-label small fw-medium mb-1">Observaciones del cierre</label>
