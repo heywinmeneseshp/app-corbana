@@ -333,7 +333,7 @@ export default function ProductividadSanidad({
               <div className="col-12">
                 <Tabla
                   titulo="Rendimiento por piloto de dron"
-                  ayuda="Solo dron. Ha por semana activa: hectáreas entre las semanas en que voló."
+                  ayuda="Solo dron, con el piloto que voló según los participantes del comprobante. Ha por semana activa: hectáreas entre las semanas en que voló."
                   columnas={[
                     { t: "Piloto", v: (p) => p.piloto },
                     { t: "Comprobantes", v: (p) => p.comprobantes },
