@@ -87,7 +87,7 @@ export default function CiclosAspersion() {
         {!todos && !error && <div className="small text-secondary">Cargando...</div>}
         {todos && (
           <div className="table-responsive rounded-3 border" style={{ maxHeight: "65vh" }}>
-            <table className="table table-sm align-middle mb-0 text-center tabla-ciclos" style={{ fontSize: "0.8rem" }}>
+            <table className="table table-sm align-middle mb-0 text-center tabla-ciclos" style={{ fontSize: "0.78rem", lineHeight: 1.3 }}>
               <thead style={{ position: "sticky", top: 0, zIndex: 1 }}>
                 <tr>
                   <th title="Número de ciclo de la finca">#</th>
@@ -123,10 +123,7 @@ export default function CiclosAspersion() {
                       <td className="text-nowrap fw-semibold">{c.semana || "—"}</td>
                       <td className="text-secondary">{c.mes}</td>
                       <td className="text-nowrap">
-                        {fechaCorta(c.fecha)}
-                        <div className="text-secondary" style={{ fontSize: "0.7rem" }}>
-                          {c.dia}
-                        </div>
+                        {fechaCorta(c.fecha)} <span className="text-secondary">{c.dia.slice(0, 3)}</span>
                       </td>
                       <td className="text-nowrap fw-semibold">{c.finca}</td>
                       <td>
@@ -172,10 +169,11 @@ export default function CiclosAspersion() {
             color: #fff;
             font-weight: 600;
             white-space: nowrap;
-            padding: 0.5rem 0.6rem;
+            padding: 0.3rem 0.5rem;
           }
           .tabla-ciclos :global(tbody td) {
-            padding: 0.45rem 0.6rem;
+            padding: 0.15rem 0.5rem;
+            white-space: nowrap;
           }
           .tabla-ciclos :global(tbody tr:hover td) {
             background: #f0fdf4;
