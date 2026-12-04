@@ -1,8 +1,6 @@
 "use client";
 
 // Indicadores: estaciones meteorológicas y fincas, con el radio de cobertura de cada estación.
-// Las fincas se reparten equitativamente: cada estación cubre como máximo ceil(fincas / estaciones),
-// asignando primero los pares estación–finca más cercanos. El radio llega a la finca asignada más lejana.
 import { useEffect, useMemo, useState } from "react";
 import { Circle, CircleMarker, MapContainer, TileLayer, Tooltip, useMap } from "react-leaflet";
 import { FiInfo, FiMapPin, FiMaximize2 } from "react-icons/fi";
@@ -20,20 +18,18 @@ function distanciaKm(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
+// Cada finca la cubre la estación más cercana; el radio llega a su finca más lejana.
 function repartir(estaciones, fincas) {
-  const cupo = Math.ceil(fincas.length / Math.max(1, estaciones.length));
-  const pares = [];
-  estaciones.forEach((e, i) => fincas.forEach((f, j) => pares.push({ i, j, d: distanciaKm(e, f) })));
-  pares.sort((a, b) => a.d - b.d);
-  const asignada = new Map();
-  const cuenta = estaciones.map(() => 0);
-  for (const p of pares) {
-    if (asignada.has(p.j) || cuenta[p.i] >= cupo) continue;
-    asignada.set(p.j, p);
-    cuenta[p.i]++;
-  }
+  const asignadas = fincas.map((f) => {
+    let mejor = { i: -1, d: Infinity };
+    estaciones.forEach((e, i) => {
+      const d = distanciaKm(e, f);
+      if (d < mejor.d) mejor = { i, d };
+    });
+    return { ...f, ...mejor };
+  });
   return estaciones.map((e, i) => {
-    const propias = fincas.map((f, j) => ({ ...f, d: asignada.get(j)?.d, i: asignada.get(j)?.i })).filter((f) => f.i === i);
+    const propias = asignadas.filter((f) => f.i === i);
     return { ...e, color: COLORES[i % COLORES.length], fincas: propias, radioKm: Math.max(0, ...propias.map((f) => f.d)) };
   });
 }
@@ -101,7 +97,7 @@ export default function MapaCoberturaEstaciones() {
         <FiInfo
           className="text-secondary"
           style={{ cursor: "help" }}
-          title="Cada estación se ubica en su finca. Las fincas se reparten por igual entre las estaciones (la más cercana primero, sin pasar del cupo) y el radio de cada estación llega hasta su finca asignada más lejana."
+          title="Cada estación se ubica en su finca. Cada finca la cubre su estación más cercana y el radio de cada estación llega hasta su finca asignada más lejana."
         />
         {data && (
           <button type="button" className="btn btn-sm btn-link text-secondary p-0 ms-auto" title="Ampliar mapa" onClick={() => setAmpliado(true)}>
