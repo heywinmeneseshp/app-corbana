@@ -22,8 +22,7 @@ export default function DestinatariosInformeModal({
   const [rolesSel, setRolesSel] = useState([]);
   const [usuariosSel, setUsuariosSel] = useState([]);
   const [diasAnticipacion, setDiasAnticipacion] = useState("7");
-  const [kmAnticipacion, setKmAnticipacion] = useState("");
-  const [horasAnticipacion, setHorasAnticipacion] = useState("");
+  const [pctAnticipacion, setPctAnticipacion] = useState("10");
   const [avisarResponsable, setAvisarResponsable] = useState(true);
   const [loading, setLoading] = useState(true);
   const [guardando, setGuardando] = useState(false);
@@ -43,8 +42,7 @@ export default function DestinatariosInformeModal({
         setUsuarios(usuariosItems);
         setCorreosTexto((d.correos || []).join(", "));
         if (d.diasAnticipacion !== undefined) setDiasAnticipacion(String(d.diasAnticipacion));
-        setKmAnticipacion(d.kmAnticipacion != null ? String(d.kmAnticipacion) : "");
-        setHorasAnticipacion(d.horasAnticipacion != null ? String(d.horasAnticipacion) : "");
+        if (d.pctAnticipacion != null) setPctAnticipacion(String(d.pctAnticipacion));
         if (d.avisarResponsable !== undefined) setAvisarResponsable(d.avisarResponsable !== false);
         setRolesSel(rolesItems.filter((x) => (d.rolesUuids || []).includes(x.uuid)).map((x) => ({ uuid: x.uuid, label: x.nombre })));
         setUsuariosSel(
@@ -73,8 +71,7 @@ export default function DestinatariosInformeModal({
           ...(alertas
             ? {
                 diasAnticipacion: Number(diasAnticipacion) || 0,
-                kmAnticipacion: kmAnticipacion.trim() === "" ? null : Number(kmAnticipacion),
-                horasAnticipacion: horasAnticipacion.trim() === "" ? null : Number(horasAnticipacion),
+                pctAnticipacion: pctAnticipacion.trim() === "" ? 10 : Number(pctAnticipacion),
                 avisarResponsable,
               }
             : {}),
@@ -123,38 +120,22 @@ export default function DestinatariosInformeModal({
                   />
                   <div className="form-text small">Un mantenimiento programado se avisa cuando faltan estos días o menos, y otra vez si vence.</div>
                 </div>
-                <div className="col-6 col-md-3">
-                  <label className="form-label small fw-medium mb-1">Anticipación (km)</label>
+                <div className="col-12 col-md-6">
+                  <label className="form-label small fw-medium mb-1">Avisar con anticipación de (% del intervalo)</label>
                   <input
                     type="number"
                     min="0"
+                    max="100"
                     step="any"
                     className="form-control form-control-sm rounded-3"
-                    placeholder="10 % del plan"
-                    value={kmAnticipacion}
+                    style={{ maxWidth: "8rem" }}
+                    value={pctAnticipacion}
                     onChange={(e) => {
-                      setKmAnticipacion(e.target.value);
+                      setPctAnticipacion(e.target.value);
                       setGuardado(false);
                     }}
                   />
-                </div>
-                <div className="col-6 col-md-3">
-                  <label className="form-label small fw-medium mb-1">Anticipación (horas)</label>
-                  <input
-                    type="number"
-                    min="0"
-                    step="any"
-                    className="form-control form-control-sm rounded-3"
-                    placeholder="10 % del plan"
-                    value={horasAnticipacion}
-                    onChange={(e) => {
-                      setHorasAnticipacion(e.target.value);
-                      setGuardado(false);
-                    }}
-                  />
-                </div>
-                <div className="col-12 col-md-6 form-text small mt-md-4">
-                  Planes por kilómetros u horas: se avisa cuando faltan estos km u horas o menos. Vacío = el 10 % del intervalo del plan.
+                  <div className="form-text small">Planes por kilómetros u horas: se avisa cuando falta este porcentaje del intervalo o menos (ej. 10 % de un plan de 100 h = 10 h).</div>
                 </div>
                 <div className="col-12 col-md-6">
                   <div className="form-check">
