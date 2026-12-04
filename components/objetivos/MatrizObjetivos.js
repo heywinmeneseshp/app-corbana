@@ -213,7 +213,8 @@ export default function MatrizObjetivos({ alGuardar }) {
     return n;
   };
   // Total por finca: su meta general + las metas propias de sus lotes.
-  const totalFinca = (f, t) => metaDe(f.celdas, f.uuid, "finca", t) + f.lotes.reduce((n, l) => n + metaDe(l.celdas, l.uuid, "lote", t), 0);
+  // La cantidad de la finca es por estación: su meta semanal es cantidad × estaciones (mínimo 1).
+  const totalFinca = (f, t) => metaDe(f.celdas, f.uuid, "finca", t) * Math.max(1, f.estaciones || 0) + f.lotes.reduce((n, l) => n + metaDe(l.celdas, l.uuid, "lote", t), 0);
 
   const celdasDe = (ambito, uuid, celdas, t, heredado, fondo, totalFilaFinca = null) => {
     const k = clave(ambito, uuid, t.uuid);
@@ -297,7 +298,7 @@ export default function MatrizObjetivos({ alGuardar }) {
         )}
       </div>
       <p className="text-secondary mb-2" style={{ fontSize: "0.78rem" }}>
-        Evaluaciones <strong>por semana</strong>; la meta se repite cada semana hasta que la cambies. Vacío = sin objetivo. Abre una finca (▸) para ver sus lotes: vacío = hereda la de la finca; con valor, la del lote la reemplaza.
+        Evaluaciones <strong>por semana y por estación</strong> (1 estación por cada 50 ha de fumigación): la meta de la finca es la cantidad × sus estaciones. La meta se repite cada semana hasta que la cambies. Vacío = sin objetivo. Abre una finca (▸) para ver sus lotes: vacío = hereda la de la finca; con valor, la del lote la reemplaza.
       </p>
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
       {mensaje && !error && <div className="alert alert-success py-2 small">{mensaje}</div>}
@@ -309,14 +310,17 @@ export default function MatrizObjetivos({ alGuardar }) {
                 <th className="ps-3" style={{ minWidth: 230 }} rowSpan={puedeEditar ? 1 : 1}>
                   Finca
                 </th>
-                <th className="text-center text-nowrap" title="Estaciones de evaluación: 1 por cada 50 ha de la finca (redondeado hacia arriba).">
+                <th className="text-center text-nowrap" title="Hectáreas de fumigación de la finca (suma de sus lotes).">
+                  Ha fumigación
+                </th>
+                <th className="text-center text-nowrap" title="Estaciones de evaluación: 1 por cada 50 ha de fumigación (redondeado hacia arriba). La cantidad de los objetivos de la finca es por estación.">
                   Estaciones
                   <div className="fw-normal text-secondary" style={{ fontSize: "0.68rem" }}>1 por 50 ha</div>
                 </th>
                 {datos.tipos.map((t) => (
                   <th key={t.uuid} colSpan={t.conEdades ? 3 : 2} className="text-center text-nowrap" style={{ borderLeft: "1px solid #e5e7eb" }}>
                     {t.nombre}
-                    <div className="fw-normal text-secondary" style={{ fontSize: "0.68rem" }}>{t.conEdades ? "cantidad · edades de la planta · total" : "cantidad · total finca"}</div>
+                    <div className="fw-normal text-secondary" style={{ fontSize: "0.68rem" }}>{t.conEdades ? "por estación · edades de la planta · total" : "por estación · total finca"}</div>
                   </th>
                 ))}
               </tr>
@@ -325,6 +329,7 @@ export default function MatrizObjetivos({ alGuardar }) {
                   <th className="ps-3 fw-normal text-secondary" style={{ fontSize: "0.7rem" }}>
                     Poner a todas las fincas
                   </th>
+                  <th />
                   <th />
                   {datos.tipos.map((t) => (
                     <th key={t.uuid} colSpan={t.conEdades ? 3 : 2} className="text-center fw-normal" style={{ borderLeft: "1px solid #e5e7eb" }}>
@@ -358,7 +363,10 @@ export default function MatrizObjetivos({ alGuardar }) {
                           </span>
                         )}
                       </td>
-                      <td className="text-center fw-medium" style={{ backgroundColor: fondo }} title={`${Number(f.area || 0).toLocaleString("es-CO")} ha`}>
+                      <td className="text-center" style={{ backgroundColor: fondo }}>
+                        {f.areaFumigacion ? Number(f.areaFumigacion).toLocaleString("es-CO", { maximumFractionDigits: 2 }) : "—"}
+                      </td>
+                      <td className="text-center fw-medium" style={{ backgroundColor: fondo }} title={`${Number(f.areaFumigacion || 0).toLocaleString("es-CO")} ha de fumigación`}>
                         {f.estaciones || "—"}
                       </td>
                       {datos.tipos.map((t) => (
@@ -369,6 +377,7 @@ export default function MatrizObjetivos({ alGuardar }) {
                       f.lotes.map((l) => (
                         <tr key={l.uuid} style={{ backgroundColor: "#f1f5f9" }}>
                           <td className="ps-5 text-secondary text-nowrap">↳ Lote {l.nombre}</td>
+                          <td />
                           <td />
                           {datos.tipos.map((t) => {
                             const heredado = valorDe(clave("finca", f.uuid, t.uuid), originalDe(f.celdas, t.uuid)).cantidad;
@@ -381,7 +390,7 @@ export default function MatrizObjetivos({ alGuardar }) {
               })}
               {fincasVisibles.length === 0 && (
                 <tr>
-                  <td colSpan={2 + datos.tipos.reduce((n, t) => n + (t.conEdades ? 3 : 2), 0)} className="text-center text-secondary py-4">
+                  <td colSpan={3 + datos.tipos.reduce((n, t) => n + (t.conEdades ? 3 : 2), 0)} className="text-center text-secondary py-4">
                     {datos.fincas.length === 0 ? "No hay fincas activas disponibles." : "Ninguna finca coincide con el filtro."}
                   </td>
                 </tr>
