@@ -13,6 +13,8 @@ const dosDigitos = (i) => (i >= 0 ? String(i + 1).padStart(2, "0") : "—");
 const numeroMes = (m) => dosDigitos(MESES.indexOf(m));
 const numeroDia = (d) => dosDigitos(DIAS.indexOf(d));
 
+const MEDIO_LABEL = { AVION: "Avión", DRON: "Dron", TERRESTRE: "Terrestre" };
+
 const ha = (n) =>
   Number(n).toLocaleString("es-CO", {
     minimumFractionDigits: 2,
@@ -159,20 +161,21 @@ export default function CiclosAspersion() {
                 >
                   Intervalo (días)
                 </th>
+                <th className="fw-medium">Medio</th>
                 <th className="fw-medium">Comprobante</th>
               </tr>
             </thead>
             <tbody>
               {!todos && !error && (
                 <tr>
-                  <td colSpan={10} className="text-secondary py-3 small">
+                  <td colSpan={11} className="text-secondary py-3 small">
                     Cargando...
                   </td>
                 </tr>
               )}
               {todos && filas.length === 0 && (
                 <tr>
-                  <td colSpan={10} className="text-secondary py-3 small">
+                  <td colSpan={11} className="text-secondary py-3 small">
                     No hay ciclos con estos filtros.
                   </td>
                 </tr>
@@ -195,6 +198,7 @@ export default function CiclosAspersion() {
                   </td>
                   <td className="text-nowrap">{ha(c.hectareas)}</td>
                   <td>{c.intervalo ?? "—"}</td>
+                  <td>{MEDIO_LABEL[c.medio] || "—"}</td>
                   <td
                     className="text-nowrap"
                     title={
