@@ -389,7 +389,7 @@ function DetalleAlertaFrac({ alerta, onClose }) {
                     <td className="text-secondary text-nowrap">{a.otrosGrupos || "—"}</td>
                     <td className="text-nowrap">{Number(a.hectareas).toLocaleString("es-CO")}</td>
                     <td className="text-nowrap" title={a.aeronave || undefined}>
-                      {a.medio === "DRON" ? "Dron" : a.medio === "AVION" ? "Avión" : "—"}
+                      {a.medio === "DRON" ? "Dron" : a.medio === "AVION" ? "Avión" : a.medio === "TERRESTRE" ? "Terrestre" : "—"}
                     </td>
                     <td className="text-nowrap">{a.diasDesdeAnterior ?? "—"}</td>
                     <td className="text-danger fw-medium">{a.marca || ""}</td>

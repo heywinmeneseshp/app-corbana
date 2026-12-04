@@ -46,6 +46,9 @@ export default function PilotoAsistentes({ medio, valor, onChange, inputClass = 
   );
   const seleccionados = asistentesItems.filter((i) => (valor.asistentesUuids || []).includes(i.uuid));
 
+  // Terrestre: sin piloto, asistentes ni aeronave.
+  if (medio === "TERRESTRE") return null;
+
   if (!conDron) {
     return (
       <div className="row g-2">

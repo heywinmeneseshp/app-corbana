@@ -275,7 +275,7 @@ export default function AspersionesPage() {
   function proponerPista(fincaUuid) {
     if (!fincaUuid) return;
     apiFetch(`/pistas/ultima?fincaUuid=${fincaUuid}`)
-      .then((p) => setForm((f) => (f.fincaUuid === fincaUuid && f.medio !== "DRON" ? { ...f, pistaUuid: p?.uuid || "" } : f)))
+      .then((p) => setForm((f) => (f.fincaUuid === fincaUuid && f.medio !== "DRON" && f.medio !== "TERRESTRE" ? { ...f, pistaUuid: p?.uuid || "" } : f)))
       .catch(() => {});
   }
   const [usuariosFinca, setUsuariosFinca] = useState([]);
@@ -1590,7 +1590,7 @@ export default function AspersionesPage() {
           fecha: form.fecha,
           tipo,
           medio: form.medio,
-          pistaUuid: form.medio === "DRON" ? null : form.pistaUuid || null,
+          pistaUuid: form.medio === "DRON" || form.medio === "TERRESTRE" ? null : form.pistaUuid || null,
           mezclaUuid: form.mezclaUuid,
           almacenUuid: form.almacenUuid,
           hectareas: Number(form.hectareas),
@@ -1876,11 +1876,13 @@ export default function AspersionesPage() {
     e.preventDefault();
     const m = ejecutarModal;
     const conDron = m.aspersion.medio === "DRON";
-    if (conDron ? !m.pilotoColaboradorUuid : !m.piloto.trim()) {
+    // Terrestre: sin piloto ni aeronave.
+    const terrestre = m.aspersion.medio === "TERRESTRE";
+    if (!terrestre && (conDron ? !m.pilotoColaboradorUuid : !m.piloto.trim())) {
       setEjecutarModal({ ...m, error: conDron ? "Elige el piloto del dron." : "Escribe el nombre del piloto." });
       return;
     }
-    if (!m.aeronave.trim()) {
+    if (!terrestre && !m.aeronave.trim()) {
       setEjecutarModal({ ...m, error: conDron ? "Elige el dron." : "Escribe la aeronave (avión)." });
       return;
     }
@@ -2344,7 +2346,7 @@ export default function AspersionesPage() {
                         <td className="text-secondary" style={{ lineHeight: 1.25 }} title={a.mezcla?.nombre ? `Nombre comercial: ${a.mezcla.nombre}` : undefined}>
                           {a.mezcla?.articuloElaborado?.nombre || a.mezcla?.nombre || a.mezcla?.codigo || "—"}
                         </td>
-                        <td className="text-secondary text-nowrap">{a.medio === "DRON" ? "Dron" : a.medio === "AVION" ? "Avión" : "—"}</td>
+                        <td className="text-secondary text-nowrap">{a.medio === "DRON" ? "Dron" : a.medio === "AVION" ? "Avión" : a.medio === "TERRESTRE" ? "Terrestre" : "—"}</td>
                         <td className="text-secondary text-center">{a.diasDesdeUltima != null ? a.diasDesdeUltima : "—"}</td>
                         <td className="text-secondary">
                           {a.numero}
@@ -4052,6 +4054,7 @@ export default function AspersionesPage() {
                     {[
                       ["AVION", "Avión"],
                       ["DRON", "Dron"],
+                      ["TERRESTRE", "Terrestre"],
                     ].map(([valor, label]) => (
                       <div className="form-check mb-0" key={valor}>
                         <input
@@ -4061,7 +4064,7 @@ export default function AspersionesPage() {
                           id={`medio-${valor}`}
                           required
                           checked={form.medio === valor}
-                          onChange={() => setForm((f) => ({ ...f, medio: valor, ...(valor === "DRON" ? { pistaUuid: "" } : {}) }))}
+                          onChange={() => setForm((f) => ({ ...f, medio: valor, ...(valor !== "AVION" ? { pistaUuid: "" } : {}) }))}
                         />
                         <label className="form-check-label small text-nowrap" htmlFor={`medio-${valor}`}>
                           {label}
@@ -4072,8 +4075,8 @@ export default function AspersionesPage() {
                 </div>
               </div>
 
-              {/* Solo aspersión en avión sale de una pista: con dron no se elige. */}
-              {form.medio !== "DRON" && (
+              {/* Solo aspersión en avión sale de una pista: con dron o terrestre no se elige. */}
+              {form.medio !== "DRON" && form.medio !== "TERRESTRE" && (
               <div className="row g-2 mb-2">
                 <div className="col-12">
                   <label className="form-label small fw-medium mb-1">Pista</label>
@@ -4384,7 +4387,7 @@ export default function AspersionesPage() {
                 <div><strong>{ejecutarModal.aspersion.numero}</strong> · {ejecutarModal.aspersion.finca?.nombre}</div>
                 <div className="text-secondary">
                   {ejecutarModal.aspersion.mezcla?.articuloElaborado?.nombre || ejecutarModal.aspersion.mezcla?.nombre || ejecutarModal.aspersion.mezcla?.codigo} ·{" "}
-                  {ejecutarModal.aspersion.medio === "DRON" ? "Dron" : ejecutarModal.aspersion.medio === "AVION" ? "Avión" : "—"} ·{" "}
+                  {ejecutarModal.aspersion.medio === "DRON" ? "Dron" : ejecutarModal.aspersion.medio === "AVION" ? "Avión" : ejecutarModal.aspersion.medio === "TERRESTRE" ? "Terrestre" : "—"} ·{" "}
                   {Number(ejecutarModal.aspersion.hectareas)} ha programadas
                 </div>
               </div>

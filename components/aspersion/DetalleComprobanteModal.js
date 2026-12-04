@@ -7,7 +7,7 @@ import { FiCheck, FiMail } from "react-icons/fi";
 import ModalShell from "@/components/ModalShell";
 import RecorridoKml from "@/components/aspersion/RecorridoKml";
 
-const MEDIO_LABEL = { AVION: "Avión", DRON: "Dron" };
+const MEDIO_LABEL = { AVION: "Avión", DRON: "Dron", TERRESTRE: "Terrestre" };
 
 function fmtFechaHora(v) {
   if (!v) return "—";
@@ -135,7 +135,7 @@ export default function DetalleComprobanteModal({ comprobante: c, cargando, onCl
             </Dato>
             <Dato label="Tipo">{Array.isArray(a.tipo) && a.tipo.length ? a.tipo.map(tipoLabel).join(", ") : null}</Dato>
             <Dato label="Vehículo">{MEDIO_LABEL[c.medio || a.medio]}</Dato>
-            {(c.medio || a.medio) !== "DRON" && <Dato label="Pista">{a.pista?.nombre}</Dato>}
+            {!["DRON", "TERRESTRE"].includes(c.medio || a.medio) && <Dato label="Pista">{a.pista?.nombre}</Dato>}
             <Dato label="Almacén">{a.almacen?.nombre}</Dato>
             <Dato label="Representante Corbana">{a.representanteCorbanaNombre}</Dato>
             <Dato label="Administrador de finca">{a.administradorFincaNombre}</Dato>
@@ -144,11 +144,16 @@ export default function DetalleComprobanteModal({ comprobante: c, cargando, onCl
           </Seccion>
 
           <Seccion titulo="Aplicación">
-            <Dato label={c.medio === "DRON" ? "Piloto del dron" : "Piloto"} ancho={6}>
-              {c.pilotoColaborador?.nombre || c.piloto}
-            </Dato>
-            {c.pilotoVisible && c.pilotoColaborador && c.pilotoVisible.uuid !== c.pilotoColaborador.uuid && <Dato label="Piloto certificado (PDF)">{c.pilotoVisible.nombre}</Dato>}
-            <Dato label="Aeronave">{c.aeronave}</Dato>
+            {/* Terrestre: sin piloto ni aeronave. */}
+            {c.medio !== "TERRESTRE" && (
+              <>
+                <Dato label={c.medio === "DRON" ? "Piloto del dron" : "Piloto"} ancho={6}>
+                  {c.pilotoColaborador?.nombre || c.piloto}
+                </Dato>
+                {c.pilotoVisible && c.pilotoColaborador && c.pilotoVisible.uuid !== c.pilotoColaborador.uuid && <Dato label="Piloto certificado (PDF)">{c.pilotoVisible.nombre}</Dato>}
+                <Dato label="Aeronave">{c.aeronave}</Dato>
+              </>
+            )}
             {(c.participantes || []).some((p) => p.rol === "ASISTENTE") && (
               <Dato label="Asistentes" ancho={12}>
                 {c.participantes
@@ -211,9 +216,11 @@ export default function DetalleComprobanteModal({ comprobante: c, cargando, onCl
           )}
 
           {/* Recorrido (KML): vista previa del mapa y descarga; se sube al editar el borrador. */}
-          <div className="mb-3">
-            <RecorridoKml comprobante={c} />
-          </div>
+          {c.medio !== "TERRESTRE" && (
+            <div className="mb-3">
+              <RecorridoKml comprobante={c} />
+            </div>
+          )}
 
           <div className="fw-semibold small mb-2" style={{ color: "#166534" }}>
             Receta y cantidades utilizadas

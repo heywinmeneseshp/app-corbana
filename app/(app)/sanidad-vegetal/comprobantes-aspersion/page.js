@@ -17,7 +17,7 @@ import RecorridoKml from "@/components/aspersion/RecorridoKml";
 import ManipuladoresPicker from "@/components/aspersion/ManipuladoresPicker";
 import { descargarComprobanteAspersionPdf, verComprobanteAspersionPdf, generarComprobanteAspersionPdfBlob } from "@/lib/comprobanteAspersionExport";
 
-const MEDIO_LABEL = { AVION: "Avión", DRON: "Dron" };
+const MEDIO_LABEL = { AVION: "Avión", DRON: "Dron", TERRESTRE: "Terrestre" };
 
 function fmtFecha(v) {
   if (!v) return "—";
@@ -237,7 +237,7 @@ export default function ComprobantesAspersionPage() {
     try {
       // Los datos de la ejecución (hectáreas, galones, aeronave, clima y horario) no se editan en el borrador.
       const body = {
-        piloto: m.piloto.trim() || null,
+        piloto: m.medio === "TERRESTRE" ? null : m.piloto.trim() || null,
         ...(m.medio === "DRON" ? { pilotoColaboradorUuid: m.pilotoColaboradorUuid || null, asistentesUuids: m.asistentesUuids } : {}),
         medio: m.medio || null,
         observaciones: m.observaciones.trim() || null,
@@ -272,10 +272,10 @@ export default function ComprobantesAspersionPage() {
   // Devuelve true si quedó emitido (aprobado).
   async function emitir(c) {
     const faltan = [
-      !c.piloto && "el piloto",
+      c.medio !== "TERRESTRE" && !c.piloto && "el piloto",
       c.medio === "DRON" && !c.pilotoColaborador && c.piloto && "el piloto del listado de colaboradores (con dron)",
       !(Number(c.hectareasAplicadas) > 0) && "las hectáreas aplicadas",
-      !c.kmlNombre && "el recorrido (archivo KML o KMZ)",
+      c.medio !== "TERRESTRE" && !c.kmlNombre && "el recorrido (archivo KML o KMZ)",
     ].filter(Boolean);
     if (faltan.length) {
       // Faltan datos obligatorios: se explica cuáles y se abre la edición para completarlos.
@@ -707,15 +707,18 @@ Se abrirá la edición para completarlo.`);
                   <option value="">—</option>
                   <option value="AVION">Avión</option>
                   <option value="DRON">Dron</option>
+                  <option value="TERRESTRE">Terrestre</option>
                 </select>
               </div>
               <div className="col-12">
                 <PilotoAsistentes medio={edicion.medio} valor={edicion} onChange={(patch) => setEdicion((m) => ({ ...m, ...patch }))} />
               </div>
-              <div className="col-12">
-                {/* El KML se guarda apenas se sube (no espera al botón Guardar). */}
-                <RecorridoKml comprobante={edicion.comprobante} editable onCambio={(act) => setEdicion((m) => ({ ...m, comprobante: act }))} />
-              </div>
+              {/* Terrestre: sin recorrido KML. El KML se guarda apenas se sube (no espera al botón Guardar). */}
+              {edicion.medio !== "TERRESTRE" && (
+                <div className="col-12">
+                  <RecorridoKml comprobante={edicion.comprobante} editable onCambio={(act) => setEdicion((m) => ({ ...m, comprobante: act }))} />
+                </div>
+              )}
               <div className="col-6">
                 <label className="form-label small fw-medium mb-1">Hectáreas aplicadas *</label>
                 <input
@@ -742,6 +745,7 @@ Se abrirá la edición para completarlo.`);
                   onChange={(e) => setEdicion((m) => ({ ...m, galonesTotales: e.target.value }))}
                 />
               </div>
+              {edicion.medio !== "TERRESTRE" && (
               <div className="col-12">
                 <label className="form-label small fw-medium mb-1">{edicion.medio === "DRON" ? "Dron" : "Aeronave"}</label>
                 {edicion.medio === "DRON" ? (
@@ -768,6 +772,7 @@ Se abrirá la edición para completarlo.`);
                   />
                 )}
               </div>
+              )}
               <div className="col-6">
                 <label className="form-label small fw-medium mb-1">Volumen de aplicación por hectárea (gal/ha)</label>
                 <input
@@ -854,7 +859,7 @@ Se abrirá la edición para completarlo.`);
               </div>
               <div className="col-12 small fw-semibold text-secondary mt-3">Reporte operacional de fumigación</div>
               {[
-                ["alturaVuelo", "Altura de vuelo", "text", "col-6", "Ej. Promedio 4 metros"],
+                ...(edicion.medio === "TERRESTRE" ? [] : [["alturaVuelo", "Altura de vuelo", "text", "col-6", "Ej. Promedio 4 metros"]]),
                 ["anchoDeposicion", "Ancho de deposición (m)", "number", "col-6", ""],
                 ["tiempoReentrada", "Tiempo de reentrada (h)", "number", "col-6", ""],
                 ["tiempoCarencia", "Tiempo de carencia (h)", "number", "col-6", ""],
