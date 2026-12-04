@@ -5,7 +5,7 @@ import { prepararKmlParaEarth } from "@/lib/kmlEarth";
 import InfoModulo from "@/components/InfoModulo";
 import CiclosAspersion from "@/components/aspersion/CiclosAspersion";
 import { useEffect, useState } from "react";
-import { FiEye, FiDownload, FiEdit2, FiRotateCcw, FiSearch, FiFileText, FiXCircle, FiMail, FiTrash2, FiRefreshCcw } from "react-icons/fi";
+import { FiEye, FiEdit2, FiRotateCcw, FiSearch, FiFileText, FiXCircle, FiMail, FiTrash2, FiRefreshCcw } from "react-icons/fi";
 import JSZip from "jszip";
 import { apiFetch, apiFetchBlob, apiFetchFormData } from "@/lib/api";
 import { hasPermission } from "@/lib/auth";
@@ -15,7 +15,7 @@ import DetalleComprobanteModal from "@/components/aspersion/DetalleComprobanteMo
 import PilotoAsistentes from "@/components/aspersion/PilotoAsistentes";
 import RecorridoKml from "@/components/aspersion/RecorridoKml";
 import ManipuladoresPicker from "@/components/aspersion/ManipuladoresPicker";
-import { descargarComprobanteAspersionPdf, verComprobanteAspersionPdf, generarComprobanteAspersionPdfBlob } from "@/lib/comprobanteAspersionExport";
+import { verComprobanteAspersionPdf, generarComprobanteAspersionPdfBlob } from "@/lib/comprobanteAspersionExport";
 
 const MEDIO_LABEL = { AVION: "Avión", DRON: "Dron", TERRESTRE: "Terrestre" };
 
@@ -177,11 +177,6 @@ export default function ComprobantesAspersionPage() {
   async function verPdf(c) {
     const detalle = await obtenerDetalle(c);
     if (detalle) verComprobanteAspersionPdf(detalle);
-  }
-
-  async function descargarPdf(c) {
-    const detalle = await obtenerDetalle(c);
-    if (detalle) descargarComprobanteAspersionPdf(detalle);
   }
 
   async function abrirEdicionConDetalle(c, opciones = {}) {
@@ -584,9 +579,6 @@ Se abrirá la edición para completarlo.`);
                           <>
                           <button type="button" className="btn btn-sm btn-link p-1 d-inline-flex text-secondary" title="Ver PDF" onClick={() => verPdf(c)}>
                             <FiEye size={15} />
-                          </button>
-                          <button type="button" className="btn btn-sm btn-link p-1 d-inline-flex text-secondary" title="Descargar PDF" onClick={() => descargarPdf(c)}>
-                            <FiDownload size={15} />
                           </button>
                           {c.estado === "EMITIDO" && puedeEmitir && (
                             <button
