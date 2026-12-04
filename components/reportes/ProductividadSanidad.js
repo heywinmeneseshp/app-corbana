@@ -7,6 +7,8 @@ import { FiActivity, FiInfo } from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
 import ModalShell from "@/components/ModalShell";
 import {
+  Bar,
+  BarChart,
   CartesianGrid,
   Legend,
   Line,
@@ -22,6 +24,68 @@ const n = (v, dec = 1) =>
   v == null
     ? "—"
     : Number(v).toLocaleString("es-CO", { maximumFractionDigits: dec });
+
+// Hectáreas asperjadas por medio (dron, avión...) por semana o por mes, en barras apiladas.
+const COLOR_MEDIO = { Dron: "#2563eb", "Avión": "#16a34a", Terrestre: "#d97706", "Sin medio": "#94a3b8" };
+const MESES_CORTOS = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
+function HectareasPorMedio({ historico }) {
+  const [porMes, setPorMes] = useState(false);
+  const medios = Object.keys(historico?.medio || {});
+  const semanas = historico?.semanas || [];
+  if (!medios.length || !semanas.length) return null;
+  const ha = (m, j) => Number(historico.medio[m][j]?.hectareas) || 0;
+  let filas = semanas.map((codigo, j) => ({ etiqueta: String(codigo).split("-")[0], codigo, ...Object.fromEntries(medios.map((m) => [m, ha(m, j)])) }));
+  if (porMes) {
+    const grupos = new Map();
+    semanas.forEach((_, j) => {
+      const mes = historico.meses?.[j];
+      if (!mes) return;
+      if (!grupos.has(mes)) grupos.set(mes, { etiqueta: `${MESES_CORTOS[Number(mes.slice(5, 7)) - 1]} ${mes.slice(2, 4)}`, codigo: mes, ...Object.fromEntries(medios.map((m) => [m, 0])) });
+      const g = grupos.get(mes);
+      medios.forEach((m) => (g[m] += ha(m, j)));
+    });
+    filas = [...grupos.values()];
+  }
+  // Sin los periodos vacíos del comienzo.
+  const i0 = filas.findIndex((f) => medios.some((m) => f[m] > 0));
+  filas = i0 < 0 ? [] : filas.slice(i0).map((f) => ({ ...f, ...Object.fromEntries(medios.map((m) => [m, Math.round(f[m] * 100) / 100])) }));
+  return (
+    <div className="card border-0 shadow-sm rounded-4 p-3 h-100">
+      <div className="d-flex align-items-center gap-2 mb-2">
+        <span className="fw-semibold small">Hectáreas asperjadas por medio</span>
+        <div className="btn-group btn-group-sm ms-auto">
+          <button type="button" className={`btn btn-sm ${!porMes ? "btn-brand" : "btn-outline-secondary"}`} onClick={() => setPorMes(false)}>
+            Semanal
+          </button>
+          <button type="button" className={`btn btn-sm ${porMes ? "btn-brand" : "btn-outline-secondary"}`} onClick={() => setPorMes(true)}>
+            Mensual
+          </button>
+        </div>
+      </div>
+      {filas.length ? (
+        <div style={{ height: 300 }}>
+          <ResponsiveContainer width="100%" height="100%">
+            <BarChart data={filas} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
+              <CartesianGrid strokeDasharray="3 3" vertical={false} />
+              <XAxis dataKey="etiqueta" tick={{ fontSize: 11 }} interval="preserveStartEnd" />
+              <YAxis tick={{ fontSize: 11 }} width={50} />
+              <Tooltip
+                labelFormatter={(_, p) => p?.[0]?.payload?.codigo || ""}
+                formatter={(v, nombre) => [`${n(v, 2)} ha`, nombre]}
+              />
+              <Legend wrapperStyle={{ fontSize: 12 }} />
+              {medios.map((m) => (
+                <Bar key={m} dataKey={m} stackId="ha" fill={COLOR_MEDIO[m] || "#7c3aed"} />
+              ))}
+            </BarChart>
+          </ResponsiveContainer>
+        </div>
+      ) : (
+        <div className="small text-secondary">Sin hectáreas en el periodo.</div>
+      )}
+    </div>
+  );
+}
 
 // Modal con el histórico semanal de un indicador. `series`: [{ nombre, datos: [valor por semana], color, eje? ("der") }].
 function ModalHistorico({ titulo, semanas, series, onClose }) {
@@ -638,6 +702,9 @@ export default function ProductividadSanidad({
                     )
                   }
                 />
+              </div>
+              <div className="col-12">
+                <HectareasPorMedio historico={d.historico} />
               </div>
               <div className="col-12">
                 <Tabla
