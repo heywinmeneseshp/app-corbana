@@ -25,7 +25,7 @@ function Celda({ valor, porcentaje, color }) {
 }
 
 // Inicio: áreas de las fincas asignadas a cada usuario (bruta, fumigación y producción) y su % sobre el total de las fincas.
-export default function AreasPorUsuario() {
+export default function AreasPorUsuario({ className = "" }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   // Usuarios que se ven en la tabla (se recuerda en este navegador); null = todos.
@@ -76,7 +76,7 @@ export default function AreasPorUsuario() {
     setConfig(true);
   };
   return (
-    <div className="card border-0 shadow-sm rounded-4 p-3 mt-3">
+    <div className={`card border-0 shadow-sm rounded-4 p-3 mt-3 ${className}`}>
       <div className="d-flex align-items-center gap-2 mb-2">
         <FiUsers className="text-success" />
         <span className="fw-semibold text-nowrap">Áreas por usuario</span>

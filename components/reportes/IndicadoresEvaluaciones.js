@@ -603,11 +603,11 @@ export default function IndicadoresEvaluaciones() {
         </div>
       </div>
       <div className="row g-3">
-        <div className="col-12 col-xl-6">
-          <AreasPorUsuario />
+        <div className="col-12 col-xl-6 d-flex flex-column">
+          <AreasPorUsuario className="flex-grow-1" />
         </div>
-        <div className="col-12 col-xl-6">
-          <MapaCoberturaEstaciones />
+        <div className="col-12 col-xl-6 d-flex flex-column">
+          <MapaCoberturaEstaciones className="flex-grow-1" />
         </div>
       </div>
     </div>

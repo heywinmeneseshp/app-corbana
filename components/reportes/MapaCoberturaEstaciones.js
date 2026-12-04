@@ -44,7 +44,7 @@ function Ajustar({ puntos }) {
   return null;
 }
 
-export default function MapaCoberturaEstaciones() {
+export default function MapaCoberturaEstaciones({ className = "" }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [ampliado, setAmpliado] = useState(false);
@@ -93,7 +93,7 @@ export default function MapaCoberturaEstaciones() {
   );
 
   return (
-    <div className="card border-0 shadow-sm rounded-4 p-3 mt-3">
+    <div className={`card border-0 shadow-sm rounded-4 p-3 mt-3 d-flex flex-column ${className}`}>
       <div className="d-flex align-items-center gap-2 mb-2">
         <FiMapPin className="text-danger" />
         <span className="fw-semibold">Cobertura de {fuente === "openmeteo" ? "Open-Meteo" : "estaciones"}</span>
@@ -123,16 +123,8 @@ export default function MapaCoberturaEstaciones() {
       {!data && !error && <div className="small text-secondary">Cargando mapa...</div>}
       {data && (
         <>
-          <div style={{ height: 320, borderRadius: 12, overflow: "hidden" }}>
+          <div className="flex-grow-1" style={{ minHeight: 280, borderRadius: 12, overflow: "hidden" }}>
             {dibujarMapa(false)}
-          </div>
-          <div className="d-flex flex-wrap gap-3 mt-2 small">
-            {cobertura.map((e) => (
-              <span key={e.uuid} title={e.fincas.map((f, i) => `${i + 1}. ${f.nombre} (${km(f.d)} km)`).join("\n")} style={{ cursor: "help" }}>
-                <span className="d-inline-block rounded-circle me-1" style={{ width: 10, height: 10, background: e.color }} />
-                {e.nombre}: {e.fincas.length} fincas · {km(e.radioKm)} km
-              </span>
-            ))}
           </div>
         </>
       )}
