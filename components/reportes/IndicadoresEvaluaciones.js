@@ -1,6 +1,7 @@
 "use client";
 
 import CiclosPorFinca from "@/components/reportes/CiclosPorFinca";
+import ProductividadSanidad from "@/components/reportes/ProductividadSanidad";
 import AreasPorUsuario from "@/components/dashboard/AreasPorUsuario";
 import FincasEvaluadasSemana from "@/components/reportes/FincasEvaluadasSemana";
 import AreasAsperjadasSemana from "@/components/reportes/AreasAsperjadasSemana";
@@ -610,6 +611,9 @@ export default function IndicadoresEvaluaciones() {
         </div>
         <div className="col-12">
           <MapaCoberturaEstaciones fincaUuid={fincaUuid} />
+          </div>
+          <div className="col-12">
+            <ProductividadSanidad anio={anio} hastaSemana={semanaSeleccionada?.numeroSemana} fincaUuid={fincaUuid} usuarioUuid={usuarioUuid} />
         </div>
       </div>
     </div>

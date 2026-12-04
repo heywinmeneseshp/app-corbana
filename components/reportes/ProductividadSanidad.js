@@ -1,0 +1,224 @@
+"use client";
+
+// Indicadores: productividad del área de Sanidad Vegetal (evaluaciones, aspersión y gestión).
+// Filtros de Indicadores: año, hasta qué semana, finca y usuario.
+import { useEffect, useState } from "react";
+import { FiActivity, FiInfo } from "react-icons/fi";
+import { apiFetch } from "@/lib/api";
+
+const n = (v, dec = 1) => (v == null ? "—" : Number(v).toLocaleString("es-CO", { maximumFractionDigits: dec }));
+const DIAS = ["", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
+const dia = (d) => (d == null ? "—" : `${DIAS[Math.min(7, Math.max(1, Math.round(d)))]} (${n(d)})`);
+
+function Tabla({ titulo, ayuda, columnas, filas, vacio = "Sin datos en el periodo." }) {
+  return (
+    <div className="card border-0 shadow-sm rounded-4 p-3 h-100">
+      <div className="d-flex align-items-center gap-2 mb-2">
+        <span className="fw-semibold small">{titulo}</span>
+        {ayuda && <FiInfo className="text-secondary" style={{ cursor: "help" }} title={ayuda} />}
+      </div>
+      <div className="table-responsive">
+        <table className="table table-sm table-hover mb-0 align-middle text-center text-nowrap" style={{ fontSize: "0.72rem" }}>
+          <thead>
+            <tr className="table-light text-secondary">
+              {columnas.map((c) => (
+                <th key={c.t} className="fw-medium" title={c.ayuda}>
+                  {c.t}
+                </th>
+              ))}
+            </tr>
+          </thead>
+          <tbody>
+            {filas.length === 0 && (
+              <tr>
+                <td colSpan={columnas.length} className="text-secondary py-2">
+                  {vacio}
+                </td>
+              </tr>
+            )}
+            {filas.map((f, i) => (
+              <tr key={i}>
+                {columnas.map((c) => (
+                  <td key={c.t}>{c.v(f)}</td>
+                ))}
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+  );
+}
+
+function Kpi({ titulo, valor, detalle, ayuda }) {
+  return (
+    <div className="col-6 col-md-3">
+      <div className="border rounded-3 p-2 h-100" title={ayuda}>
+        <div className="text-secondary" style={{ fontSize: "0.7rem" }}>
+          {titulo}
+        </div>
+        <div className="fw-semibold">{valor}</div>
+        {detalle && (
+          <div className="text-secondary" style={{ fontSize: "0.68rem" }}>
+            {detalle}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+export default function ProductividadSanidad({ anio, hastaSemana, fincaUuid, usuarioUuid }) {
+  const [d, setD] = useState(undefined);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    let vivo = true;
+    const qs = new URLSearchParams({
+      anio: String(anio),
+      ...(hastaSemana ? { hastaSemana: String(hastaSemana) } : {}),
+      ...(fincaUuid ? { fincaUuid } : {}),
+      ...(usuarioUuid ? { usuarioUuid } : {}),
+    });
+    apiFetch(`/evaluaciones/productividad?${qs}`)
+      .then((r) => vivo && (setD(r), setError("")))
+      .catch((err) => vivo && setError(err.message));
+    return () => {
+      vivo = false;
+    };
+  }, [anio, hastaSemana, fincaUuid, usuarioUuid]);
+
+  const g = d?.gestion;
+  const a = d?.aspersion;
+  return (
+    <div className="mt-3">
+      <div className="d-flex align-items-center gap-2 mb-2">
+        <FiActivity className="text-success" />
+        <span className="fw-semibold">Productividad de Sanidad Vegetal</span>
+        {d?.periodo && (
+          <span className="text-secondary small">
+            {d.periodo.desde} a {d.periodo.hasta} ({d.periodo.semanas} semanas)
+          </span>
+        )}
+      </div>
+      {error && <div className="small text-danger">{error}</div>}
+      {d === undefined && !error && <div className="small text-secondary">Cargando...</div>}
+      {d === null && <div className="small text-secondary">Sin semanas en el periodo.</div>}
+      {d && (
+        <div className="row g-3">
+          <div className="col-12">
+            <Tabla
+              titulo="Evaluaciones por evaluador"
+              ayuda="Por semana: evaluaciones entre todas las semanas del periodo. Por semana activa: solo las semanas en que evaluó. Día promedio: día de la semana en que evalúa (1 = lunes). Tardías: capturadas después de cerrar la semana."
+              columnas={[
+                { t: "Evaluador", v: (e) => e.nombre },
+                { t: "Evaluaciones", v: (e) => n(e.evaluaciones, 0) },
+                { t: "Plantas", v: (e) => n(e.plantas, 0) },
+                { t: "Semanas activas", v: (e) => e.semanasActivas },
+                { t: "Por semana", v: (e) => n(e.porSemana) },
+                { t: "Por semana activa", v: (e) => n(e.porSemanaActiva) },
+                { t: "Fincas", v: (e) => e.fincas },
+                { t: "Día promedio", v: (e) => dia(e.diaPromedio) },
+                { t: "% tardías", v: (e) => <span className={e.pctTardias > 10 ? "text-danger fw-semibold" : ""}>{n(e.pctTardias)} %</span> },
+              ]}
+              filas={d.evaluadores}
+            />
+          </div>
+          <div className="col-lg-7">
+            <Tabla
+              titulo="Cumplimiento de objetivos de evaluación (últimas 8 semanas)"
+              ayuda="Objetivos cumplidos sobre los objetivos activos de cada finca en la semana."
+              columnas={[
+                { t: "Semana", v: (c) => c.semanaCodigo },
+                { t: "Objetivos", v: (c) => `${c.cumplidos}/${c.objetivos}` },
+                { t: "% cumplido", v: (c) => <span className={c.pct < 80 ? "text-danger fw-semibold" : "text-success fw-semibold"}>{n(c.pct)} %</span> },
+                { t: "Fincas que cumplen", v: (c) => `${c.fincasCumplen}/${c.fincas}` },
+                { t: "Pendientes", v: (c) => <span title={c.incumplidas.join(", ")}>{c.incumplidas.length}</span> },
+              ]}
+              filas={[...d.cumplimiento].reverse()}
+            />
+          </div>
+          <div className="col-lg-5">
+            <Tabla
+              titulo="Fincas sin evaluar 2 o más semanas seguidas"
+              ayuda="Fincas con objetivos activos que llevan dos o más semanas seguidas sin evaluaciones, contando hasta la semana elegida."
+              columnas={[
+                { t: "Finca", v: (f) => f.finca },
+                { t: "Semanas sin evaluar", v: (f) => <span className="text-danger fw-semibold">{f.semanas}</span> },
+                { t: "Última evaluada", v: (f) => f.ultimaEvaluada || "—" },
+              ]}
+              filas={d.sinEvaluarSeguidas}
+              vacio="Todas las fincas tienen evaluaciones recientes."
+            />
+          </div>
+          <div className="col-lg-5">
+            <Tabla
+              titulo="Rendimiento por medio de aspersión"
+              ayuda="Hectáreas por hora según la hora de inicio y fin de cada comprobante."
+              columnas={[
+                { t: "Medio", v: (m) => m.medio },
+                { t: "Comprobantes", v: (m) => m.comprobantes },
+                { t: "Hectáreas", v: (m) => n(m.hectareas, 2) },
+                { t: "Horas", v: (m) => n(m.horas) },
+                { t: "Ha/hora", v: (m) => <span className="fw-semibold">{n(m.haPorHora)}</span> },
+              ]}
+              filas={a.porMedio}
+            />
+          </div>
+          <div className="col-lg-7">
+            <Tabla
+              titulo="Volumen aplicado contra configurado"
+              ayuda="Galones por hectárea aplicados contra los de la mezcla configurada. Fuera de rango: más de 10 % de diferencia."
+              columnas={[
+                { t: "Medio", v: (v) => v.medio },
+                { t: "Comprobantes", v: (v) => v.comprobantes },
+                { t: "Aplicado (gal/ha)", v: (v) => n(v.aplicadoProm, 2) },
+                { t: "Configurado (gal/ha)", v: (v) => n(v.configuradoProm, 2) },
+                { t: "Desviación", v: (v) => <span className={Math.abs(v.desviacionPct) > 10 ? "text-danger fw-semibold" : ""}>{v.desviacionPct > 0 ? "+" : ""}{n(v.desviacionPct)} %</span> },
+                { t: "% fuera de rango", v: (v) => `${n(v.pctFuera)} %` },
+              ]}
+              filas={a.volumen}
+            />
+          </div>
+          <div className="col-12">
+            <Tabla
+              titulo="Rendimiento por piloto"
+              ayuda="Dron y avión (terrestre no lleva piloto). Ha por semana activa: hectáreas entre las semanas en que voló."
+              columnas={[
+                { t: "Piloto", v: (p) => p.piloto },
+                { t: "Medio", v: (p) => p.medio },
+                { t: "Comprobantes", v: (p) => p.comprobantes },
+                { t: "Hectáreas", v: (p) => n(p.hectareas, 2) },
+                { t: "Horas", v: (p) => n(p.horas) },
+                { t: "Ha/hora", v: (p) => <span className="fw-semibold">{n(p.haPorHora)}</span> },
+                { t: "Ha por semana activa", v: (p) => n(p.haPorSemanaActiva) },
+              ]}
+              filas={a.porPiloto}
+            />
+          </div>
+          <div className="col-lg-7">
+            <div className="card border-0 shadow-sm rounded-4 p-3 h-100">
+              <div className="fw-semibold small mb-2">Gestión</div>
+              <div className="row g-2">
+                <Kpi titulo="Días para cerrar un comprobante" valor={n(g.diasCierrePromedio)} detalle={`${g.emitidos} emitidos de ${g.comprobantes}`} ayuda="Desde la ejecución hasta la emisión del comprobante." />
+                <Kpi titulo="Borradores abiertos" valor={g.borradores} detalle={g.borradorMasAntiguoDias != null ? `el más antiguo: ${n(g.borradorMasAntiguoDias)} días` : null} />
+                <Kpi titulo="Enviados por correo" valor={g.pctEnviados != null ? `${n(g.pctEnviados)} %` : "—"} detalle={`${g.enviadosCorreo} de ${g.emitidos} emitidos`} />
+                <Kpi titulo="Días para revisar una visita" valor={n(g.diasRevisionPromedio)} detalle={`${g.visitasRevisadas} revisadas, ${g.visitasPendientes} pendientes`} ayuda="Visitas de labores: desde que se crea hasta que se revisa." />
+              </div>
+            </div>
+          </div>
+          <div className="col-lg-5">
+            <Tabla
+              titulo="Revisión de visitas por revisor"
+              columnas={[
+                { t: "Revisor", v: (r) => r.revisor },
+                { t: "Visitas", v: (r) => r.visitas },
+                { t: "Días promedio", v: (r) => <span className={r.diasPromedio > 7 ? "text-danger fw-semibold" : ""}>{n(r.diasPromedio)}</span> },
+              ]}
+              filas={g.porRevisor}
+            />
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
