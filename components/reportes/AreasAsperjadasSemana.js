@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { FiDroplet, FiInfo } from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
+import etiquetaVertical from "@/components/reportes/EtiquetaVertical";
 
 const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 const nombreMes = (m) => MESES[Number(String(m).slice(5, 7)) - 1] || m;
@@ -25,6 +26,8 @@ function porMes(semanas) {
       porFinca: [...fincas].map(([finca, h]) => ({ finca, hectareas: h })).sort((a, b) => a.finca.localeCompare(b.finca, "es")),
     }));
 }
+
+const EtiquetaHa = etiquetaVertical((v) => ha(v));
 
 const ha = (n) => Number(n).toLocaleString("es-CO", { maximumFractionDigits: 1 });
 
@@ -96,13 +99,13 @@ export default function AreasAsperjadasSemana({ anio, hastaSemana, fincaUuid }) 
       {datos && datos.length > 0 && (
         <div style={{ height: 260 }}>
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={serie} margin={{ top: 18, right: 8, left: -10, bottom: 0 }}>
+            <BarChart data={serie} margin={{ top: 42, right: 8, left: -10, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} />
               <XAxis dataKey="etiqueta" tickFormatter={(c) => String(c).split("-")[0]} tick={{ fontSize: 11 }} interval="preserveStartEnd" />
               <YAxis tick={{ fontSize: 11 }} />
               <Tooltip content={<Detalle />} cursor={{ fill: "rgba(37,99,235,0.08)" }} />
               <Bar dataKey="hectareas" fill="#2563eb" radius={[3, 3, 0, 0]}>
-                <LabelList dataKey="hectareas" position="top" formatter={(v) => ha(v)} style={{ fontSize: 10, fill: "#374151" }} />
+                <LabelList dataKey="hectareas" content={EtiquetaHa} />
               </Bar>
             </BarChart>
           </ResponsiveContainer>

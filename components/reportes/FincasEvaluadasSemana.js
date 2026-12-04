@@ -4,6 +4,9 @@ import { useEffect, useState } from "react";
 import { Bar, BarChart, CartesianGrid, LabelList, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { FiBarChart2, FiInfo } from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
+import etiquetaVertical from "@/components/reportes/EtiquetaVertical";
+
+const EtiquetaFincas = etiquetaVertical();
 
 function Detalle({ active, payload }) {
   if (!active || !payload?.length) return null;
@@ -64,13 +67,13 @@ export default function FincasEvaluadasSemana({ anio, hastaSemana, fincaUuid, us
       {datos && datos.length > 0 && (
         <div style={{ height: 260 }}>
           <ResponsiveContainer width="100%" height="100%">
-            <BarChart data={datos} margin={{ top: 18, right: 8, left: -18, bottom: 0 }}>
+            <BarChart data={datos} margin={{ top: 30, right: 8, left: -18, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} />
               <XAxis dataKey="semanaCodigo" tickFormatter={(c) => String(c).split("-")[0]} tick={{ fontSize: 11 }} interval="preserveStartEnd" />
               <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
               <Tooltip content={<Detalle />} cursor={{ fill: "rgba(22,163,74,0.08)" }} />
               <Bar dataKey="fincas" fill="#16a34a" radius={[3, 3, 0, 0]}>
-                <LabelList dataKey="fincas" position="top" style={{ fontSize: 10, fill: "#374151" }} />
+                <LabelList dataKey="fincas" content={EtiquetaFincas} />
               </Bar>
             </BarChart>
           </ResponsiveContainer>
