@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { FiAlertTriangle, FiFilter, FiTrash2, FiPlus, FiX } from "react-icons/fi";
 import BotonConfiguracion from "@/components/BotonConfiguracion";
 import { apiFetch } from "@/lib/api";
+import { nombrePropio } from "@/lib/nombrePropio";
 import { esAdministrador } from "@/lib/laborEstados";
 import ModalShell from "@/components/ModalShell";
 import VisitaLaborModal from "@/components/reportes/VisitaLaborModal";
@@ -15,13 +16,6 @@ function nombreCompleto(u) {
 
 // Listado de visitas de sanidad y labor cultural registradas desde la app
 // móvil. Se muestra como pestaña dentro del módulo de Reportes.
-// «JUAN pérez» → «Juan Pérez».
-const nombrePropio = (n) =>
-  String(n || "")
-    .trim()
-    .toLocaleLowerCase("es-CO")
-    .replace(/(^|\s)(\p{L})/gu, (_, esp, l) => esp + l.toLocaleUpperCase("es-CO"));
-
 export default function ReporteLabores() {
   const [fincas, setFincas] = useState([]);
   const [lotes, setLotes] = useState([]);
