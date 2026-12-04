@@ -123,7 +123,7 @@ export default function CiclosAspersion() {
       <div className="card border-0 rounded-2 overflow-hidden" style={caja}>
         <div className="table-responsive">
           <table
-            className="table table-sm table-hover mb-0 align-middle text-center"
+            className="table table-sm table-hover mb-0 align-middle text-center text-nowrap"
             style={{ fontSize: "0.72rem" }}
           >
             <thead>
