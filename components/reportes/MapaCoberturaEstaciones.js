@@ -70,6 +70,13 @@ export default function MapaCoberturaEstaciones({ className = "" }) {
   const colorFinca = new Map(cobertura.flatMap((e) => e.fincas.map((f) => [f.uuid, e.color])));
   const km = (n) => n.toLocaleString("es-CO", { maximumFractionDigits: 1 });
 
+  const selectorFuente = (ms) => (
+          <select className={`form-select form-select-sm ${ms}`} style={{ width: "auto" }} value={fuente} onChange={(e) => setFuente(e.target.value)}>
+            <option value="estaciones">Estaciones</option>
+            <option value="openmeteo">Open-Meteo</option>
+          </select>
+  );
+
   const dibujarMapa = (grande) => (
             <MapContainer center={[10.8, -74.17]} zoom={10} style={{ height: "100%", width: "100%" }} scrollWheelZoom={grande}>
               <TileLayer url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" attribution="Esri" />
@@ -102,12 +109,7 @@ export default function MapaCoberturaEstaciones({ className = "" }) {
           style={{ cursor: "help" }}
           title="Estaciones: cada estación se ubica en su finca. Open-Meteo: cada punto es la celda de la malla del modelo de la que sale el dato de clima de cada finca (la finca se asigna a su celda real). Cada finca la cubre su estación más cercana. Las tres estaciones tienen el mismo radio: el mínimo que alcanza para cubrir todas las fincas."
         />
-        {data && (
-          <select className="form-select form-select-sm ms-auto" style={{ width: "auto" }} value={fuente} onChange={(e) => setFuente(e.target.value)}>
-            <option value="estaciones">Estaciones</option>
-            <option value="openmeteo">Open-Meteo</option>
-          </select>
-        )}
+        {data && selectorFuente("ms-auto")}
         {data && (
           <button type="button" className="btn btn-sm btn-link text-secondary p-0" title="Ampliar mapa" onClick={() => setAmpliado(true)}>
             <FiMaximize2 />
@@ -115,7 +117,7 @@ export default function MapaCoberturaEstaciones({ className = "" }) {
         )}
       </div>
       {ampliado && (
-        <ModalShell title={fuente === "openmeteo" ? "Cobertura de Open-Meteo" : "Cobertura de estaciones"} onClose={() => setAmpliado(false)} fullscreen>
+        <ModalShell title={fuente === "openmeteo" ? "Cobertura de Open-Meteo" : "Cobertura de estaciones"} onClose={() => setAmpliado(false)} fullscreen acciones={selectorFuente("")}>
           <div style={{ height: "calc(100vh - 46px)" }}>{dibujarMapa(true)}</div>
         </ModalShell>
       )}
