@@ -215,7 +215,7 @@ export default function ProductividadSanidad({ vista = "evaluaciones", anio: ani
             <div className="card border-0 shadow-sm rounded-4 p-3 h-100">
               <div className="fw-semibold small mb-2">Gestión</div>
               <div className="row g-2">
-                <Kpi titulo="Días para cerrar un comprobante" valor={n(g.diasCierrePromedio)} detalle={`${g.emitidos} emitidos de ${g.comprobantes}`} ayuda="Desde la ejecución hasta la emisión del comprobante." />
+                <Kpi titulo="Días para cerrar un comprobante" valor={n(g.diasCierrePromedio)} detalle={`${g.emitidos} emitidos de ${g.comprobantes}`} ayuda="Desde la fecha programada de la última aspersión del comprobante hasta su emisión. Solo comprobantes emitidos." />
                 <Kpi titulo="Borradores abiertos" valor={g.borradores} detalle={g.borradorMasAntiguoDias != null ? `el más antiguo: ${n(g.borradorMasAntiguoDias)} días` : null} />
                 <Kpi titulo="Enviados por correo" valor={g.pctEnviados != null ? `${n(g.pctEnviados)} %` : "—"} detalle={`${g.enviadosCorreo} de ${g.emitidos} emitidos`} />
               </div>
