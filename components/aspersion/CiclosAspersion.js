@@ -12,6 +12,14 @@ const fechaCorta = (f) => {
   return `${d}/${m}/${a}`;
 };
 
+function Dato({ valor, texto }) {
+  return (
+    <span className="rounded-3 px-2 py-1 small" style={{ background: "#f0fdf4", color: "#166534" }}>
+      <span className="fw-bold">{valor}</span> {texto}
+    </span>
+  );
+}
+
 export default function CiclosAspersion() {
   const anioActual = new Date().getFullYear();
   const [anio, setAnio] = useState(String(anioActual));
@@ -68,59 +76,111 @@ export default function CiclosAspersion() {
             title="Cada comprobante de aspersión (sin los anulados) es un ciclo de su finca. Si el comprobante tiene varias aspersiones, se toma la fecha programada de la última. El índice es el número de ciclo de la finca en todo el histórico y el intervalo son los días desde su ciclo anterior."
           />
           {todos && (
-            <span className="text-secondary small ms-auto mb-1">
-              {filas.length} ciclo(s) · {ha(totalHa)} ha{intervaloProm != null ? ` · intervalo promedio ${intervaloProm.toFixed(1)} días` : ""}
-            </span>
+            <div className="d-flex flex-wrap gap-2 ms-auto">
+              <Dato valor={filas.length} texto="ciclos" />
+              <Dato valor={ha(totalHa)} texto="ha asperjadas" />
+              {intervaloProm != null && <Dato valor={intervaloProm.toFixed(1)} texto="días de intervalo promedio" />}
+            </div>
           )}
         </div>
         {error && <div className="alert alert-danger py-2 small">{error}</div>}
         {!todos && !error && <div className="small text-secondary">Cargando...</div>}
         {todos && (
-          <div className="table-responsive" style={{ maxHeight: "65vh" }}>
-            <table className="table table-sm table-hover align-middle mb-0 small text-center">
-              <thead className="table-light" style={{ position: "sticky", top: 0, zIndex: 1 }}>
+          <div className="table-responsive rounded-3 border" style={{ maxHeight: "65vh" }}>
+            <table className="table table-sm align-middle mb-0 text-center tabla-ciclos" style={{ fontSize: "0.8rem" }}>
+              <thead style={{ position: "sticky", top: 0, zIndex: 1 }}>
                 <tr>
-                  <th>Índice</th>
+                  <th title="Número de ciclo de la finca">#</th>
                   <th>Semana</th>
                   <th>Mes</th>
                   <th>Fecha</th>
-                  <th>Día</th>
                   <th>Finca</th>
                   <th title="Insumo principal + secundarios de la receta">Insumos</th>
                   <th>Hectáreas</th>
-                  <th title="Días desde el ciclo anterior de la misma finca">Intervalo (días)</th>
+                  <th title="Días desde el ciclo anterior de la misma finca">Intervalo</th>
                   <th>Comprobante</th>
                 </tr>
               </thead>
               <tbody>
                 {filas.length === 0 && (
                   <tr>
-                    <td colSpan={10} className="text-center text-secondary py-3">
+                    <td colSpan={9} className="text-secondary py-4">
                       No hay ciclos con estos filtros.
                     </td>
                   </tr>
                 )}
-                {filas.map((c) => (
-                  <tr key={`${c.uuid}-${c.fincaUuid}`}>
-                    <td className="fw-semibold">{c.indice}</td>
-                    <td className="text-nowrap">{c.semana || "—"}</td>
-                    <td>{c.mes}</td>
-                    <td className="text-nowrap">{fechaCorta(c.fecha)}</td>
-                    <td>{c.dia}</td>
-                    <td className="text-nowrap fw-medium">{c.finca}</td>
-                    <td>{[c.insumoPrincipal, c.insumosSecundarios].filter(Boolean).join(", ").split(", ").filter(Boolean).join(" + ") || "—"}</td>
-                    <td>{ha(c.hectareas)}</td>
-                    <td>{c.intervalo ?? "—"}</td>
-                    <td className="text-nowrap" title={c.aspersiones ? `Aspersiones: ${c.aspersiones}` : undefined}>
-                      {c.numero}
-                      {c.estado === "BORRADOR" && <span className="badge text-bg-warning ms-1">Borrador</span>}
-                    </td>
-                  </tr>
-                ))}
+                {filas.map((c, i) => {
+                  // Franjas por semana: todas las filas de una semana con el mismo fondo.
+                  const cambioSemana = i > 0 && filas[i - 1].semana !== c.semana;
+                  const insumos = [c.insumoPrincipal, c.insumosSecundarios].filter(Boolean).join(", ").split(", ").filter(Boolean);
+                  return (
+                    <tr key={`${c.uuid}-${c.fincaUuid}`} style={{ borderTop: cambioSemana ? "2px solid #cbd5e1" : undefined }}>
+                      <td>
+                        <span className="badge rounded-pill" style={{ background: "#ecfdf5", color: "#166534", minWidth: 26 }}>
+                          {c.indice}
+                        </span>
+                      </td>
+                      <td className="text-nowrap fw-semibold">{c.semana || "—"}</td>
+                      <td className="text-secondary">{c.mes}</td>
+                      <td className="text-nowrap">
+                        {fechaCorta(c.fecha)}
+                        <div className="text-secondary" style={{ fontSize: "0.7rem" }}>
+                          {c.dia}
+                        </div>
+                      </td>
+                      <td className="text-nowrap fw-semibold">{c.finca}</td>
+                      <td>
+                        {insumos.length === 0
+                          ? "—"
+                          : insumos.map((n, k) => (
+                              <span key={n}>
+                                {k > 0 && <span className="text-secondary mx-1">+</span>}
+                                <span className={k === 0 ? "fw-semibold" : ""} style={{ color: k === 0 ? "#1e3a8a" : "#475569" }}>
+                                  {n}
+                                </span>
+                              </span>
+                            ))}
+                      </td>
+                      <td className="fw-semibold">{ha(c.hectareas)}</td>
+                      <td>
+                        {c.intervalo == null ? (
+                          <span className="text-secondary">—</span>
+                        ) : (
+                          <span className="badge rounded-pill text-bg-light border" style={{ minWidth: 52 }}>
+                            {c.intervalo} días
+                          </span>
+                        )}
+                      </td>
+                      <td className="text-nowrap" title={c.aspersiones ? `Aspersiones: ${c.aspersiones}` : undefined}>
+                        <span className="text-secondary">{c.numero}</span>
+                        {c.estado === "BORRADOR" && (
+                          <span className="badge rounded-pill ms-1" style={{ background: "#fef3c7", color: "#92400e", fontWeight: 500 }}>
+                            Borrador
+                          </span>
+                        )}
+                      </td>
+                    </tr>
+                  );
+                })}
               </tbody>
             </table>
           </div>
         )}
+        <style jsx>{`
+          .tabla-ciclos :global(thead th) {
+            background: #166534;
+            color: #fff;
+            font-weight: 600;
+            white-space: nowrap;
+            padding: 0.5rem 0.6rem;
+          }
+          .tabla-ciclos :global(tbody td) {
+            padding: 0.45rem 0.6rem;
+          }
+          .tabla-ciclos :global(tbody tr:hover td) {
+            background: #f0fdf4;
+          }
+        `}</style>
       </div>
     </div>
   );
