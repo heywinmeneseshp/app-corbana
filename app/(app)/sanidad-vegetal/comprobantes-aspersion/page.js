@@ -524,7 +524,6 @@ Se abrirá la edición para completarlo.`);
                   <th className="fw-medium">Mezcla</th>
                   <th className="fw-medium text-nowrap">Vehículo</th>
                   <th className="fw-medium text-nowrap">Ha aplicadas</th>
-                  <th className="fw-medium">Galones</th>
                   <th className="fw-medium">Estado</th>
                   <th className="fw-medium">Acciones</th>
                 </tr>
@@ -532,14 +531,14 @@ Se abrirá la edición para completarlo.`);
               <tbody>
                 {loading && (
                   <tr>
-                    <td colSpan={10} className="text-center text-secondary py-3 small">
+                    <td colSpan={9} className="text-center text-secondary py-3 small">
                       Cargando...
                     </td>
                   </tr>
                 )}
                 {!loading && items.length === 0 && (
                   <tr>
-                    <td colSpan={10} className="text-center text-secondary py-3 small">
+                    <td colSpan={9} className="text-center text-secondary py-3 small">
                       No hay comprobantes. Se crean automáticamente al ejecutar una aspersión.
                     </td>
                   </tr>
@@ -565,7 +564,6 @@ Se abrirá la edición para completarlo.`);
                         <td className="text-secondary" style={{ lineHeight: 1.25 }}>{c.aspersion?.mezcla?.nombre || c.aspersion?.mezcla?.codigo || "—"}</td>
                         <td className="text-secondary text-nowrap">{MEDIO_LABEL[c.medio] || "—"}</td>
                         <td className="text-secondary">{c.hectareasAplicadas != null ? Number(c.hectareasAplicadas).toFixed(2) : "—"}</td>
-                        <td className="text-secondary text-nowrap">{num(c.galonesTotales)}</td>
                         <td>
                           <EstadoBadge estado={c.estado} />
                         </td>
