@@ -25,6 +25,9 @@ import SemanaAutocomplete from "@/components/SemanaAutocomplete";
 import { COLORES_CINTA } from "@/components/reportes/PromedioPorSemanaChart";
 import MapaEvaluacionesModal from "@/components/reportes/MapaEvaluacionesModal";
 import GraficoEmbolsesCompacto from "@/components/reportes/GraficoEmbolsesCompacto";
+import dynamic from "next/dynamic";
+
+const MapaCoberturaEstaciones = dynamic(() => import("@/components/reportes/MapaCoberturaEstaciones"), { ssr: false });
 
 const TIPOS_COLUMNA = ["Índice de infección", "Conteo de Hojas", "Suma Bruta"];
 const LABELS = {
@@ -570,6 +573,7 @@ export default function IndicadoresEvaluaciones() {
                   fincaNombre={fincas.find((f) => f.uuid === fincaUuid)?.nombre}
                 />
               </div>
+              <MapaCoberturaEstaciones />
             </div>
           </div>
         </>
