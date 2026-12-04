@@ -5,6 +5,17 @@
 import { useEffect, useState } from "react";
 import { FiActivity, FiInfo } from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
+import ModalShell from "@/components/ModalShell";
+import {
+  CartesianGrid,
+  Legend,
+  Line,
+  LineChart,
+  ResponsiveContainer,
+  Tooltip,
+  XAxis,
+  YAxis,
+} from "recharts";
 
 const n = (v, dec = 1) =>
   v == null
@@ -16,11 +27,67 @@ const dia = (d) =>
     ? "—"
     : `${DIAS[Math.min(7, Math.max(1, Math.round(d)))]} (${n(d)})`;
 
+// Modal con el histórico semanal de un indicador. `series`: [{ nombre, datos: [valor por semana], color, eje? ("der") }].
+function ModalHistorico({ titulo, semanas, series, onClose }) {
+  const datos = semanas.map((codigo, i) => ({
+    semana: codigo.split("-")[0],
+    codigo,
+    ...Object.fromEntries(series.map((x) => [x.nombre, x.datos[i]])),
+  }));
+  const conDerecho = series.some((x) => x.eje === "der");
+  return (
+    <ModalShell title={titulo} onClose={onClose} width={900} height="auto">
+      <div className="p-3" style={{ height: 380 }}>
+        <ResponsiveContainer width="100%" height="100%">
+          <LineChart
+            data={datos}
+            margin={{ top: 10, right: 10, left: 0, bottom: 0 }}
+          >
+            <CartesianGrid strokeDasharray="3 3" vertical={false} />
+            <XAxis
+              dataKey="semana"
+              tick={{ fontSize: 11 }}
+              interval="preserveStartEnd"
+            />
+            <YAxis yAxisId="izq" tick={{ fontSize: 11 }} width={45} />
+            {conDerecho && (
+              <YAxis
+                yAxisId="der"
+                orientation="right"
+                tick={{ fontSize: 11 }}
+                width={50}
+              />
+            )}
+            <Tooltip
+              labelFormatter={(_, p) => p?.[0]?.payload?.codigo || ""}
+              formatter={(v) => (v == null ? "—" : n(v, 2))}
+            />
+            {series.length > 1 && <Legend wrapperStyle={{ fontSize: 12 }} />}
+            {series.map((x) => (
+              <Line
+                key={x.nombre}
+                yAxisId={x.eje || "izq"}
+                type="monotone"
+                dataKey={x.nombre}
+                stroke={x.color}
+                strokeWidth={2}
+                dot={{ r: 2 }}
+                connectNulls
+              />
+            ))}
+          </LineChart>
+        </ResponsiveContainer>
+      </div>
+    </ModalShell>
+  );
+}
+
 function Tabla({
   titulo,
   ayuda,
   columnas,
   filas,
+  onFila,
   vacio = "Sin datos en el periodo.",
 }) {
   return (
@@ -65,7 +132,12 @@ function Tabla({
               </tr>
             )}
             {filas.map((f, i) => (
-              <tr key={i}>
+              <tr
+                key={i}
+                onClick={onFila ? () => onFila(f) : undefined}
+                style={onFila ? { cursor: "pointer" } : undefined}
+                title={onFila ? "Ver histórico semanal" : undefined}
+              >
                 {columnas.map((c) => (
                   <td key={c.t}>{c.v(f)}</td>
                 ))}
@@ -78,10 +150,26 @@ function Tabla({
   );
 }
 
-function Kpi({ ancho = "col-6 col-md", titulo, valor, detalle, ayuda }) {
+function Kpi({
+  ancho = "col-6 col-md",
+  titulo,
+  valor,
+  detalle,
+  ayuda,
+  onClick,
+}) {
   return (
     <div className={ancho}>
-      <div className="border rounded-3 p-2 h-100" title={ayuda}>
+      <div
+        className={`border rounded-3 p-2 h-100 ${onClick ? "kpi-clic" : ""}`}
+        title={
+          onClick
+            ? `${ayuda ? `${ayuda} ` : ""}Clic para ver el histórico semanal.`
+            : ayuda
+        }
+        onClick={onClick}
+        style={onClick ? { cursor: "pointer" } : undefined}
+      >
         <div className="text-secondary" style={{ fontSize: "0.7rem" }}>
           {titulo}
         </div>
@@ -135,6 +223,34 @@ export default function ProductividadSanidad({
   }, [vista, anio, hastaSemana, fincaUuid, usuarioUuid]);
 
   const g = d?.gestion;
+  const [historico, setHistorico] = useState(null); // { titulo, series }
+  const verGestion = (titulo, clave) => {
+    const datos = d?.historico?.gestion?.[clave];
+    if (datos)
+      setHistorico({
+        titulo: `${titulo} por semana`,
+        series: [{ nombre: titulo, datos, color: "#2563eb" }],
+      });
+  };
+  const verRendimiento = (titulo, semanal) => {
+    if (!semanal) return;
+    setHistorico({
+      titulo,
+      series: [
+        {
+          nombre: "Ha/hora",
+          datos: semanal.map((x) => x.haPorHora),
+          color: "#2563eb",
+        },
+        {
+          nombre: "Hectáreas",
+          datos: semanal.map((x) => x.hectareas),
+          color: "#16a34a",
+          eje: "der",
+        },
+      ],
+    });
+  };
   const a = d?.aspersion;
   return (
     <div className="mt-3">
@@ -161,6 +277,14 @@ export default function ProductividadSanidad({
           </select>
         )}
       </div>
+      {historico && d?.historico && (
+        <ModalHistorico
+          titulo={historico.titulo}
+          semanas={d.historico.semanas}
+          series={historico.series}
+          onClose={() => setHistorico(null)}
+        />
+      )}
       {error && <div className="small text-danger">{error}</div>}
       {d === undefined && !error && (
         <div className="small text-secondary">Cargando...</div>
@@ -328,6 +452,12 @@ export default function ProductividadSanidad({
                     },
                   ]}
                   filas={a.porMedio}
+                  onFila={(m) =>
+                    verRendimiento(
+                      `Rendimiento semanal: ${m.medio}`,
+                      d.historico?.medio?.[m.medio],
+                    )
+                  }
                 />
               </div>
               <div className="col-12">
@@ -351,6 +481,12 @@ export default function ProductividadSanidad({
                     },
                   ]}
                   filas={a.porPiloto}
+                  onFila={(p) =>
+                    verRendimiento(
+                      `Rendimiento semanal: ${p.piloto}`,
+                      d.historico?.piloto?.[p.piloto],
+                    )
+                  }
                 />
               </div>
               <div className="col-12">
@@ -359,24 +495,42 @@ export default function ProductividadSanidad({
                   <div className="row g-2">
                     <Kpi
                       titulo="Días para ejecutar una aspersión"
+                      onClick={() =>
+                        verGestion(
+                          "Días para ejecutar una aspersión",
+                          "diasEjecucion",
+                        )
+                      }
                       valor={n(g.diasEjecucionPromedio)}
                       detalle={`${g.aspersionesEjecutadas} ejecutadas, ${g.aspersionesTarde} después de lo programado`}
                       ayuda="Desde la fecha programada de cada aspersión hasta su fecha de ejecución. Solo aspersiones ejecutadas."
                     />
                     <Kpi
                       titulo="Días de la programación al KML"
+                      onClick={() =>
+                        verGestion("Días de la programación al KML", "diasKml")
+                      }
                       valor={n(g.diasKmlPromedio)}
                       detalle={`${g.conKml} con KML, ${g.sinKml} sin KML`}
                       ayuda="Desde la fecha programada de la última aspersión del comprobante hasta que se sube su primer KML. Dron y avión (terrestre no lleva KML)."
                     />
                     <Kpi
                       titulo="Días para cerrar un comprobante"
+                      onClick={() =>
+                        verGestion(
+                          "Días para cerrar un comprobante",
+                          "diasCierre",
+                        )
+                      }
                       valor={n(g.diasCierrePromedio)}
                       detalle={`${g.emitidos} emitidos de ${g.comprobantes}`}
                       ayuda="Desde la fecha programada de la última aspersión del comprobante hasta su emisión. Solo comprobantes emitidos."
                     />
                     <Kpi
                       titulo="Borradores abiertos"
+                      onClick={() =>
+                        verGestion("Borradores abiertos", "borradores")
+                      }
                       valor={g.borradores}
                       detalle={
                         g.borradorMasAntiguoDias != null
@@ -386,6 +540,9 @@ export default function ProductividadSanidad({
                     />
                     <Kpi
                       titulo="Enviados por correo"
+                      onClick={() =>
+                        verGestion("Enviados por correo", "pctEnviados")
+                      }
                       valor={
                         g.pctEnviados != null ? `${n(g.pctEnviados)} %` : "—"
                       }
