@@ -15,6 +15,13 @@ function nombreCompleto(u) {
 
 // Listado de visitas de sanidad y labor cultural registradas desde la app
 // móvil. Se muestra como pestaña dentro del módulo de Reportes.
+// «JUAN pérez» → «Juan Pérez».
+const nombrePropio = (n) =>
+  String(n || "")
+    .trim()
+    .toLocaleLowerCase("es-CO")
+    .replace(/(^|\s)(\p{L})/gu, (_, esp, l) => esp + l.toLocaleUpperCase("es-CO"));
+
 export default function ReporteLabores() {
   const [fincas, setFincas] = useState([]);
   const [lotes, setLotes] = useState([]);
@@ -207,8 +214,8 @@ export default function ReporteLabores() {
                     <td className="text-secondary">{v.fecha}</td>
                     <td className="fw-medium">{v.fincaNombre || "—"}</td>
                     <td className="text-secondary">{v.totalLotes}</td>
-                    <td className="text-secondary">{v.usuarioNombre || "—"}</td>
-                    <td className="text-secondary">{v.revisadoEn ? v.revisadoPorNombre || "—" : "—"}</td>
+                    <td className="text-secondary">{nombrePropio(v.usuarioNombre) || "—"}</td>
+                    <td className="text-secondary">{v.revisadoEn ? nombrePropio(v.revisadoPorNombre) || "—" : "—"}</td>
                     <td>
                       {Number(v.mokoPresente) === 1 || Number(v.fusariumPresente) === 1 ? (
                         <span className="badge rounded-pill text-bg-danger d-inline-flex align-items-center gap-1">
