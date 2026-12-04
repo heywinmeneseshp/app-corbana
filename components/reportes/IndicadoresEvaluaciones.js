@@ -597,10 +597,10 @@ export default function IndicadoresEvaluaciones() {
         />
       )}
       <div className="row g-3">
-        <div className="col-12 col-xl-6">
+        <div className="col-12">
           <FincasEvaluadasSemana anio={anio} hastaSemana={semanaSeleccionada?.numeroSemana} fincaUuid={fincaUuid} usuarioUuid={usuarioUuid} />
         </div>
-        <div className="col-12 col-xl-6">
+        <div className="col-12">
           <AreasAsperjadasSemana anio={anio} hastaSemana={semanaSeleccionada?.numeroSemana} fincaUuid={fincaUuid} />
         </div>
       </div>
