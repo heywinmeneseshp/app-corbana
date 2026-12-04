@@ -573,7 +573,6 @@ export default function IndicadoresEvaluaciones() {
                   fincaNombre={fincas.find((f) => f.uuid === fincaUuid)?.nombre}
                 />
               </div>
-              <MapaCoberturaEstaciones />
             </div>
           </div>
         </>
@@ -603,7 +602,14 @@ export default function IndicadoresEvaluaciones() {
           <AreasAsperjadasSemana />
         </div>
       </div>
-      <AreasPorUsuario />
+      <div className="row g-3">
+        <div className="col-12 col-xl-6">
+          <AreasPorUsuario />
+        </div>
+        <div className="col-12 col-xl-6">
+          <MapaCoberturaEstaciones />
+        </div>
+      </div>
     </div>
   );
 }
