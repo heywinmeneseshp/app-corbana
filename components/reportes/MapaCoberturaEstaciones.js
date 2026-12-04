@@ -2,7 +2,7 @@
 
 // Indicadores: estaciones meteorológicas y fincas, con el radio de cobertura de cada estación.
 import { useEffect, useMemo, useState } from "react";
-import { Circle, CircleMarker, MapContainer, Popup, TileLayer, Tooltip, useMap } from "react-leaflet";
+import { Circle, CircleMarker, MapContainer, Pane, TileLayer, Tooltip, useMap } from "react-leaflet";
 import { FiInfo, FiMapPin, FiMaximize2 } from "react-icons/fi";
 import ModalShell from "@/components/ModalShell";
 import { apiFetch } from "@/lib/api";
@@ -79,25 +79,25 @@ export default function MapaCoberturaEstaciones({ className = "" }) {
 
   const dibujarMapa = (grande) => (
             <MapContainer center={[10.8, -74.17]} zoom={10} style={{ height: "100%", width: "100%" }} scrollWheelZoom={grande}>
+              {/* Fincas encima de las estaciones para que su hover no quede tapado; los círculos no capturan el mouse. */}
+              <Pane name="cobertura" style={{ zIndex: 350 }} />
+              <Pane name="estaciones" style={{ zIndex: 410 }} />
+              <Pane name="fincas" style={{ zIndex: 420 }} />
               <TileLayer url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" attribution="Esri" />
               <Ajustar puntos={puntos} />
               {cobertura.map((e) => (
-                <Circle key={`c-${e.uuid}`} center={[e.lat, e.lng]} radius={e.radioKm * 1000} pathOptions={{ color: e.color, weight: 2, fillOpacity: 0.12 }} />
+                <Circle key={`c-${e.uuid}`} center={[e.lat, e.lng]} radius={e.radioKm * 1000} pane="cobertura" interactive={false} pathOptions={{ color: e.color, weight: 2, fillOpacity: 0.12 }} />
               ))}
               {data.fincas.map((f) => (
-                <CircleMarker key={f.uuid} center={[f.lat, f.lng]} radius={5} pathOptions={{ color: "#fff", weight: 1, fillColor: colorFinca.get(f.uuid) || "#6b7280", fillOpacity: 1 }}>
+                <CircleMarker key={f.uuid} pane="fincas" center={[f.lat, f.lng]} radius={5} pathOptions={{ color: "#fff", weight: 1, fillColor: colorFinca.get(f.uuid) || "#6b7280", fillOpacity: 1 }}>
                   <Tooltip>{f.nombre}</Tooltip>
-                  <Popup>{f.nombre}</Popup>
                 </CircleMarker>
               ))}
               {cobertura.map((e) => (
-                <CircleMarker key={`e-${e.uuid}`} center={[e.lat, e.lng]} radius={9} pathOptions={{ color: "#fff", weight: 3, fillColor: e.color, fillOpacity: 1 }}>
+                <CircleMarker key={`e-${e.uuid}`} pane="estaciones" center={[e.lat, e.lng]} radius={9} pathOptions={{ color: "#fff", weight: 3, fillColor: e.color, fillOpacity: 1 }}>
                   <Tooltip>
                     {e.nombre}{e.finca ? ` (${e.finca})` : ""} · {e.fincas.length} fincas · radio {km(e.radioKm)} km
                   </Tooltip>
-                  <Popup>
-                    {e.nombre}{e.finca ? ` (${e.finca})` : ""} · {e.fincas.length} fincas · radio {km(e.radioKm)} km
-                  </Popup>
                 </CircleMarker>
               ))}
             </MapContainer>
