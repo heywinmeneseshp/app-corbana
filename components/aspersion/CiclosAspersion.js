@@ -94,6 +94,7 @@ export default function CiclosAspersion() {
                   <th>Semana</th>
                   <th>Mes</th>
                   <th>Fecha</th>
+                  <th>Día</th>
                   <th>Finca</th>
                   <th title="Insumo principal + secundarios de la receta">Insumos</th>
                   <th>Hectáreas</th>
@@ -104,7 +105,7 @@ export default function CiclosAspersion() {
               <tbody>
                 {filas.length === 0 && (
                   <tr>
-                    <td colSpan={9} className="text-secondary py-4">
+                    <td colSpan={10} className="text-secondary py-4">
                       No hay ciclos con estos filtros.
                     </td>
                   </tr>
@@ -123,8 +124,9 @@ export default function CiclosAspersion() {
                       <td className="text-nowrap fw-semibold">{c.semana || "—"}</td>
                       <td className="text-secondary">{c.mes}</td>
                       <td className="text-nowrap">
-                        {fechaCorta(c.fecha)} <span className="text-secondary">{c.dia.slice(0, 3)}</span>
+                        {fechaCorta(c.fecha)}
                       </td>
+                      <td className="text-secondary">{c.dia}</td>
                       <td className="text-nowrap fw-semibold">{c.finca}</td>
                       <td>
                         {insumos.length === 0
