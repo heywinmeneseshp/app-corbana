@@ -134,7 +134,7 @@ export default function MapaCoberturaEstaciones({ className = "" }) {
       {!data && !error && <div className="small text-secondary">Cargando mapa...</div>}
       {data && (
         <>
-          <div className="flex-grow-1" style={{ minHeight: 280, borderRadius: 12, overflow: "hidden" }}>
+          <div style={{ height: 380, borderRadius: 12, overflow: "hidden" }}>
             {dibujarMapa(false)}
           </div>
         </>
