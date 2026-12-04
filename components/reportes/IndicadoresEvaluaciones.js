@@ -210,13 +210,14 @@ export default function IndicadoresEvaluaciones() {
       .map((f) => ({ uuid: f.uuid, finca: f.nombre, tipos: {}, total: 0, lotes: [], sinEvaluaciones: true }));
     // Primero las que tienen evaluaciones y al final las que no; cada grupo en orden alfabético.
     const porNombre = (x, y) => String(x.finca).localeCompare(String(y.finca), "es");
-    const filas = [...[...data.porFinca].sort(porNombre), ...sinEvaluaciones.sort(porNombre)];
+    const faltan = data.faltantesPorFinca || {};
+    const filas = [...[...data.porFinca].sort(porNombre), ...sinEvaluaciones.sort(porNombre)].map((f) => ({ ...f, faltan: faltan[f.uuid] || {} }));
     return { filas, tipo: "finca" };
   }, [data, ruta, fincas, fincaUuid]);
 
   const tiposVisibles = useMemo(() => {
     const set = new Set();
-    nivel.filas.forEach((f) => Object.keys(f.tipos || {}).forEach((t) => set.add(t)));
+    nivel.filas.forEach((f) => [...Object.keys(f.tipos || {}), ...Object.keys(f.faltan || {})].forEach((t) => set.add(t)));
     if (nivel.tipo === "lote" && nivel.finca) {
       Object.keys(nivel.finca.tipos || {}).forEach((t) => set.add(t));
     }
@@ -713,6 +714,11 @@ function FilaNivel({ fila, tipoNivel, tipos, activa, onOpen, onToggleLote, onVer
   const columnas = tipos.map((t) => (
     <td key={t} className="text-end text-secondary">
       {fila.tipos?.[t] ?? "—"}
+      {fila.faltan?.[t] > 0 && (
+        <span className="text-danger fw-semibold ms-1" style={{ fontSize: "0.75em" }} title={`Faltan ${fila.faltan[t]} para cumplir el objetivo de la semana`}>
+          −{fila.faltan[t]}
+        </span>
+      )}
     </td>
   ));
   const total = (
