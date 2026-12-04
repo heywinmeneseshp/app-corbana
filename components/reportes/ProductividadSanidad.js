@@ -364,10 +364,10 @@ export default function ProductividadSanidad({
                       ayuda="Desde la fecha programada de cada aspersión hasta su fecha de ejecución. Solo aspersiones ejecutadas."
                     />
                     <Kpi
-                      titulo="Días de la ejecución al KML"
+                      titulo="Días de la programación al KML"
                       valor={n(g.diasKmlPromedio)}
                       detalle={`${g.conKml} con KML, ${g.sinKml} sin KML`}
-                      ayuda="Desde que se ejecuta la aspersión hasta que se sube el primer KML del comprobante. Dron y avión (terrestre no lleva KML)."
+                      ayuda="Desde la fecha programada de la última aspersión del comprobante hasta que se sube su primer KML. Dron y avión (terrestre no lleva KML)."
                     />
                     <Kpi
                       titulo="Días para cerrar un comprobante"
