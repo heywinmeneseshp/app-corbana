@@ -3,6 +3,7 @@
 import FirmaDibujoModal from "@/components/FirmaDibujoModal";
 import { prepararKmlParaEarth } from "@/lib/kmlEarth";
 import InfoModulo from "@/components/InfoModulo";
+import CiclosAspersion from "@/components/aspersion/CiclosAspersion";
 import { useEffect, useState } from "react";
 import { FiEye, FiDownload, FiEdit2, FiRotateCcw, FiSearch, FiFileText, FiXCircle, FiMail, FiTrash2, FiRefreshCcw } from "react-icons/fi";
 import JSZip from "jszip";
@@ -47,6 +48,7 @@ export default function ComprobantesAspersionPage() {
   const [page, setPage] = useState(1);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
+  const [pestana, setPestana] = useState("comprobantes");
   const [fincas, setFincas] = useState([]);
 
   // `filtros` es lo que se escribe; `aplicados` lo que realmente se consulta
@@ -429,6 +431,20 @@ Se abrirá la edición para completarlo.`);
           </div>
         </div>
 
+        <ul className="nav nav-tabs mb-3">
+          {[["comprobantes", "Comprobantes"], ["ciclos", "Ciclos"]].map(([key, label]) => (
+            <li key={key} className="nav-item">
+              <button type="button" className={`nav-link ${pestana === key ? "active fw-semibold" : "text-secondary"}`} onClick={() => setPestana(key)}>
+                {label}
+              </button>
+            </li>
+          ))}
+        </ul>
+
+        {pestana === "ciclos" && <CiclosAspersion />}
+
+        {pestana === "comprobantes" && (
+        <>
         <div className="card border-0 rounded-2 mb-3" style={{ boxShadow: "0 1px 3px rgba(0,0,0,.06)" }}>
           <form className="card-body p-3 row g-2 align-items-end" onSubmit={aplicarFiltros}>
             <div className="col-12 col-md-4">
@@ -905,6 +921,8 @@ Se abrirá la edición para completarlo.`);
               </button>
             </div>
           </ModalShell>
+        )}
+        </>
         )}
       </div>
     </RequirePermission>
