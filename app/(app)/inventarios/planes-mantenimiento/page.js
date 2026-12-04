@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { FiPlus, FiEdit2, FiTrash2, FiCalendar, FiList, FiPlay } from "react-icons/fi";
+import { FiPlus, FiEdit2, FiTrash2, FiCalendar, FiList, FiPlay, FiCopy } from "react-icons/fi";
 import { apiFetch, apiFetchTodos } from "@/lib/api";
 import { hasPermission } from "@/lib/auth";
 import RequirePermission from "@/components/RequirePermission";
@@ -101,6 +101,24 @@ export default function PlanesMantenimientoPage() {
             estado: plan.estado,
           }
         : vacio(),
+    });
+  }
+
+  // Duplicar: abre «Nuevo plan» con los datos del plan para elegir a qué equipos copiarlo (la lectura / fecha base queda vacía).
+  function duplicar(plan) {
+    setFormError("");
+    setModal({
+      editing: null,
+      form: {
+        ...vacio(),
+        nombre: plan.nombre,
+        descripcion: plan.descripcion || "",
+        tipo: plan.tipo,
+        periodicidadValor: String(plan.periodicidadValor),
+        periodicidadUnidad: plan.periodicidadUnidad,
+        plantillaUuid: plan.plantilla?.uuid || "",
+        estado: plan.estado,
+      },
     });
   }
 
@@ -306,6 +324,11 @@ export default function PlanesMantenimientoPage() {
                         >
                           <FiCalendar />
                         </Link>
+                        {hasPermission("inventario.planes.crear") && (
+                          <button type="button" className="btn btn-sm btn-link p-1 text-secondary" title="Duplicar (copiar este plan a otros equipos)" onClick={() => duplicar(p)}>
+                            <FiCopy />
+                          </button>
+                        )}
                         {hasPermission("inventario.planes.editar") && (
                           <button type="button" className="btn btn-sm btn-link p-1 text-secondary" title="Editar" onClick={() => abrir(p)}>
                             <FiEdit2 />

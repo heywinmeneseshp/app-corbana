@@ -22,11 +22,6 @@ const n = (v, dec = 1) =>
   v == null
     ? "—"
     : Number(v).toLocaleString("es-CO", { maximumFractionDigits: dec });
-const DIAS = ["", "Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
-const dia = (d) =>
-  d == null
-    ? "—"
-    : `${DIAS[Math.min(7, Math.max(1, Math.round(d)))]} (${n(d)})`;
 
 // Modal con el histórico semanal de un indicador. `series`: [{ nombre, datos: [valor por semana], color, eje? ("der") }].
 function ModalHistorico({ titulo, semanas, series, onClose }) {
@@ -325,6 +320,76 @@ export default function ProductividadSanidad({
       })),
     });
   };
+  // Evaluaciones por semana de un analista (o de todos, si `e` es null).
+  const verEvaluador = (e) => {
+    const porUuid = d?.historico?.evaluador;
+    if (!porUuid) return;
+    const lista = (e ? [e] : d.evaluadores || []).filter((x) => porUuid[x.uuid]);
+    const series = lista.map((x, i) => ({ nombre: x.nombre, datos: porUuid[x.uuid], color: COLORES_SERIE[i % COLORES_SERIE.length] }));
+    // En la vista de todos, también el total del equipo (eje derecho, para no aplastar las líneas de cada analista).
+    if (!e && series.length > 1)
+      series.unshift({
+        nombre: "Total (todos)",
+        datos: (d.historico.semanas || []).map((_, j) => series.reduce((a, x) => a + (x.datos[j] || 0), 0)),
+        color: "#111827",
+        eje: "der",
+      });
+    setHistorico({ titulo: e ? `Evaluaciones por semana — ${e.nombre}` : "Evaluaciones por semana por analista", series });
+  };
+  // % de cumplimiento de objetivos por semana del año: el total y cada finca (clic en la leyenda para elegir).
+  const verCumplimiento = () => {
+    const c = d?.historico?.cumplimiento;
+    if (!c) return;
+    setHistorico({
+      titulo: "Cumplimiento de objetivos de evaluación por semana (%)",
+      series: [
+        { nombre: "Total (todas)", datos: c.total, color: "#111827" },
+        ...Object.entries(c.fincas)
+          .sort(([a], [b]) => a.localeCompare(b))
+          .map(([nombre, datos], i) => ({ nombre, datos, color: COLORES_SERIE[i % COLORES_SERIE.length] })),
+      ],
+    });
+  };
+  // Cumplimiento de objetivos por analista (fincas asignadas en cada semana × objetivos vigentes en esa semana).
+  const cumplimientoAnalistas = (() => {
+    const porUuid = d?.historico?.cumplimiento?.analistas;
+    const sem = d?.historico?.semanas;
+    if (!porUuid || !sem) return [];
+    const iv = sem.indexOf(d.historico.semanaVigente);
+    const iu = iv >= 0 ? iv - 1 : sem.length - 1;
+    return (d.evaluadores || [])
+      .filter((e) => porUuid[e.uuid])
+      .map((e) => {
+        const datos = porUuid[e.uuid];
+        const medidos = datos.filter((v) => v != null);
+        return {
+          uuid: e.uuid,
+          nombre: e.nombre,
+          datos,
+          ultima: iu >= 0 ? datos[iu] : null,
+          promedio: medidos.length ? medidos.reduce((a, b) => a + b, 0) / medidos.length : null,
+          semanas: medidos.length,
+        };
+      });
+  })();
+  const semanaUltimaAnalista = (() => {
+    const sem = d?.historico?.semanas;
+    if (!sem) return null;
+    const iv = sem.indexOf(d.historico.semanaVigente);
+    const iu = iv >= 0 ? iv - 1 : sem.length - 1;
+    return iu >= 0 ? String(sem[iu]).split("-")[0].replace(/^S/i, "") : null;
+  })();
+  const verCumplimientoAnalista = (a) => {
+    const lista = a ? [a] : cumplimientoAnalistas;
+    if (!lista.length) return;
+    setHistorico({
+      titulo: a ? `Cumplimiento de objetivos por semana (%) — ${a.nombre}` : "Cumplimiento de objetivos por semana por analista (%)",
+      series: [
+        ...(!a && d?.historico?.cumplimiento?.total ? [{ nombre: "Total (todas)", datos: d.historico.cumplimiento.total, color: "#111827" }] : []),
+        ...lista.map((x, i) => ({ nombre: x.nombre, datos: x.datos, color: COLORES_SERIE[i % COLORES_SERIE.length] })),
+      ],
+    });
+  };
   const verRendimiento = (titulo, semanal) => {
     if (!semanal) return;
     setHistorico({
@@ -389,10 +454,12 @@ export default function ProductividadSanidad({
         <div className="row g-3">
           {vista === "evaluaciones" && (
             <>
-              <div className="col-12">
+              <div className="col-lg-6">
                 <Tabla
                   titulo="Evaluaciones por analista"
-                  ayuda="Por semana: evaluaciones entre todas las semanas del periodo. Por semana activa: solo las semanas en que evaluó. Día promedio: día de la semana en que evalúa (1 = lunes)."
+                  ayuda="Por semana: evaluaciones entre todas las semanas del periodo. Por semana activa: solo las semanas en que evaluó. Clic en un analista: su histórico semanal; clic en el título: el de todos."
+                  onFila={(e) => verEvaluador(e)}
+                  onTitulo={() => verEvaluador(null)}
                   columnas={[
                     {
                       ayuda:
@@ -424,20 +491,36 @@ export default function ProductividadSanidad({
                       t: "Por semana activa",
                       v: (e) => n(e.porSemanaActiva),
                     },
-                    {
-                      ayuda:
-                        "Promedio del día de la semana de cada evaluación según su fecha (1 = lunes, 7 = domingo).",
-                      t: "Día promedio",
-                      v: (e) => dia(e.diaPromedio),
-                    },
                   ]}
                   filas={d.evaluadores}
+                />
+              </div>
+              <div className="col-lg-6">
+                <Tabla
+                  titulo="Cumplimiento de objetivos por analista"
+                  ayuda="Objetivos cumplidos de las fincas que el analista tenía asignadas en cada semana, frente a los objetivos vigentes en esa semana. Clic en un analista: su histórico; clic en el título: el de todos."
+                  columnas={[
+                    { ayuda: "Analistas con fincas asignadas.", t: "Analista", v: (a) => a.nombre },
+                    {
+                      ayuda: "Semana cerrada más reciente (la anterior a la vigente).",
+                      t: semanaUltimaAnalista ? `Última semana (S${semanaUltimaAnalista})` : "Última semana",
+                      v: (a) => (a.ultima == null ? "—" : <span className={a.ultima < 80 ? "text-danger fw-semibold" : "text-success fw-semibold"}>{n(a.ultima)} %</span>),
+                    },
+                    { ayuda: "Promedio de las semanas del periodo con objetivos en sus fincas.", t: "Promedio del periodo", v: (a) => (a.promedio == null ? "—" : `${n(a.promedio)} %`) },
+                    { ayuda: "Semanas del periodo con objetivos en sus fincas asignadas.", t: "Semanas medidas", v: (a) => a.semanas },
+                  ]}
+                  filas={cumplimientoAnalistas}
+                  onFila={(a) => verCumplimientoAnalista(a)}
+                  onTitulo={() => verCumplimientoAnalista(null)}
+                  vacio="Ningún analista tiene fincas asignadas."
                 />
               </div>
               <div className="col-lg-7">
                 <Tabla
                   titulo="Cumplimiento de objetivos de evaluación (últimas 8 semanas)"
-                  ayuda="Objetivos cumplidos sobre los objetivos activos de cada finca en la semana."
+                  ayuda="Objetivos cumplidos sobre los objetivos activos de cada finca en la semana. Clic en el título o en una semana: histórico del año (total y por finca)."
+                  onFila={() => verCumplimiento()}
+                  onTitulo={() => verCumplimiento()}
                   columnas={[
                     {
                       ayuda: "Últimas 8 semanas hasta la semana elegida.",
