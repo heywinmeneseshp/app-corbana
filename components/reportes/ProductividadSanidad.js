@@ -134,7 +134,6 @@ export default function ProductividadSanidad({ vista = "evaluaciones", anio: ani
                 { ayuda: "Evaluaciones ÷ total de semanas del periodo (incluye semanas sin evaluar).", t: "Por semana", v: (e) => n(e.porSemana) },
                 { ayuda: "Evaluaciones ÷ semanas activas: ritmo en las semanas que sí evaluó.", t: "Por semana activa", v: (e) => n(e.porSemanaActiva) },
                 { ayuda: "Promedio del día de la semana de cada evaluación según su fecha (1 = lunes, 7 = domingo).", t: "Día promedio", v: (e) => dia(e.diaPromedio) },
-                { ayuda: "Evaluaciones capturadas después del último día de su semana ÷ evaluaciones × 100. En rojo si pasa de 10 %.", t: "% tardías", v: (e) => <span className={e.pctTardias > 10 ? "text-danger fw-semibold" : ""}>{n(e.pctTardias)} %</span> },
               ]}
               filas={d.evaluadores}
             />
