@@ -26,6 +26,7 @@ export default function CiclosAspersion() {
   const [fincaUuid, setFincaUuid] = useState("");
   const [todos, setTodos] = useState(null);
   const [error, setError] = useState("");
+  const [pagina, setPagina] = useState(1);
 
   // Se trae el histórico completo una vez (el índice y el intervalo se calculan sobre todo el histórico) y se filtra aquí.
   useEffect(() => {
@@ -40,6 +41,10 @@ export default function CiclosAspersion() {
   }, [todos]);
   const anios = useMemo(() => [...new Set([anioActual, ...(todos || []).map((c) => c.anio)])].sort((a, b) => b - a), [todos, anioActual]);
   const filas = (todos || []).filter((c) => (!anio || String(c.anio) === anio) && (!fincaUuid || c.fincaUuid === fincaUuid));
+  const POR_PAGINA = 100;
+  const paginas = Math.max(1, Math.ceil(filas.length / POR_PAGINA));
+  const paginaActual = Math.min(pagina, paginas);
+  const visibles = filas.slice((paginaActual - 1) * POR_PAGINA, paginaActual * POR_PAGINA);
   const totalHa = filas.reduce((a, c) => a + c.hectareas, 0);
   const intervalos = filas.map((c) => c.intervalo).filter((n) => n != null);
   const intervaloProm = intervalos.length ? intervalos.reduce((a, n) => a + n, 0) / intervalos.length : null;
@@ -50,7 +55,10 @@ export default function CiclosAspersion() {
         <div className="d-flex flex-wrap align-items-end gap-2 mb-3">
           <div>
             <label className="form-label small mb-1">Año</label>
-            <select className="form-select form-select-sm" value={anio} onChange={(e) => setAnio(e.target.value)}>
+            <select className="form-select form-select-sm" value={anio} onChange={(e) => {
+              setAnio(e.target.value);
+              setPagina(1);
+            }}>
               <option value="">Todos</option>
               {anios.map((a) => (
                 <option key={a} value={String(a)}>
@@ -61,7 +69,10 @@ export default function CiclosAspersion() {
           </div>
           <div>
             <label className="form-label small mb-1">Finca</label>
-            <select className="form-select form-select-sm" value={fincaUuid} onChange={(e) => setFincaUuid(e.target.value)}>
+            <select className="form-select form-select-sm" value={fincaUuid} onChange={(e) => {
+              setFincaUuid(e.target.value);
+              setPagina(1);
+            }}>
               <option value="">Todas</option>
               {fincas.map(([uuid, nombre]) => (
                 <option key={uuid} value={uuid}>
@@ -110,9 +121,9 @@ export default function CiclosAspersion() {
                     </td>
                   </tr>
                 )}
-                {filas.map((c, i) => {
+                {visibles.map((c, i) => {
                   // Franjas por semana: todas las filas de una semana con el mismo fondo.
-                  const cambioSemana = i > 0 && filas[i - 1].semana !== c.semana;
+                  const cambioSemana = i > 0 && visibles[i - 1].semana !== c.semana;
                   const insumos = [c.insumoPrincipal, c.insumosSecundarios].filter(Boolean).join(", ").split(", ").filter(Boolean);
                   return (
                     <tr key={`${c.uuid}-${c.fincaUuid}`} style={{ borderTop: cambioSemana ? "2px solid #cbd5e1" : undefined }}>
@@ -163,6 +174,22 @@ export default function CiclosAspersion() {
                 })}
               </tbody>
             </table>
+          </div>
+        )}
+        {todos && paginas > 1 && (
+          <div className="d-flex align-items-center justify-content-end gap-2 mt-2 small">
+            <span className="text-secondary">
+              {(paginaActual - 1) * POR_PAGINA + 1}–{Math.min(paginaActual * POR_PAGINA, filas.length)} de {filas.length}
+            </span>
+            <button type="button" className="btn btn-sm btn-outline-secondary py-0" disabled={paginaActual === 1} onClick={() => setPagina(paginaActual - 1)}>
+              Anterior
+            </button>
+            <span>
+              Página {paginaActual} de {paginas}
+            </span>
+            <button type="button" className="btn btn-sm btn-outline-secondary py-0" disabled={paginaActual === paginas} onClick={() => setPagina(paginaActual + 1)}>
+              Siguiente
+            </button>
           </div>
         )}
         <style jsx>{`
