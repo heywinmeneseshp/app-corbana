@@ -18,7 +18,7 @@ function distanciaKm(a, b) {
   return 2 * R * Math.asin(Math.sqrt(h));
 }
 
-// Cada finca la cubre la estación más cercana; el radio llega a su finca más lejana.
+// Cada finca la cubre la estación más cercana; todas las estaciones usan el mismo radio.
 function repartir(estaciones, fincas) {
   const asignadas = fincas.map((f) => {
     let mejor = { i: -1, d: Infinity };
@@ -28,10 +28,9 @@ function repartir(estaciones, fincas) {
     });
     return { ...f, ...mejor };
   });
-  return estaciones.map((e, i) => {
-    const propias = asignadas.filter((f) => f.i === i);
-    return { ...e, color: COLORES[i % COLORES.length], fincas: propias, radioKm: Math.max(0, ...propias.map((f) => f.d)) };
-  });
+  // Mismo radio para todas: el mínimo que alcanza para cubrir la finca más alejada de su estación.
+  const radioKm = Math.max(0, ...asignadas.map((f) => f.d));
+  return estaciones.map((e, i) => ({ ...e, color: COLORES[i % COLORES.length], fincas: asignadas.filter((f) => f.i === i), radioKm }));
 }
 
 function Ajustar({ puntos }) {
@@ -97,7 +96,7 @@ export default function MapaCoberturaEstaciones() {
         <FiInfo
           className="text-secondary"
           style={{ cursor: "help" }}
-          title="Cada estación se ubica en su finca. Cada finca la cubre su estación más cercana y el radio de cada estación llega hasta su finca asignada más lejana."
+          title="Cada estación se ubica en su finca. Cada finca la cubre su estación más cercana. Las tres estaciones tienen el mismo radio: el mínimo que alcanza para cubrir todas las fincas."
         />
         {data && (
           <button type="button" className="btn btn-sm btn-link text-secondary p-0 ms-auto" title="Ampliar mapa" onClick={() => setAmpliado(true)}>
