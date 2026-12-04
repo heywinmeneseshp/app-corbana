@@ -174,7 +174,7 @@ export default function ProductividadSanidad({ vista = "evaluaciones", anio: ani
               columnas={[
                 { t: "Medio", v: (m) => m.medio },
                 { t: "Comprobantes", v: (m) => m.comprobantes },
-                { t: "Hectáreas", v: (m) => n(m.hectareas, 2) },
+                { t: "Hectáreas", v: (m) => n(m.hectareas, 2) }, { ayuda: "Hectáreas del medio ÷ hectáreas de todos los medios × 100.", t: "% del área", v: (m) => `${n((m.hectareas / a.porMedio.reduce((t, x) => t + x.hectareas, 0)) * 100)} %` },
                 { t: "Horas", v: (m) => n(m.horas) },
                 { t: "Ha/hora", v: (m) => <span className="fw-semibold">{n(m.haPorHora)}</span> },
               ]}
