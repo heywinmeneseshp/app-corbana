@@ -77,18 +77,18 @@ export default function CiclosAspersion() {
         {!todos && !error && <div className="small text-secondary">Cargando...</div>}
         {todos && (
           <div className="table-responsive" style={{ maxHeight: "65vh" }}>
-            <table className="table table-sm table-hover align-middle mb-0 small">
+            <table className="table table-sm table-hover align-middle mb-0 small text-center">
               <thead className="table-light" style={{ position: "sticky", top: 0, zIndex: 1 }}>
                 <tr>
-                  <th className="text-center">Índice</th>
+                  <th>Índice</th>
                   <th>Semana</th>
                   <th>Mes</th>
                   <th>Fecha</th>
                   <th>Día</th>
                   <th>Finca</th>
                   <th title="Insumo principal + secundarios de la receta">Insumos</th>
-                  <th className="text-end">Hectáreas</th>
-                  <th className="text-end" title="Días desde el ciclo anterior de la misma finca">Intervalo (días)</th>
+                  <th>Hectáreas</th>
+                  <th title="Días desde el ciclo anterior de la misma finca">Intervalo (días)</th>
                   <th>Comprobante</th>
                 </tr>
               </thead>
@@ -102,15 +102,15 @@ export default function CiclosAspersion() {
                 )}
                 {filas.map((c) => (
                   <tr key={`${c.uuid}-${c.fincaUuid}`}>
-                    <td className="text-center fw-semibold">{c.indice}</td>
+                    <td className="fw-semibold">{c.indice}</td>
                     <td className="text-nowrap">{c.semana || "—"}</td>
                     <td>{c.mes}</td>
                     <td className="text-nowrap">{fechaCorta(c.fecha)}</td>
                     <td>{c.dia}</td>
                     <td className="text-nowrap fw-medium">{c.finca}</td>
                     <td>{[c.insumoPrincipal, c.insumosSecundarios].filter(Boolean).join(", ").split(", ").filter(Boolean).join(" + ") || "—"}</td>
-                    <td className="text-end">{ha(c.hectareas)}</td>
-                    <td className="text-end">{c.intervalo ?? "—"}</td>
+                    <td>{ha(c.hectareas)}</td>
+                    <td>{c.intervalo ?? "—"}</td>
                     <td className="text-nowrap" title={c.aspersiones ? `Aspersiones: ${c.aspersiones}` : undefined}>
                       {c.numero}
                       {c.estado === "BORRADOR" && <span className="badge text-bg-warning ms-1">Borrador</span>}
