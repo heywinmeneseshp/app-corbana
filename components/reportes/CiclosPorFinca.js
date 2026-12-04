@@ -20,30 +20,31 @@ function Detalle({ active, payload }) {
 }
 
 // Indicadores: ciclos de aspersión de cada finca en las últimas 52 semanas (un comprobante = un ciclo).
-export default function CiclosPorFinca() {
-  const anioActual = new Date().getFullYear();
-  const [periodo, setPeriodo] = useState("52"); // "52" = últimas 52 semanas, o un año
+// Filtros de Indicadores: año, hasta qué semana y finca.
+export default function CiclosPorFinca({ anio, hastaSemana, fincaUuid }) {
+  const [periodo, setPeriodo] = useState("52"); // "52" = las 52 semanas que terminan en la semana elegida; "anio" = el año del filtro
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState("");
   useEffect(() => {
     let vivo = true;
-    apiFetch(`/evaluaciones/ciclos-por-finca${periodo === "52" ? "" : `?anio=${periodo}`}`)
+    const qs = new URLSearchParams({ anio: String(anio), ...(hastaSemana ? { hastaSemana: String(hastaSemana) } : {}), ...(fincaUuid ? { fincaUuid } : {}), ...(periodo === "52" ? { ultimas52: "1" } : {}) });
+    apiFetch(`/evaluaciones/ciclos-por-finca?${qs}`)
       .then((r) => vivo && setDatos(r || []))
       .catch((err) => vivo && setError(err.message));
     return () => {
       vivo = false;
     };
-  }, [periodo]);
+  }, [periodo, anio, hastaSemana, fincaUuid]);
   const promedio = datos?.length ? datos.reduce((a, d) => a + d.ciclos, 0) / datos.length : null;
   return (
     <div className="card border-0 shadow-sm rounded-4 p-3 mt-3">
       <div className="d-flex align-items-center gap-2 mb-2">
         <FiRepeat className="text-primary" />
-        <span className="fw-semibold">Ciclos por finca ({periodo === "52" ? "últimas 52 semanas" : periodo})</span>
+        <span className="fw-semibold">Ciclos por finca ({periodo === "52" ? "últimas 52 semanas" : `${anio}${hastaSemana ? ` hasta S${hastaSemana}` : ""}`})</span>
         <FiInfo
           className="text-secondary"
           style={{ cursor: "help" }}
-          title="Cada comprobante de aspersión (sin los anulados) es un ciclo. Si un comprobante tiene varias aspersiones, cuenta como un solo ciclo con la fecha programada de la última, en las últimas 52 semanas hasta hoy o en las semanas del año elegido."
+          title="Cada comprobante de aspersión (sin los anulados) es un ciclo. Si un comprobante tiene varias aspersiones, cuenta como un solo ciclo con la fecha programada de la última, en las 52 semanas que terminan en la semana del filtro (o hoy) o en el año del filtro. También respeta la finca del filtro."
         />
         {promedio != null && <span className="text-secondary small ms-auto">Promedio: {promedio.toFixed(1)} ciclos por finca</span>}
         <Link href="/sanidad-vegetal/comprobantes-aspersion?pestana=ciclos" className={`small text-decoration-none text-nowrap ${promedio == null ? "ms-auto" : ""}`}>
@@ -51,16 +52,12 @@ export default function CiclosPorFinca() {
         </Link>
         <select className="form-select form-select-sm" style={{ width: "auto" }} value={periodo} onChange={(e) => setPeriodo(e.target.value)}>
           <option value="52">Últimas 52 semanas</option>
-          {[anioActual, anioActual - 1, anioActual - 2].map((a) => (
-            <option key={a} value={String(a)}>
-              Año {a}
-            </option>
-          ))}
+          <option value="anio">Año {anio}</option>
         </select>
       </div>
       {error && <div className="small text-danger">{error}</div>}
       {!datos && !error && <div className="small text-secondary">Cargando...</div>}
-      {datos && datos.length === 0 && <div className="small text-secondary">No hay comprobantes en {periodo === "52" ? "las últimas 52 semanas" : periodo}.</div>}
+      {datos && datos.length === 0 && <div className="small text-secondary">No hay comprobantes en {periodo === "52" ? "las últimas 52 semanas" : anio}.</div>}
       {datos && datos.length > 0 && (
         <div style={{ height: 280 }}>
           <ResponsiveContainer width="100%" height="100%">

@@ -25,7 +25,8 @@ function Celda({ valor, porcentaje, color }) {
 }
 
 // Inicio: áreas de las fincas asignadas a cada usuario (bruta, fumigación y producción) y su % sobre el total de las fincas.
-export default function AreasPorUsuario({ className = "" }) {
+// Filtros de Indicadores: con finca, solo los usuarios que la tienen y sus áreas son las de esa finca; con evaluador, solo ese usuario.
+export default function AreasPorUsuario({ className = "", fincaUuid = "", usuarioUuid = "" }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   // Usuarios que se ven en la tabla (se recuerda en este navegador); null = todos.
@@ -59,7 +60,14 @@ export default function AreasPorUsuario({ className = "" }) {
   const t = data.total;
   // Sin selección se ven los usuarios con fincas asignadas; los que ven todas solo si se eligen.
   const esVisible = (u) => (visibles === null ? !u.todasLasFincas : visibles.includes(u.uuid));
-  const filas = data.items.filter(esVisible);
+  const filas = data.items
+    .filter((u) => (usuarioUuid ? u.uuid === usuarioUuid : esVisible(u)))
+    .filter((u) => !fincaUuid || u.todasLasFincas || (u.fincaUuids || []).includes(fincaUuid))
+    .map((u) => {
+      if (!fincaUuid) return u;
+      const f = data.areasFinca?.[fincaUuid] || {};
+      return { ...u, fincaUuids: [fincaUuid], fincas: u.fincas.filter((n) => n === f.nombre).length ? u.fincas.filter((n) => n === f.nombre) : [f.nombre || "Finca"], bruta: f.bruta || 0, fumigacion: f.fumigacion || 0, produccion: f.produccion || 0 };
+    });
   // Área de todas las fincas de los usuarios que se ven, sin repetir las fincas compartidas; el % de cada usuario es sobre esa área.
   const fincasUnion = new Set(filas.flatMap((u) => u.fincaUuids || []));
   const suma = [...fincasUnion].reduce(

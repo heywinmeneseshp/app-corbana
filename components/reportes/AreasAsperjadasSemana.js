@@ -49,21 +49,21 @@ function Detalle({ active, payload }) {
 }
 
 // Indicadores: hectáreas asperjadas en cada semana (comprobantes de aspersión no anulados).
-export default function AreasAsperjadasSemana() {
-  const anioActual = new Date().getFullYear();
-  const [anio, setAnio] = useState(anioActual);
+// Filtros de Indicadores: año, hasta qué semana y finca.
+export default function AreasAsperjadasSemana({ anio, hastaSemana, fincaUuid }) {
   const [datos, setDatos] = useState(null);
   const [agrupar, setAgrupar] = useState("semana");
   const [error, setError] = useState("");
   useEffect(() => {
     let vivo = true;
-    apiFetch(`/evaluaciones/areas-asperjadas-por-semana?anio=${anio}`)
+    const qs = new URLSearchParams({ anio: String(anio), ...(hastaSemana ? { hastaSemana: String(hastaSemana) } : {}), ...(fincaUuid ? { fincaUuid } : {}) });
+    apiFetch(`/evaluaciones/areas-asperjadas-por-semana?${qs}`)
       .then((r) => vivo && setDatos(r || []))
       .catch((err) => vivo && setError(err.message));
     return () => {
       vivo = false;
     };
-  }, [anio]);
+  }, [anio, hastaSemana, fincaUuid]);
   const total = datos?.reduce((a, d) => a + d.hectareas, 0) || 0;
   const serie = !datos ? null : agrupar === "mes" ? porMes(datos) : datos.map((d) => ({ ...d, etiqueta: `S${d.numeroSemana}` }));
   return (
@@ -84,13 +84,6 @@ export default function AreasAsperjadasSemana() {
         <select className={`form-select form-select-sm ${datos?.length ? "" : "ms-auto"}`} style={{ width: "auto" }} value={agrupar} onChange={(e) => setAgrupar(e.target.value)}>
           <option value="semana">Por semana</option>
           <option value="mes">Por mes</option>
-        </select>
-        <select className="form-select form-select-sm" style={{ width: "auto" }} value={anio} onChange={(e) => setAnio(Number(e.target.value))}>
-          {[anioActual - 2, anioActual - 1, anioActual].map((a) => (
-            <option key={a} value={a}>
-              {a}
-            </option>
-          ))}
         </select>
       </div>
       {error && <div className="small text-danger">{error}</div>}

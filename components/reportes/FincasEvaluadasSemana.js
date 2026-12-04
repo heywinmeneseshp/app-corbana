@@ -31,20 +31,20 @@ function Detalle({ active, payload }) {
 }
 
 // Indicadores: número de fincas distintas evaluadas en cada semana del año.
-export default function FincasEvaluadasSemana() {
-  const anioActual = new Date().getFullYear();
-  const [anio, setAnio] = useState(anioActual);
+// Filtros de Indicadores: año, hasta qué semana, finca y evaluador.
+export default function FincasEvaluadasSemana({ anio, hastaSemana, fincaUuid, usuarioUuid }) {
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState("");
   useEffect(() => {
     let vivo = true;
-    apiFetch(`/evaluaciones/fincas-evaluadas-por-semana?anio=${anio}`)
+    const qs = new URLSearchParams({ anio: String(anio), ...(hastaSemana ? { hastaSemana: String(hastaSemana) } : {}), ...(fincaUuid ? { fincaUuid } : {}), ...(usuarioUuid ? { usuarioUuid } : {}) });
+    apiFetch(`/evaluaciones/fincas-evaluadas-por-semana?${qs}`)
       .then((r) => vivo && setDatos(r || []))
       .catch((err) => vivo && setError(err.message));
     return () => {
       vivo = false;
     };
-  }, [anio]);
+  }, [anio, hastaSemana, fincaUuid, usuarioUuid]);
   const promedio = datos?.length ? datos.reduce((a, d) => a + d.fincas, 0) / datos.length : null;
   return (
     <div className="card border-0 shadow-sm rounded-4 p-3 mt-3">
@@ -53,13 +53,6 @@ export default function FincasEvaluadasSemana() {
         <span className="fw-semibold">Fincas evaluadas por semana</span>
         <FiInfo className="text-secondary" style={{ cursor: "help" }} title="Número de fincas distintas con al menos una evaluación (cualquier tipo) en cada semana. Pasa el mouse sobre una barra para ver las fincas evaluadas y las que tienen objetivos de evaluación pero no se evaluaron." />
         {promedio != null && <span className="text-secondary small ms-auto">Promedio: {promedio.toFixed(1)} fincas por semana</span>}
-        <select className={`form-select form-select-sm ${promedio == null ? "ms-auto" : ""}`} style={{ width: "auto" }} value={anio} onChange={(e) => setAnio(Number(e.target.value))}>
-          {[anioActual - 2, anioActual - 1, anioActual].map((a) => (
-            <option key={a} value={a}>
-              {a}
-            </option>
-          ))}
-        </select>
       </div>
       {error && <div className="small text-danger">{error}</div>}
       {datos && datos.length === 0 && <div className="small text-secondary">No hay evaluaciones en {anio}.</div>}

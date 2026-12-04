@@ -574,7 +574,7 @@ export default function IndicadoresEvaluaciones() {
                   fincaNombre={fincas.find((f) => f.uuid === fincaUuid)?.nombre}
                 />
               </div>
-              <AreasPorUsuario />
+              <AreasPorUsuario fincaUuid={fincaUuid} usuarioUuid={usuarioUuid} />
             </div>
           </div>
         </>
@@ -598,18 +598,18 @@ export default function IndicadoresEvaluaciones() {
       )}
       <div className="row g-3">
         <div className="col-12 col-xl-6">
-          <FincasEvaluadasSemana />
+          <FincasEvaluadasSemana anio={anio} hastaSemana={semanaSeleccionada?.numeroSemana} fincaUuid={fincaUuid} usuarioUuid={usuarioUuid} />
         </div>
         <div className="col-12 col-xl-6">
-          <AreasAsperjadasSemana />
+          <AreasAsperjadasSemana anio={anio} hastaSemana={semanaSeleccionada?.numeroSemana} fincaUuid={fincaUuid} />
         </div>
       </div>
       <div className="row g-3">
         <div className="col-12">
-          <CiclosPorFinca />
+          <CiclosPorFinca anio={anio} hastaSemana={semanaSeleccionada?.numeroSemana} fincaUuid={fincaUuid} />
         </div>
         <div className="col-12">
-          <MapaCoberturaEstaciones />
+          <MapaCoberturaEstaciones fincaUuid={fincaUuid} />
         </div>
       </div>
     </div>

@@ -44,7 +44,8 @@ function Ajustar({ puntos }) {
   return null;
 }
 
-export default function MapaCoberturaEstaciones({ className = "" }) {
+// `fincaUuid`: finca del filtro de Indicadores, resaltada en el mapa.
+export default function MapaCoberturaEstaciones({ className = "", fincaUuid = "" }) {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [ampliado, setAmpliado] = useState(false);
@@ -89,7 +90,7 @@ export default function MapaCoberturaEstaciones({ className = "" }) {
                 <Circle key={`c-${e.uuid}`} center={[e.lat, e.lng]} radius={e.radioKm * 1000} pane="cobertura" interactive={false} pathOptions={{ color: e.color, weight: 2, fillOpacity: 0.12 }} />
               ))}
               {data.fincas.map((f) => (
-                <CircleMarker key={f.uuid} pane="fincas" center={[f.lat, f.lng]} radius={5} pathOptions={{ color: "#fff", weight: 1, fillColor: colorFinca.get(f.uuid) || "#6b7280", fillOpacity: 1 }}>
+                <CircleMarker key={f.uuid} pane="fincas" center={[f.lat, f.lng]} radius={f.uuid === fincaUuid ? 9 : 5} pathOptions={{ color: f.uuid === fincaUuid ? "#111827" : "#fff", weight: f.uuid === fincaUuid ? 3 : 1, fillColor: colorFinca.get(f.uuid) || "#6b7280", fillOpacity: 1 }}>
                   <Tooltip>{f.nombre}</Tooltip>
                 </CircleMarker>
               ))}
