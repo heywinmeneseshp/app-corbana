@@ -87,13 +87,13 @@ export default function ProductividadSanidad({ vista = "evaluaciones", anio: ani
       ...(fincaUuid ? { fincaUuid } : {}),
       ...(usuarioUuid ? { usuarioUuid } : {}),
     });
-    apiFetch(`/evaluaciones/productividad?${qs}`)
+    apiFetch(`/evaluaciones/productividad${vista === "evaluaciones" ? "" : `/${vista}`}?${qs}`)
       .then((r) => vivo && (setD(r), setError("")))
       .catch((err) => vivo && setError(err.message));
     return () => {
       vivo = false;
     };
-  }, [anio, hastaSemana, fincaUuid, usuarioUuid]);
+  }, [vista, anio, hastaSemana, fincaUuid, usuarioUuid]);
 
   const g = d?.gestion;
   const a = d?.aspersion;
