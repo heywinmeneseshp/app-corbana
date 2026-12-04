@@ -33,18 +33,19 @@ function Detalle({ active, payload }) {
 // Indicadores: número de fincas distintas evaluadas en cada semana del año.
 // Filtros de Indicadores: año, hasta qué semana, finca y evaluador.
 export default function FincasEvaluadasSemana({ anio, hastaSemana, fincaUuid, usuarioUuid }) {
+  const [periodo, setPeriodo] = useState("anio"); // "anio" | "52" (las 52 semanas que terminan en la semana del filtro)
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState("");
   useEffect(() => {
     let vivo = true;
-    const qs = new URLSearchParams({ anio: String(anio), ...(hastaSemana ? { hastaSemana: String(hastaSemana) } : {}), ...(fincaUuid ? { fincaUuid } : {}), ...(usuarioUuid ? { usuarioUuid } : {}) });
+    const qs = new URLSearchParams({ anio: String(anio), ...(hastaSemana ? { hastaSemana: String(hastaSemana) } : {}), ...(fincaUuid ? { fincaUuid } : {}), ...(usuarioUuid ? { usuarioUuid } : {}), ...(periodo === "52" ? { ultimas52: "1" } : {}) });
     apiFetch(`/evaluaciones/fincas-evaluadas-por-semana?${qs}`)
       .then((r) => vivo && setDatos(r || []))
       .catch((err) => vivo && setError(err.message));
     return () => {
       vivo = false;
     };
-  }, [anio, hastaSemana, fincaUuid, usuarioUuid]);
+  }, [anio, hastaSemana, fincaUuid, usuarioUuid, periodo]);
   const promedio = datos?.length ? datos.reduce((a, d) => a + d.fincas, 0) / datos.length : null;
   return (
     <div className="card border-0 shadow-sm rounded-4 p-3 mt-3">
@@ -52,7 +53,11 @@ export default function FincasEvaluadasSemana({ anio, hastaSemana, fincaUuid, us
         <FiBarChart2 className="text-success" />
         <span className="fw-semibold">Fincas evaluadas por semana</span>
         <FiInfo className="text-secondary" style={{ cursor: "help" }} title="Número de fincas distintas con al menos una evaluación (cualquier tipo) en cada semana. Pasa el mouse sobre una barra para ver las fincas evaluadas y las que tienen objetivos de evaluación pero no se evaluaron." />
-        {promedio != null && <span className="text-secondary small ms-auto">Promedio: {promedio.toFixed(1)} fincas por semana</span>}
+        <span className="text-secondary small ms-auto">{promedio != null ? `Promedio: ${promedio.toFixed(1)} fincas por semana` : ""}</span>
+        <select className="form-select form-select-sm" style={{ width: "auto" }} value={periodo} onChange={(e) => setPeriodo(e.target.value)}>
+          <option value="anio">Año {anio}</option>
+          <option value="52">Últimas 52 semanas</option>
+        </select>
       </div>
       {error && <div className="small text-danger">{error}</div>}
       {datos && datos.length === 0 && <div className="small text-secondary">No hay evaluaciones en {anio}.</div>}
@@ -61,7 +66,7 @@ export default function FincasEvaluadasSemana({ anio, hastaSemana, fincaUuid, us
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={datos} margin={{ top: 18, right: 8, left: -18, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="numeroSemana" tickFormatter={(n) => `S${n}`} tick={{ fontSize: 11 }} interval="preserveStartEnd" />
+              <XAxis dataKey="semanaCodigo" tickFormatter={(c) => String(c).split("-")[0]} tick={{ fontSize: 11 }} interval="preserveStartEnd" />
               <YAxis allowDecimals={false} tick={{ fontSize: 11 }} />
               <Tooltip content={<Detalle />} cursor={{ fill: "rgba(22,163,74,0.08)" }} />
               <Bar dataKey="fincas" fill="#16a34a" radius={[3, 3, 0, 0]}>

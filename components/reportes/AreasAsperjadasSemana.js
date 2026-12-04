@@ -53,19 +53,20 @@ function Detalle({ active, payload }) {
 export default function AreasAsperjadasSemana({ anio, hastaSemana, fincaUuid }) {
   const [datos, setDatos] = useState(null);
   const [agrupar, setAgrupar] = useState("semana");
+  const [periodo, setPeriodo] = useState("anio"); // "anio" | "52" (las 52 semanas que terminan en la semana del filtro)
   const [error, setError] = useState("");
   useEffect(() => {
     let vivo = true;
-    const qs = new URLSearchParams({ anio: String(anio), ...(hastaSemana ? { hastaSemana: String(hastaSemana) } : {}), ...(fincaUuid ? { fincaUuid } : {}) });
+    const qs = new URLSearchParams({ anio: String(anio), ...(hastaSemana ? { hastaSemana: String(hastaSemana) } : {}), ...(fincaUuid ? { fincaUuid } : {}), ...(periodo === "52" ? { ultimas52: "1" } : {}) });
     apiFetch(`/evaluaciones/areas-asperjadas-por-semana?${qs}`)
       .then((r) => vivo && setDatos(r || []))
       .catch((err) => vivo && setError(err.message));
     return () => {
       vivo = false;
     };
-  }, [anio, hastaSemana, fincaUuid]);
+  }, [anio, hastaSemana, fincaUuid, periodo]);
   const total = datos?.reduce((a, d) => a + d.hectareas, 0) || 0;
-  const serie = !datos ? null : agrupar === "mes" ? porMes(datos) : datos.map((d) => ({ ...d, etiqueta: `S${d.numeroSemana}` }));
+  const serie = !datos ? null : agrupar === "mes" ? porMes(datos) : datos.map((d) => ({ ...d, etiqueta: d.semanaCodigo }));
   return (
     <div className="card border-0 shadow-sm rounded-4 p-3 mt-3">
       <div className="d-flex align-items-center gap-2 mb-2">
@@ -85,6 +86,10 @@ export default function AreasAsperjadasSemana({ anio, hastaSemana, fincaUuid }) 
           <option value="semana">Por semana</option>
           <option value="mes">Por mes</option>
         </select>
+        <select className="form-select form-select-sm" style={{ width: "auto" }} value={periodo} onChange={(e) => setPeriodo(e.target.value)}>
+          <option value="anio">Año {anio}</option>
+          <option value="52">Últimas 52 semanas</option>
+        </select>
       </div>
       {error && <div className="small text-danger">{error}</div>}
       {datos && datos.length === 0 && <div className="small text-secondary">No hay aspersiones en {anio}.</div>}
@@ -93,7 +98,7 @@ export default function AreasAsperjadasSemana({ anio, hastaSemana, fincaUuid }) 
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={serie} margin={{ top: 18, right: 8, left: -10, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} />
-              <XAxis dataKey="etiqueta" tick={{ fontSize: 11 }} interval="preserveStartEnd" />
+              <XAxis dataKey="etiqueta" tickFormatter={(c) => String(c).split("-")[0]} tick={{ fontSize: 11 }} interval="preserveStartEnd" />
               <YAxis tick={{ fontSize: 11 }} />
               <Tooltip content={<Detalle />} cursor={{ fill: "rgba(37,99,235,0.08)" }} />
               <Bar dataKey="hectareas" fill="#2563eb" radius={[3, 3, 0, 0]}>
