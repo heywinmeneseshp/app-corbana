@@ -267,7 +267,7 @@ export default function IndicadoresEvaluaciones() {
               semanas={semanas}
               value={semanaUuid}
               onChange={setSemanaUuid}
-              placeholder="Buscá una semana"
+              placeholder="Busca una semana"
               width={150}
               limit={50}
             />

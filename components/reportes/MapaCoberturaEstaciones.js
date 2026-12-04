@@ -45,7 +45,10 @@ function Ajustar({ puntos }) {
 }
 
 // `fincaUuid`: finca del filtro de Indicadores, resaltada en el mapa.
-export default function MapaCoberturaEstaciones({ className = "", fincaUuid = "" }) {
+// Sin `fincaUuid` desde afuera (p. ej. en Estación meteorológica) se muestra un selector de finca propio.
+export default function MapaCoberturaEstaciones({ className = "", fincaUuid: fincaExterna }) {
+  const [fincaPropia, setFincaPropia] = useState("");
+  const fincaUuid = fincaExterna ?? fincaPropia;
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [ampliado, setAmpliado] = useState(false);
@@ -119,7 +122,17 @@ export default function MapaCoberturaEstaciones({ className = "", fincaUuid = ""
             Radio {km(cobertura[0].radioKm)} km {fuente === "openmeteo" ? "por celda" : "por estación"}
           </span>
         )}
-        {data && selectorFuente("ms-auto")}
+        {data && fincaExterna === undefined && (
+          <select className="form-select form-select-sm ms-auto" style={{ width: "auto" }} value={fincaPropia} onChange={(e) => setFincaPropia(e.target.value)}>
+            <option value="">Resaltar finca</option>
+            {[...data.fincas].sort((a, b) => a.nombre.localeCompare(b.nombre, "es")).map((f) => (
+              <option key={f.uuid} value={f.uuid}>
+                {f.nombre}
+              </option>
+            ))}
+          </select>
+        )}
+        {data && selectorFuente(fincaExterna === undefined ? "" : "ms-auto")}
         {data && (
           <button type="button" className="btn btn-sm btn-link text-secondary p-0" title="Ampliar mapa" onClick={() => setAmpliado(true)}>
             <FiMaximize2 />
