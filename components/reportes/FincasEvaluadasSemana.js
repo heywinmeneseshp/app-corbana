@@ -43,7 +43,13 @@ export default function FincasEvaluadasSemana({ anio, hastaSemana, fincaUuid, us
     let vivo = true;
     const qs = new URLSearchParams({ anio: String(anio), ...(hastaSemana ? { hastaSemana: String(hastaSemana) } : {}), ...(fincaUuid ? { fincaUuid } : {}), ...(usuarioUuid ? { usuarioUuid } : {}), ...(periodo === "52" ? { ultimas52: "1" } : {}) });
     apiFetch(`/evaluaciones/fincas-evaluadas-por-semana?${qs}`)
-      .then((r) => vivo && setDatos(r || []))
+      // Desde la primera semana con evaluaciones (sin las semanas vacías del comienzo del año).
+      .then((r) => {
+        if (!vivo) return;
+        const lista = r || [];
+        const i = lista.findIndex((d) => d.fincas > 0);
+        setDatos(i < 0 ? [] : lista.slice(i));
+      })
       .catch((err) => vivo && setError(err.message));
     return () => {
       vivo = false;

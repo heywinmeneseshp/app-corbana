@@ -518,8 +518,8 @@ export default function IndicadoresEvaluaciones() {
               </div>
               <p className="text-secondary small mb-0 mt-2">
                 {nivel.tipo === "finca"
-                  ? "Hacé clic en una finca para ver sus lotes."
-                  : "Hacé clic en un lote para filtrar todo el panel por ese lote."}
+                  ? "Haz clic en una finca para ver sus lotes."
+                  : "Haz clic en un lote para filtrar todo el panel por ese lote."}
               </p>
             </div>
 
@@ -573,6 +573,9 @@ export default function IndicadoresEvaluaciones() {
                   fincaNombre={fincas.find((f) => f.uuid === fincaUuid)?.nombre}
                 />
               </div>
+            </div>
+            {/* Ancho completo, debajo del detalle por finca y de las hojas por edad. */}
+            <div className="col-12">
               <AreasPorUsuario fincaUuid={fincaUuid} usuarioUuid={usuarioUuid} />
             </div>
           </div>

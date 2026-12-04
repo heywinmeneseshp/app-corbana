@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiPlus, FiEdit2, FiTrash2, FiCheckCircle, FiX, FiFileText } from "react-icons/fi";
+import { FiPlus, FiEdit2, FiTrash2, FiCheckCircle, FiX, FiFileText, FiEye } from "react-icons/fi";
 import { apiFetch, apiFetchFormData, apiFetchTodos } from "@/lib/api";
 import { hasPermission } from "@/lib/auth";
 import RequirePermission from "@/components/RequirePermission";
@@ -272,11 +272,14 @@ export default function OrdenesMantenimientoPage() {
   const [errorInforme, setErrorInforme] = useState("");
 
   // Informe del servicio (PDF): Formato de ejecución + Anexo técnico, armado en el navegador con los datos de la orden, su checklist, hallazgos, servicio y partes.
-  async function descargarInforme() {
-    const orden = modal?.editing;
+  // Se abre en una pestaña aparte (no se descarga). La pestaña se abre ya al hacer clic para que el navegador no la bloquee.
+  async function descargarInforme(ordenFila) {
+    const orden = ordenFila?.uuid ? ordenFila : modal?.editing;
     if (!orden) return;
     setErrorInforme("");
     setGenerandoInforme(true);
+    const ventana = window.open("", "_blank");
+    if (ventana) ventana.document.write("<p style='font-family:sans-serif;padding:24px;color:#475569'>Generando el informe del servicio...</p>");
     try {
       const base = `/inventarios/ordenes-mantenimiento/${orden.uuid}`;
       const [completa, equipo, servicio, checklist, partes] = await Promise.all([
@@ -286,10 +289,12 @@ export default function OrdenesMantenimientoPage() {
         apiFetch(`${base}/checklist`),
         apiFetch(`/inventarios/equipos/${orden.equipo?.uuid}/partes`).then((r) => r.asignadas || []).catch(() => []),
       ]);
-      const { descargarInformeServicioPdf } = await import("@/lib/informeMantenimientoPdf");
-      descargarInformeServicioPdf({ orden: completa, equipo, servicio, checklist, partes });
+      const { verInformeServicioPdf } = await import("@/lib/informeMantenimientoPdf");
+      verInformeServicioPdf({ orden: completa, equipo, servicio, checklist, partes }, ventana);
     } catch (err) {
+      ventana?.close();
       setErrorInforme(err.message);
+      if (!modal) alert(`No se pudo generar el informe: ${err.message}`);
     } finally {
       setGenerandoInforme(false);
     }
@@ -422,6 +427,9 @@ export default function OrdenesMantenimientoPage() {
                           {o.fechaCierre && <div className="text-secondary">{formatoFecha(o.fechaCierre)}</div>}
                         </td>
                         <td className="text-end text-nowrap">
+                          <button type="button" className="btn btn-sm btn-link p-1 text-primary" title="Ver informe del servicio (PDF)" disabled={generandoInforme} onClick={() => descargarInforme(o)}>
+                            <FiEye />
+                          </button>
                           {abierta && hasPermission("inventario.ordenes.cerrar") && (
                             <button
                               type="button"
@@ -473,7 +481,7 @@ export default function OrdenesMantenimientoPage() {
                   </li>
                 ))}
               </ul>
-              <button type="button" className="btn btn-outline-secondary btn-sm rounded-1 d-inline-flex align-items-center gap-1" disabled={generandoInforme} onClick={descargarInforme} title="Descarga el Formato de ejecución y el Anexo técnico de este servicio en PDF">
+              <button type="button" className="btn btn-outline-secondary btn-sm rounded-1 d-inline-flex align-items-center gap-1" disabled={generandoInforme} onClick={() => descargarInforme()} title="Abre en una pestaña aparte el Formato de ejecución y el Anexo técnico de este servicio en PDF">
                 <FiFileText /> {generandoInforme ? "Generando..." : "Informe del servicio (PDF)"}
               </button>
               </div>
