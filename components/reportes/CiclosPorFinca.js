@@ -21,7 +21,7 @@ function Detalle({ active, payload }) {
 
 // Indicadores: ciclos de aspersión de cada finca en las últimas 52 semanas (un comprobante = un ciclo).
 // Filtros de Indicadores: año, hasta qué semana y finca.
-export default function CiclosPorFinca({ anio, hastaSemana, fincaUuid }) {
+export default function CiclosPorFinca({ anio, hastaSemana, fincaUuid, onVerDetalles }) {
   const [periodo, setPeriodo] = useState("52"); // "52" = las 52 semanas que terminan en la semana elegida; "anio" = el año del filtro
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState("");
@@ -47,7 +47,7 @@ export default function CiclosPorFinca({ anio, hastaSemana, fincaUuid }) {
           title="Cada comprobante de aspersión (sin los anulados) es un ciclo. Si un comprobante tiene varias aspersiones, cuenta como un solo ciclo con la fecha programada de la última, en las 52 semanas que terminan en la semana del filtro (o hoy) o en el año del filtro. También respeta la finca del filtro."
         />
         {promedio != null && <span className="text-secondary small ms-auto">Promedio: {promedio.toFixed(1)} ciclos por finca</span>}
-        <Link href="/sanidad-vegetal/comprobantes-aspersion?pestana=ciclos" className={`small text-decoration-none text-nowrap ${promedio == null ? "ms-auto" : ""}`}>
+        <Link href="/sanidad-vegetal/comprobantes-aspersion?pestana=ciclos" onClick={onVerDetalles ? (e) => { e.preventDefault(); onVerDetalles(); } : undefined} className={`small text-decoration-none text-nowrap ${promedio == null ? "ms-auto" : ""}`}>
           Ver detalles
         </Link>
         <select className="form-select form-select-sm" style={{ width: "auto" }} value={periodo} onChange={(e) => setPeriodo(e.target.value)}>

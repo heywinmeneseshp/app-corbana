@@ -8,6 +8,9 @@ import RequirePermission from "@/components/RequirePermission";
 import EstacionConfigModal from "@/components/EstacionConfigModal";
 import OpenMeteoPanel from "@/components/OpenMeteoPanel";
 import ClimaGraficas from "@/components/ClimaGraficas";
+import dynamic from "next/dynamic";
+
+const MapaCoberturaEstaciones = dynamic(() => import("@/components/reportes/MapaCoberturaEstaciones"), { ssr: false });
 import { esAdministrador } from "@/lib/laborEstados";
 
 // Estación meteorológica WeatherLink ("Pantoja 01 Norte") — módulo aparte,
@@ -179,11 +182,18 @@ export default function EstacionMeteorologicaPage() {
               Gráficas
             </button>
           </li>
+          <li className="nav-item">
+            <button type="button" className={`nav-link btn-sm py-1 ${tab === "cobertura" ? "active" : ""}`} onClick={() => setTab("cobertura")}>
+              Cobertura
+            </button>
+          </li>
         </ul>
 
         {tab === "openmeteo" && <OpenMeteoPanel ucBases={ucBases} esAdmin={esAdmin} onConfigurar={() => setModalConfig(true)} />}
 
         {tab === "graficas" && <ClimaGraficas ucBases={ucBases} />}
+
+        {tab === "cobertura" && <MapaCoberturaEstaciones className="mt-0" />}
 
         {tab === "estacion" && (
           <>

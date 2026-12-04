@@ -4,7 +4,7 @@ import FirmaDibujoModal from "@/components/FirmaDibujoModal";
 import { prepararKmlParaEarth } from "@/lib/kmlEarth";
 import InfoModulo from "@/components/InfoModulo";
 import CiclosAspersion from "@/components/aspersion/CiclosAspersion";
-import ProductividadSanidad from "@/components/reportes/ProductividadSanidad";
+import IndicadoresAspersion from "@/components/aspersion/IndicadoresAspersion";
 import { useEffect, useState } from "react";
 import { FiEye, FiEdit2, FiRotateCcw, FiSearch, FiFileText, FiXCircle, FiMail, FiTrash2, FiRefreshCcw } from "react-icons/fi";
 import JSZip from "jszip";
@@ -442,7 +442,7 @@ Se abrirá la edición para completarlo.`);
         </ul>
 
         {pestana === "ciclos" && <CiclosAspersion />}
-        {pestana === "indicadores" && <ProductividadSanidad vista="aspersion" />}
+        {pestana === "indicadores" && <IndicadoresAspersion onVerCiclos={() => setPestana("ciclos")} />}
 
         {pestana === "comprobantes" && (
         <>

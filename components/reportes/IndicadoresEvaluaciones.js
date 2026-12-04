@@ -1,10 +1,8 @@
 "use client";
 
-import CiclosPorFinca from "@/components/reportes/CiclosPorFinca";
 import ProductividadSanidad from "@/components/reportes/ProductividadSanidad";
 import AreasPorUsuario from "@/components/dashboard/AreasPorUsuario";
 import FincasEvaluadasSemana from "@/components/reportes/FincasEvaluadasSemana";
-import AreasAsperjadasSemana from "@/components/reportes/AreasAsperjadasSemana";
 import { useEffect, useMemo, useState } from "react";
 import {
   FiTrendingUp,
@@ -29,7 +27,6 @@ import MapaEvaluacionesModal from "@/components/reportes/MapaEvaluacionesModal";
 import GraficoEmbolsesCompacto from "@/components/reportes/GraficoEmbolsesCompacto";
 import dynamic from "next/dynamic";
 
-const MapaCoberturaEstaciones = dynamic(() => import("@/components/reportes/MapaCoberturaEstaciones"), { ssr: false });
 
 const TIPOS_COLUMNA = ["Índice de infección", "Conteo de Hojas", "Suma Bruta"];
 const LABELS = {
@@ -602,18 +599,7 @@ export default function IndicadoresEvaluaciones() {
           <FincasEvaluadasSemana anio={anio} hastaSemana={semanaSeleccionada?.numeroSemana} fincaUuid={fincaUuid} usuarioUuid={usuarioUuid} />
         </div>
         <div className="col-12">
-          <AreasAsperjadasSemana anio={anio} hastaSemana={semanaSeleccionada?.numeroSemana} fincaUuid={fincaUuid} />
-        </div>
-      </div>
-      <div className="row g-3">
-        <div className="col-12">
-          <CiclosPorFinca anio={anio} hastaSemana={semanaSeleccionada?.numeroSemana} fincaUuid={fincaUuid} />
-        </div>
-        <div className="col-12">
-          <MapaCoberturaEstaciones fincaUuid={fincaUuid} />
-          </div>
-          <div className="col-12">
-            <ProductividadSanidad vista="evaluaciones" anio={anio} hastaSemana={semanaSeleccionada?.numeroSemana} fincaUuid={fincaUuid} usuarioUuid={usuarioUuid} />
+          <ProductividadSanidad vista="evaluaciones" anio={anio} hastaSemana={semanaSeleccionada?.numeroSemana} fincaUuid={fincaUuid} usuarioUuid={usuarioUuid} />
         </div>
       </div>
     </div>
