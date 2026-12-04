@@ -11,6 +11,7 @@ import {
   Legend,
   Line,
   LineChart,
+  ReferenceLine,
   ResponsiveContainer,
   Tooltip,
   XAxis,
@@ -72,6 +73,30 @@ function ModalHistorico({ titulo, semanas, series, onClose }) {
                 }
               />
             )}
+            {/* Promedio de cada serie visible: línea punteada horizontal de su color. */}
+            {series
+              .filter((x) => activa == null || activa === x.nombre)
+              .map((x) => {
+                const v = x.datos.filter((d) => d != null);
+                if (!v.length) return null;
+                const prom = v.reduce((a, d) => a + d, 0) / v.length;
+                return (
+                  <ReferenceLine
+                    key={`prom-${x.nombre}`}
+                    yAxisId={x.eje || "izq"}
+                    y={prom}
+                    stroke={x.color}
+                    strokeDasharray="6 4"
+                    strokeOpacity={0.8}
+                    label={{
+                      value: `Prom. ${n(prom, 2)}`,
+                      position: "insideTopRight",
+                      fontSize: 11,
+                      fill: x.color,
+                    }}
+                  />
+                );
+              })}
             {series.map((x) => (
               <Line
                 hide={activa != null && activa !== x.nombre}
@@ -98,12 +123,20 @@ function Tabla({
   columnas,
   filas,
   onFila,
+  onTitulo,
   vacio = "Sin datos en el periodo.",
 }) {
   return (
     <div className="card border-0 shadow-sm rounded-4 p-3 h-100">
       <div className="d-flex align-items-center gap-2 mb-2">
-        <span className="fw-semibold small">{titulo}</span>
+        <span
+          className={`fw-semibold small ${onTitulo ? "text-primary" : ""}`}
+          onClick={onTitulo}
+          style={onTitulo ? { cursor: "pointer" } : undefined}
+          title={onTitulo ? "Ver el histórico semanal de todos" : undefined}
+        >
+          {titulo}
+        </span>
         {ayuda && (
           <FiInfo
             className="text-secondary"
@@ -242,6 +275,27 @@ export default function ProductividadSanidad({
         series: [{ nombre: titulo, datos, color: "#2563eb" }],
       });
   };
+  const COLORES_SERIE = [
+    "#2563eb",
+    "#16a34a",
+    "#dc2626",
+    "#d97706",
+    "#7c3aed",
+    "#0891b2",
+    "#db2777",
+    "#65a30d",
+  ];
+  const verTodos = (titulo, porNombre) => {
+    if (!porNombre) return;
+    setHistorico({
+      titulo,
+      series: Object.entries(porNombre).map(([nombre, semanal], i) => ({
+        nombre,
+        datos: semanal.map((x) => x.haPorHora),
+        color: COLORES_SERIE[i % COLORES_SERIE.length],
+      })),
+    });
+  };
   const verRendimiento = (titulo, semanal) => {
     if (!semanal) return;
     setHistorico({
@@ -254,7 +308,7 @@ export default function ProductividadSanidad({
         },
         {
           nombre: "Hectáreas",
-          datos: semanal.map((x) => x.hectareas),
+          datos: semanal.map((x) => x.hectareas || null),
           color: "#16a34a",
           eje: "der",
         },
@@ -462,6 +516,9 @@ export default function ProductividadSanidad({
                     },
                   ]}
                   filas={a.porMedio}
+                  onTitulo={() =>
+                    verTodos("Ha/hora semanal por medio", d.historico?.medio)
+                  }
                   onFila={(m) =>
                     verRendimiento(
                       `Rendimiento semanal: ${m.medio}`,
@@ -491,6 +548,12 @@ export default function ProductividadSanidad({
                     },
                   ]}
                   filas={a.porPiloto}
+                  onTitulo={() =>
+                    verTodos(
+                      "Ha/hora semanal por piloto de dron",
+                      d.historico?.piloto,
+                    )
+                  }
                   onFila={(p) =>
                     verRendimiento(
                       `Rendimiento semanal: ${p.piloto}`,
