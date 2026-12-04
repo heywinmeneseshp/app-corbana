@@ -1421,7 +1421,7 @@ export default function EstimacionesPage() {
                                 <XAxis dataKey="codigo" tick={{ fontSize: 9 }} interval={0} angle={-60} textAnchor="end" height={50} />
                                 <YAxis tick={{ fontSize: 10 }} width={45} domain={["auto", "auto"]} />
                                 <Tooltip formatter={(v) => (v == null ? "—" : Number(v).toLocaleString("es", { maximumFractionDigits: 3 }))} />
-                                <Legend onClick={(o) => ley.click("g0", o)} wrapperStyle={{ fontSize: 11 }} />
+                                <Legend onClick={(o, _i, e) => ley.click("g0", o, e)} wrapperStyle={{ fontSize: 11 }} />
                                 <Line hide={ley.oculta("g0", "ratioReal")} type="monotone" dataKey="ratioReal" name="Ratio real" stroke="#2563eb" strokeWidth={2} dot={{ r: 2 }} connectNulls={false} />
                                 {puedeGuardar && (
                                   <Line hide={ley.oculta("g0", "proyectado")}
@@ -2421,7 +2421,7 @@ export default function EstimacionesPage() {
                           ]}
                           labelFormatter={(l) => `Semana ${l}`}
                         />
-                        <Legend onClick={(o) => ley.click("g1", o)} wrapperStyle={{ fontSize: "0.72rem" }} />
+                        <Legend onClick={(o, _i, e) => ley.click("g1", o, e)} wrapperStyle={{ fontSize: "0.72rem" }} />
                         {graficoModo === "porcentaje" && <ReferenceLine y={0} stroke="#6c757d" strokeDasharray="3 3" />}
                         {graficoModo === "cajas" &&
                           graficoMostrarReal &&

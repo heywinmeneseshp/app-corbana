@@ -273,7 +273,7 @@ function Grafico({ resultado, metrica }) {
           <XAxis dataKey="semana" tick={{ fontSize: 11 }} />
           <YAxis tick={{ fontSize: 11 }} domain={["dataMin", "dataMax"]} tickCount={6} tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
           <Tooltip formatter={(v) => (v == null ? "—" : fmt(v))} labelFormatter={(l) => `Semana ${l}`} />
-          <Legend onClick={(o) => ley.click("g0", o)} />
+          <Legend onClick={(o, _i, e) => ley.click("g0", o, e)} />
           <Line hide={ley.oculta("g0", "proyeccion")} type="monotone" dataKey="proyeccion" name={`${resultado.meta.anio} proyectado`} stroke={COLORES.proyeccion} strokeWidth={2.5} dot={false} />
           {m.bajo && <Line hide={ley.oculta("g0", "bajo")} type="monotone" dataKey="bajo" name="Conservador (p25)" stroke={COLORES.bajo} strokeWidth={1.5} strokeDasharray="5 4" dot={false} />}
           {m.alto && <Line hide={ley.oculta("g0", "alto")} type="monotone" dataKey="alto" name="Optimista (p75)" stroke={COLORES.alto} strokeWidth={1.5} strokeDasharray="5 4" dot={false} />}

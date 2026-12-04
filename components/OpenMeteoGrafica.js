@@ -72,7 +72,7 @@ export default function OpenMeteoGrafica({ items }) {
             <XAxis dataKey="fecha" tick={{ fontSize: 11 }} tickFormatter={(f) => f.slice(5)} minTickGap={20} />
             <YAxis tick={{ fontSize: 11 }} />
             <Tooltip labelStyle={{ fontWeight: 600 }} formatter={(val, id) => [val == null ? "—" : fmt(val), series.find((s) => s.id === id)?.nombre]} />
-            <Legend onClick={(o) => ley.click("g0", o)} formatter={(id) => series.find((s) => s.id === id)?.nombre} wrapperStyle={{ fontSize: 12 }} />
+            <Legend onClick={(o, _i, e) => ley.click("g0", o, e)} formatter={(id) => series.find((s) => s.id === id)?.nombre} wrapperStyle={{ fontSize: 12 }} />
             {series.map((s, i) => (
               <Line hide={ley.oculta("g0", s.id)} key={s.id} dataKey={s.id} stroke={COLORES[i % COLORES.length]} dot={false} strokeWidth={2} connectNulls />
             ))}

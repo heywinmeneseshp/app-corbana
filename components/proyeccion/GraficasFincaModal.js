@@ -496,7 +496,7 @@ export default function GraficasFincaModal({ resultado, uuids, titulo, onClose }
                     <XAxis dataKey="semana" tick={{ fontSize: 10 }} />
                     <YAxis tick={{ fontSize: 10 }} width={g.dec ? 44 : 50} domain={["dataMin", "dataMax"]} tickCount={6} tickFormatter={(v) => (g.dec ? fmt(v, g.dec === 3 ? 2 : 0) : v >= 10000 ? `${Math.round(v / 1000)}k` : fmt(v))} />
                     <Tooltip formatter={(v, nombre) => [fmt(v, g.dec), nombre]} labelFormatter={(l) => `Semana ${l}`} />
-                    <Legend onClick={(o) => ley.click(`g${g.id}`, o)} wrapperStyle={{ fontSize: 11 }} />
+                    <Legend onClick={(o, _i, e) => ley.click(`g${g.id}`, o, e)} wrapperStyle={{ fontSize: 11 }} />
                     {anios.map((y, i) => !excluidos.has(y) && (
                       <Line hide={ley.oculta(`g${g.id}`, `${y}_${g.id}`)} key={y} type="monotone" dataKey={`${y}_${g.id}`} name={`${y} real`} stroke={colorAnio(y, i)} strokeWidth={1.5} dot={false} connectNulls />
                     ))}

@@ -62,7 +62,13 @@ export default function AreasAsperjadasSemana({ anio, hastaSemana, fincaUuid }) 
     let vivo = true;
     const qs = new URLSearchParams({ anio: String(anio), ...(hastaSemana ? { hastaSemana: String(hastaSemana) } : {}), ...(fincaUuid ? { fincaUuid } : {}), ...(periodo === "52" ? { ultimas52: "1" } : {}) });
     apiFetch(`/evaluaciones/areas-asperjadas-por-semana?${qs}`)
-      .then((r) => vivo && setDatos(r || []))
+      // Sin las semanas vacías del comienzo (antes de la primera aspersión registrada).
+      .then((r) => {
+        if (!vivo) return;
+        const lista = r || [];
+        const i = lista.findIndex((d) => d.hectareas > 0);
+        setDatos(i < 0 ? [] : lista.slice(i));
+      })
       .catch((err) => vivo && setError(err.message));
     return () => {
       vivo = false;

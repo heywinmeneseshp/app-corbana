@@ -466,7 +466,7 @@ export default function GraficoMovimientoAnual({
                   />
                   <YAxis tick={{ fontSize: 11 }} width={60} domain={['auto', 'auto']} />
                   <Tooltip content={<TooltipPersonalizado />} />
-                  <Legend onClick={(o) => ley.click("g0", o)} />
+                  <Legend onClick={(o, _i, e) => ley.click("g0", o, e)} />
                   {data.anios.map((a, i) => {
                     const yearKey = String(a.anio);
                     const puntosAnio = a.puntos;
@@ -541,7 +541,7 @@ export default function GraficoMovimientoAnual({
                           <XAxis dataKey="numeroSemana" tickFormatter={(v) => `S${v}`} tick={{ fontSize: 11 }} />
                           <YAxis tick={{ fontSize: 11 }} width={60} domain={["auto", "auto"]} />
                           <Tooltip formatter={(v, nombre) => [v === null || v === undefined ? "—" : Number(v).toLocaleString("es"), `Lote ${nombre}`]} labelFormatter={(l) => `Semana ${l}`} />
-                          <Legend onClick={(o) => ley.click("g1", o)} formatter={(v) => `Lote ${v}`} />
+                          <Legend onClick={(o, _i, e) => ley.click("g1", o, e)} formatter={(v) => `Lote ${v}`} />
                           {lotes.map((l, i) => (
                             <Line hide={ley.oculta("g1", l.uuid)} key={l.uuid} type="monotone" dataKey={l.uuid} name={l.nombre} stroke={colorLote(i)} strokeWidth={2} dot={{ r: 2.5 }} connectNulls={false} />
                           ))}
@@ -581,7 +581,7 @@ export default function GraficoMovimientoAnual({
                     <XAxis dataKey="numeroSemana" tickFormatter={(v) => `S${v}`} tick={{ fontSize: 11 }} interval={rangoSemanas && rangoSemanas[1] - rangoSemanas[0] < 20 ? 0 : 3} />
                     <YAxis tick={{ fontSize: 11 }} width={50} domain={dominioAjustado} />
                     <Tooltip formatter={(v, nombre) => [v === null || v === undefined ? "—" : `${Number(v).toLocaleString("es", { maximumFractionDigits: 2 })} / ha`, nombre]} labelFormatter={(l) => `Semana ${l}`} />
-                    <Legend onClick={(o) => ley.click("g2", o)} />
+                    <Legend onClick={(o, _i, e) => ley.click("g2", o, e)} />
                     {data.anios.map((a, i) => (
                       <Line hide={ley.oculta("g2", String(a.anio))} key={a.anio} type="monotone" dataKey={String(a.anio)} stroke={YEAR_COLORS[i % YEAR_COLORS.length]} strokeWidth={2} dot={{ r: 3 }} connectNulls={false} />
                     ))}
@@ -756,7 +756,7 @@ export default function GraficoMovimientoAnual({
                 <XAxis dataKey="numeroSemana" tickFormatter={(v) => `S${v}`} tick={{ fontSize: 11 }} interval={rangoSemanas && rangoSemanas[1] - rangoSemanas[0] < 20 ? 0 : 3} />
                 <YAxis tick={{ fontSize: 11 }} width={60} domain={['auto', 'auto']} />
                 <Tooltip content={<TooltipPersonalizado />} />
-                <Legend onClick={(o) => ley.click("g3", o)} wrapperStyle={{ fontSize: "0.75rem" }} />
+                <Legend onClick={(o, _i, e) => ley.click("g3", o, e)} wrapperStyle={{ fontSize: "0.75rem" }} />
                 {seriesList.map((serie, i) => (
                   <Line hide={ley.oculta("g3", serie.key)}
                     key={serie.key}
@@ -783,7 +783,7 @@ export default function GraficoMovimientoAnual({
                 <XAxis dataKey="numeroSemana" tickFormatter={(v) => `S${v}`} tick={{ fontSize: 11 }} interval={rangoSemanas && rangoSemanas[1] - rangoSemanas[0] < 20 ? 0 : 3} />
                 <YAxis tick={{ fontSize: 11 }} width={50} domain={dominioAjustado} />
                 <Tooltip formatter={(v, nombre) => [v === null || v === undefined ? "—" : `${Number(v).toLocaleString("es", { maximumFractionDigits: 2 })} / ha`, nombre]} labelFormatter={(l) => `Semana ${l}`} />
-                <Legend onClick={(o) => ley.click("g4", o)} wrapperStyle={{ fontSize: "0.75rem" }} />
+                <Legend onClick={(o, _i, e) => ley.click("g4", o, e)} wrapperStyle={{ fontSize: "0.75rem" }} />
                 {seriesList.map((serie, i) => (
                   <Line hide={ley.oculta("g4", serie.key)} key={serie.key} type="monotone" dataKey={serie.key} name={serie.label} stroke={SERIE_COLORS[i % SERIE_COLORS.length]} strokeWidth={2} dot={{ r: 2 }} connectNulls={false} />
                 ))}

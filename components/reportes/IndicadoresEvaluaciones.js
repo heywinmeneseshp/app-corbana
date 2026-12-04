@@ -469,7 +469,7 @@ export default function IndicadoresEvaluaciones() {
                 )}
               </div>
               <div className="table-responsive rounded-4 border overflow-hidden" style={{ borderColor: "#e2e8f0" }}>
-                <table className="table table-hover mb-0 align-middle">
+                <table className="table table-sm table-hover mb-0 align-middle tabla-niveles" style={{ fontSize: "0.82rem" }}>
                   <thead
                     style={{
                       background: "linear-gradient(135deg,#f8fafc,#f1f5f9)",
@@ -477,16 +477,16 @@ export default function IndicadoresEvaluaciones() {
                     }}
                   >
                     <tr>
-                      <th className="small fw-semibold text-secondary py-2">{tituloNivel}</th>
+                      <th className="small fw-semibold text-secondary py-2 ps-2">{tituloNivel}</th>
                       {tiposVisibles.map((t) => (
-                        <th key={t} className="small fw-semibold text-secondary text-end py-2">
+                        <th key={t} className="small fw-semibold text-secondary text-center py-2 text-nowrap">
                           {LABELS[t] || t}
                         </th>
                       ))}
-                      <th className="small fw-semibold text-secondary text-end py-2" style={{ width: 70 }}>
+                      <th className="small fw-semibold text-secondary text-center py-2" style={{ width: 56 }}>
                         Total
                       </th>
-                      <th className="text-end py-2" style={{ width: 44 }}></th>
+                      <th className="text-end py-2" style={{ width: 62 }}></th>
                     </tr>
                   </thead>
                   <tbody>
@@ -712,17 +712,20 @@ function FilaNivel({ fila, tipoNivel, tipos, activa, onOpen, onToggleLote, onVer
     </td>
   );
   const columnas = tipos.map((t) => (
-    <td key={t} className="text-end text-secondary">
-      {fila.tipos?.[t] ?? "—"}
-      {fila.faltan?.[t] > 0 && (
-        <span className="text-danger fw-semibold ms-1" style={{ fontSize: "0.75em" }} title={`Faltan ${fila.faltan[t]} para cumplir el objetivo de la semana`}>
-          −{fila.faltan[t]}
-        </span>
-      )}
+    <td key={t} className="text-center text-nowrap" style={{ color: "#334155" }}>
+      <span className="d-inline-block" style={{ width: 26, marginRight: 3 }} />
+      {fila.tipos?.[t] ?? <span className="text-secondary">·</span>}
+      <span
+        className="text-danger fw-semibold d-inline-block text-start"
+        style={{ fontSize: "0.72em", width: 26, marginLeft: 3 }}
+        title={fila.faltan?.[t] > 0 ? `Faltan ${fila.faltan[t]} para cumplir el objetivo de la semana` : undefined}
+      >
+        {fila.faltan?.[t] > 0 ? `−${fila.faltan[t]}` : ""}
+      </span>
     </td>
   ));
   const total = (
-    <td className="text-end">
+    <td className="text-center">
       <span
         className="badge rounded-pill fw-semibold"
         style={{ background: activa ? "#16a34a" : "#f1f5f9", color: activa ? "#fff" : "#334155" }}
@@ -771,8 +774,8 @@ function FilaNivel({ fila, tipoNivel, tipos, activa, onOpen, onToggleLote, onVer
       title="Filtrar por esta finca"
       style={{ cursor: "pointer" }}
     >
-      <td className="fw-semibold d-flex align-items-center gap-2" style={{ color: fila.sinEvaluaciones ? "#94a3b8" : "#0f172a" }}>
-        <FiPackage size={15} className={fila.sinEvaluaciones ? "text-secondary" : "text-success"} />
+      <td className="fw-semibold text-nowrap ps-2" style={{ color: fila.sinEvaluaciones ? "#94a3b8" : "#0f172a" }}>
+        <FiPackage size={13} className={`me-2 ${fila.sinEvaluaciones ? "text-secondary" : "text-success"}`} style={{ marginTop: -2 }} />
         {nombre}
         {fila.sinEvaluaciones && (
           <span className="badge rounded-pill fw-normal" style={{ background: "#fef3c7", color: "#b45309", fontSize: "0.65rem" }}>
@@ -787,7 +790,7 @@ function FilaNivel({ fila, tipoNivel, tipos, activa, onOpen, onToggleLote, onVer
           <button
             type="button"
             className="btn btn-sm rounded-circle d-inline-flex align-items-center justify-content-center p-0 border-0"
-            style={{ width: 26, height: 26, background: "#eff6ff", color: "#1d4ed8" }}
+            style={{ width: 22, height: 22, background: "#eff6ff", color: "#1d4ed8" }}
             title="Ver ubicación de las evaluaciones en el mapa"
             onClick={(e) => {
               e.stopPropagation();
@@ -798,9 +801,9 @@ function FilaNivel({ fila, tipoNivel, tipos, activa, onOpen, onToggleLote, onVer
           </button>
           <span
             className="rounded-circle d-inline-flex align-items-center justify-content-center"
-            style={{ width: 26, height: 26, background: "#f1f5f9", color: "#64748b" }}
+            style={{ width: 22, height: 22, background: "#f1f5f9", color: "#64748b" }}
           >
-            <FiChevronRight size={15} />
+            <FiChevronRight size={13} />
           </span>
         </div>
       </td>

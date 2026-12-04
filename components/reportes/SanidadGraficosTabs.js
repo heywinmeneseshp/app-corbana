@@ -171,7 +171,7 @@ function ClimaCombinado({ serie, diario, rangoExterno, onRangoExterno }) {
                   labelFormatter={(_, p) => (diario ? `Día ${p?.[0]?.payload?.fecha}` : `Semana ${p?.[0]?.payload?.numeroSemana}${p?.[0]?.payload?.semanaCodigo ? ` (${p[0].payload.semanaCodigo})` : ""}`)}
                   formatter={(v, name, item) => [fmt(v, item.dataKey === "totalMm" ? "mm" : item.dataKey === "promedioTemperatura" ? "°C" : "%"), name]}
                 />
-                <Legend onClick={(o) => ley.click("g0", o)} />
+                <Legend onClick={(o, _i, e) => ley.click("g0", o, e)} />
                 <Bar hide={ley.oculta("g0", "totalMm")} yAxisId="mm" dataKey="totalMm" name="Precipitación (mm)" fill={mm.color} fillOpacity={0.45} barSize={14} />
                 <Line hide={ley.oculta("g0", "promedioTemperatura")} yAxisId="temp" type="monotone" dataKey="promedioTemperatura" name="Temperatura (°C)" stroke={temp.color} strokeWidth={2} dot={{ r: 2.5 }} connectNulls />
                 <Line hide={ley.oculta("g0", "promedioHumedad")} yAxisId="hum" type="monotone" dataKey="promedioHumedad" name="Humedad relativa (%)" stroke={hum.color} strokeWidth={2} dot={{ r: 2.5 }} connectNulls />

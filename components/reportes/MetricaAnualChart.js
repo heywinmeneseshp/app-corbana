@@ -461,7 +461,7 @@ export default function MetricaAnualChart({
                 <XAxis dataKey="numeroSemana" tick={{ fontSize: 11 }} {...ejeSemanas} />
                 <YAxis tick={{ fontSize: 11 }} width={45} domain={ejeComparacion ? ejeComparacion.domain : yDomain || ["auto", "auto"]} ticks={ejeComparacion?.ticks} unit={yUnit || ""} />
                 <Tooltip content={<ChartTooltip decimal={decimal} semanaCodigoPorNumero={semanaCodigoPorNumero} />} />
-                <Legend onClick={(o) => ley.click("g0", o)} wrapperStyle={{ fontSize: "0.75rem" }} />
+                <Legend onClick={(o, _i, e) => ley.click("g0", o, e)} wrapperStyle={{ fontSize: "0.75rem" }} />
                 {referenceLineAt != null && <ReferenceLine y={referenceLineAt} stroke="#b45309" strokeDasharray="3 3" />}
                 {marcaSemana}
                 {seriesList.map((serie, i) => (

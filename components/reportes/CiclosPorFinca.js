@@ -35,12 +35,16 @@ export default function CiclosPorFinca({ anio, hastaSemana, fincaUuid, onVerDeta
       vivo = false;
     };
   }, [periodo, anio, hastaSemana, fincaUuid]);
+  // Semanas que cubren los datos de verdad (del primer al último ciclo), por si hay menos de 52.
+  const fechas = (datos || []).flatMap((d) => [d.primero, d.ultimo]).filter(Boolean).map((f) => new Date(String(f).slice(0, 10)).getTime());
+  const semanasReales = fechas.length ? Math.floor((Math.max(...fechas) - Math.min(...fechas)) / (7 * 864e5)) + 1 : null;
   const promedio = datos?.length ? datos.reduce((a, d) => a + d.ciclos, 0) / datos.length : null;
   return (
     <div className="card border-0 shadow-sm rounded-4 p-3 mt-3">
       <div className="d-flex align-items-center gap-2 mb-2">
         <FiRepeat className="text-primary" />
-        <span className="fw-semibold">Ciclos por finca ({periodo === "52" ? "últimas 52 semanas" : `${anio}${hastaSemana ? ` hasta S${hastaSemana}` : ""}`})</span>
+        <span className="fw-semibold">Ciclos por finca ({periodo === "52" ? "últimas 52 semanas" : `${anio}${hastaSemana ? ` hasta S${hastaSemana}` : ""}`}
+          {semanasReales != null && semanasReales < 52 ? ` · datos de ${semanasReales} semana${semanasReales === 1 ? "" : "s"}` : ""})</span>
         <FiInfo
           className="text-secondary"
           style={{ cursor: "help" }}

@@ -361,7 +361,7 @@ export default function ChartCompareModal({
                 formatter={(value, name) => [value != null ? (decimal ? value : Number(value).toLocaleString("es")) : "—", nombreSerie(name)]}
                 labelFormatter={(l) => `Semana ${l}`}
               />
-              <Legend onClick={(o) => ley.click("g0", o)} formatter={(value) => nombreSerie(value)} />
+              <Legend onClick={(o, _i, e) => ley.click("g0", o, e)} formatter={(value) => nombreSerie(value)} />
               {metricKey === "ratio" && <ReferenceLine y={1} stroke="#b45309" strokeDasharray="4 4" />}
               {mostrarBase && (
                 <Line hide={ley.oculta("g0", "base")} type="monotone" dataKey="base" name="base" stroke={baseColor} strokeWidth={3} dot={{ r: 4 }} connectNulls={false} />

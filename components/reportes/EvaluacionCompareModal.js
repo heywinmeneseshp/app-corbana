@@ -351,7 +351,7 @@ export default function EvaluacionCompareModal({
                       formatter={(value, name) => [value != null ? Number(value).toLocaleString("es") : "—", nombreSerie(name)]}
                       labelFormatter={(l) => `Semana ${l}`}
                     />
-                    <Legend onClick={(o) => ley.click("g0", o)} formatter={(value) => nombreSerie(value)} />
+                    <Legend onClick={(o, _i, e) => ley.click("g0", o, e)} formatter={(value) => nombreSerie(value)} />
                     {limitesControl.map((limite) => (
                       <ReferenceLine
                         key={limite.valor}

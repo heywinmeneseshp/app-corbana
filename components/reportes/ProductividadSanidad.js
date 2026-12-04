@@ -30,13 +30,17 @@ const dia = (d) =>
 
 // Modal con el histórico semanal de un indicador. `series`: [{ nombre, datos: [valor por semana], color, eje? ("der") }].
 function ModalHistorico({ titulo, semanas, series, onClose }) {
-  const datos = semanas.map((codigo, i) => ({
+  // Sin las semanas vacías del comienzo (antes del primer dato).
+  const inicio = Math.max(0, Math.min(...series.map((x) => { const i = x.datos.findIndex((v) => v != null && v !== 0); return i < 0 ? Infinity : i; })));
+  const desde = Number.isFinite(inicio) ? inicio : 0;
+  const datos = semanas.slice(desde).map((codigo, j) => ({
     semana: codigo.split("-")[0],
     codigo,
-    ...Object.fromEntries(series.map((x) => [x.nombre, x.datos[i]])),
+    ...Object.fromEntries(series.map((x) => [x.nombre, x.datos[desde + j]])),
   }));
-  // Clic en una leyenda: solo esa línea; otro clic en la misma vuelve a mostrar todas.
-  const [activa, setActiva] = useState(null);
+  // Clic en una leyenda: solo esa línea; Ctrl + clic suma o quita líneas; clic en la única visible vuelve a todas.
+  const [activas, setActivas] = useState(null); // null = todas
+  const visible = (nombre) => activas == null || activas.has(nombre);
   const conDerecho = series.some((x) => x.eje === "der");
   return (
     <ModalShell title={titulo} onClose={onClose} width={900} height="auto">
@@ -68,14 +72,23 @@ function ModalHistorico({ titulo, semanas, series, onClose }) {
             {series.length > 1 && (
               <Legend
                 wrapperStyle={{ fontSize: 12, cursor: "pointer" }}
-                onClick={(o) =>
-                  setActiva((a) => (a === o.dataKey ? null : o.dataKey))
+                onClick={(o, _i, e) =>
+                  setActivas((a) => {
+                    const k = o.dataKey;
+                    if (e?.ctrlKey || e?.metaKey) {
+                      const nuevo = new Set(a ?? []);
+                      if (nuevo.has(k)) nuevo.delete(k);
+                      else nuevo.add(k);
+                      return nuevo.size ? nuevo : null;
+                    }
+                    return a && a.size === 1 && a.has(k) ? null : new Set([k]);
+                  })
                 }
               />
             )}
             {/* Promedio de cada serie visible: línea punteada horizontal de su color. */}
             {series
-              .filter((x) => activa == null || activa === x.nombre)
+              .filter((x) => visible(x.nombre))
               .map((x) => {
                 const v = x.datos.filter((d) => d != null);
                 if (!v.length) return null;
@@ -99,7 +112,7 @@ function ModalHistorico({ titulo, semanas, series, onClose }) {
               })}
             {series.map((x) => (
               <Line
-                hide={activa != null && activa !== x.nombre}
+                hide={!visible(x.nombre)}
                 key={x.nombre}
                 yAxisId={x.eje || "izq"}
                 type="monotone"
@@ -200,6 +213,7 @@ function Kpi({
   detalle,
   ayuda,
   onClick,
+  ultima,
 }) {
   return (
     <div className={ancho}>
@@ -217,6 +231,11 @@ function Kpi({
           {titulo}
         </div>
         <div className="fw-semibold">{valor}</div>
+        {ultima && (
+          <div style={{ fontSize: "0.7rem" }}>
+            Semana {ultima.semana}: <span className="fw-semibold">{ultima.valor}</span>
+          </div>
+        )}
         {detalle && (
           <div className="text-secondary" style={{ fontSize: "0.68rem" }}>
             {detalle}
@@ -274,6 +293,16 @@ export default function ProductividadSanidad({
         titulo: `${titulo} por semana`,
         series: [{ nombre: titulo, datos, color: "#2563eb" }],
       });
+  };
+  // Valor de la última semana cerrada (la anterior a la vigente) del histórico de gestión.
+  const ultimaSemana = (clave, sufijo = "") => {
+    const datos = d?.historico?.gestion?.[clave];
+    const sem = d?.historico?.semanas;
+    if (!datos || !sem) return null;
+    const iv = sem.indexOf(d.historico.semanaVigente);
+    const i = iv >= 0 ? iv - 1 : sem.length - 1;
+    if (i < 0) return null;
+    return { semana: String(sem[i]).split("-")[0], valor: datos[i] != null ? `${n(datos[i])}${sufijo}` : "—" };
   };
   const COLORES_SERIE = [
     "#2563eb",
@@ -574,6 +603,7 @@ export default function ProductividadSanidad({
                           "diasEjecucion",
                         )
                       }
+                      ultima={ultimaSemana("diasEjecucion")}
                       valor={n(g.diasEjecucionPromedio)}
                       detalle={`${g.aspersionesEjecutadas} ejecutadas, ${g.aspersionesTarde} después de lo programado`}
                       ayuda="Desde la fecha programada de cada aspersión hasta su fecha de ejecución. Solo aspersiones ejecutadas."
@@ -583,6 +613,7 @@ export default function ProductividadSanidad({
                       onClick={() =>
                         verGestion("Días de la programación al KML", "diasKml")
                       }
+                      ultima={ultimaSemana("diasKml")}
                       valor={n(g.diasKmlPromedio)}
                       detalle={`${g.conKml} con KML, ${g.sinKml} sin KML`}
                       ayuda="Desde la fecha programada de la última aspersión del comprobante hasta que se sube su primer KML. Dron y avión (terrestre no lleva KML)."
@@ -595,6 +626,7 @@ export default function ProductividadSanidad({
                           "diasCierre",
                         )
                       }
+                      ultima={ultimaSemana("diasCierre")}
                       valor={n(g.diasCierrePromedio)}
                       detalle={`${g.emitidos} emitidos de ${g.comprobantes}`}
                       ayuda="Desde la fecha programada de la última aspersión del comprobante hasta su emisión. Solo comprobantes emitidos."
@@ -604,6 +636,7 @@ export default function ProductividadSanidad({
                       onClick={() =>
                         verGestion("Borradores abiertos", "borradores")
                       }
+                      ultima={ultimaSemana("borradores")}
                       valor={g.borradores}
                       detalle={
                         g.borradorMasAntiguoDias != null
@@ -616,6 +649,7 @@ export default function ProductividadSanidad({
                       onClick={() =>
                         verGestion("Enviados por correo", "pctEnviados")
                       }
+                      ultima={ultimaSemana("pctEnviados", " %")}
                       valor={
                         g.pctEnviados != null ? `${n(g.pctEnviados)} %` : "—"
                       }

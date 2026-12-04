@@ -550,7 +550,7 @@ export default function ClimaCompareModal({
                       formatter={(value, name) => [value != null ? `${Number(value).toLocaleString("es")} ${metricaUnidad}` : "—", nombreSerie(name)]}
                       labelFormatter={(l) => (granularidad === "dia" ? fechaDeDiaDelAnio(l, anioBase) : `${granularidadActual.etiqueta} ${l}`)}
                     />
-                    <Legend onClick={(o) => ley.click("g0", o)} formatter={(value) => nombreSerie(value)} />
+                    <Legend onClick={(o, _i, e) => ley.click("g0", o, e)} formatter={(value) => nombreSerie(value)} />
                     {mostrarBase && (
                       <Line hide={ley.oculta("g0", "base")}
                         type="monotone"

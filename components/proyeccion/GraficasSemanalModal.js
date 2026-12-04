@@ -184,7 +184,7 @@ export default function GraficasSemanalModal({ filas, seriesAnuales = {}, metric
                       <XAxis dataKey="semana" tick={{ fontSize: 10 }} />
                       <YAxis tick={{ fontSize: 10 }} width={50} domain={["dataMin", "dataMax"]} tickCount={6} tickFormatter={(v) => (ind.dec ? fmt(v, ind.dec === 2 ? 2 : 0) : v >= 10000 ? `${Math.round(v / 1000)}k` : fmt(v))} />
                       <Tooltip formatter={(v, nombre) => [fmt(v, ind.dec), nombre]} labelFormatter={(l) => `Semana ${l}`} />
-                      <Legend onClick={(o) => ley.click(`g${ind.id}`, o)} wrapperStyle={{ fontSize: 11 }} />
+                      <Legend onClick={(o, _i, e) => ley.click(`g${ind.id}`, o, e)} wrapperStyle={{ fontSize: 11 }} />
                       {ind.porEdad
                         ? EDADES.flatMap((e) => [
                             <Line hide={ley.oculta(`g${ind.id}`, `edad${e}`)} key={`r${e}`} type="monotone" dataKey={`edad${e}`} name={`Edad ${e}`} stroke={COLORES_EDAD[e]} strokeWidth={1.8} dot={false} connectNulls />,

@@ -137,7 +137,7 @@ export default function SeguimientoEmisionFoliar() {
                 <XAxis dataKey="semana" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} width={45} domain={["auto", "auto"]} />
                 <Tooltip />
-                <Legend onClick={(o) => ley.click("g0", o)} wrapperStyle={{ fontSize: "0.75rem" }} />
+                <Legend onClick={(o, _i, e) => ley.click("g0", o, e)} wrapperStyle={{ fontSize: "0.75rem" }} />
                 {plantas.map((p, idx) => (
                   <Line hide={ley.oculta("g0", `p${idx}`)}
                     key={p.planta.uuid}

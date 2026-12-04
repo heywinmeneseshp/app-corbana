@@ -260,7 +260,7 @@ export default function ClimaGraficas({ ucBases }) {
                 <XAxis dataKey="etiqueta" tick={{ fontSize: 11 }} minTickGap={24} />
                 <YAxis tick={{ fontSize: 11 }} domain={["mm", "temperatura", "temperaturaMaxima", "temperaturaMinima"].includes(variable) ? dominioDeVariable(variable) : [(min) => Math.floor(min), (max) => Math.ceil(max)]} allowDecimals={false} />
                 <Tooltip />
-                <Legend onClick={(o) => ley.click("g0", o)} formatter={(v) => nombreSerie(v)} />
+                <Legend onClick={(o, _i, e) => ley.click("g0", o, e)} formatter={(v) => nombreSerie(v)} />
                 {series.map((s, i) => (
                   <Line hide={ley.oculta("g0", s)} key={s} type="monotone" dataKey={s} name={s} stroke={COLORES[i % COLORES.length]} strokeWidth={2} dot={granularidad !== "dia"} connectNulls />
                 ))}

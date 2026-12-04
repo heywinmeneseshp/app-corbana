@@ -111,6 +111,11 @@ export default function MapaRecorridoEvaluadorModal({ fincas, fincaUuidInicial =
                 <span className="rounded-circle d-inline-block" style={{ width: 10, height: 10, background: colorDe[r.uuid] }} />
                 <span className="small">
                   {r.evaluador?.nombre || "—"} · {hora(r.inicio)}–{r.fin ? hora(r.fin) : "en curso"} · {km(r.distanciaM)} · {min(r.movimientoMin)} en movimiento
+                  {r.recortado && (
+                    <span className="text-warning ms-1" title={`No lo terminaron: siguió grabando hasta ${hora(r.finRegistrado)}. Se corta 10 min después de la última evaluación.`}>
+                      · cortado (no lo terminaron)
+                    </span>
+                  )}
                 </span>
               </button>
             );

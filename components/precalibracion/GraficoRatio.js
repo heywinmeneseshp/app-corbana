@@ -31,7 +31,7 @@ export default function GraficoRatio({ datos, alcance, controles = null, lineasE
           <XAxis dataKey="etiqueta" tick={{ fontSize: 9 }} interval={0} angle={-60} textAnchor="end" height={40} />
           <YAxis tick={{ fontSize: 10 }} width={45} domain={["auto", "auto"]} />
           <Tooltip formatter={(v) => (v == null ? "—" : Number(v).toLocaleString("es", { maximumFractionDigits: 2 }))} />
-          <Legend onClick={(o) => ley.click("g0", o)} wrapperStyle={{ fontSize: 11 }} />
+          <Legend onClick={(o, _i, e) => ley.click("g0", o, e)} wrapperStyle={{ fontSize: 11 }} />
           <Line hide={ley.oculta("g0", "ratioActual")} type="monotone" dataKey="ratioActual" name="Ratio año actual (cajas/racimo)" stroke="#2563eb" strokeWidth={2} dot={{ r: 2 }} connectNulls={false} />
           {datos?.some((d) => d.ratioPosterior != null) && (
             <Line hide={ley.oculta("g0", "ratioPosterior")} type="monotone" dataKey="ratioPosterior" name="Ratio real (posterior a la simulación)" stroke="#2563eb" strokeWidth={2} strokeDasharray="1 3" dot={{ r: 2 }} connectNulls={false} />
