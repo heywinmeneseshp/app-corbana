@@ -14,6 +14,7 @@ import ConfigEstimacionModal from "@/components/estimaciones/ConfigEstimacionMod
 import CambiosPendientes from "@/components/estimaciones/CambiosPendientes";
 import { esAdministrador } from "@/lib/laborEstados";
 import SemanaAutocomplete from "@/components/SemanaAutocomplete";
+import useLeyendaSolo from "@/lib/useLeyendaSolo";
 
 const SEMANAS_DEFAULT = 8;
 
@@ -74,6 +75,7 @@ function SortableTh({ label, sortKey, orden, onSort, align }) {
 }
 
 export default function EstimacionesPage() {
+  const ley = useLeyendaSolo();
   const [vista, setVista] = useState("cargar");
   const [configAbierta, setConfigAbierta] = useState(false);
   const [pendientesN, setPendientesN] = useState(0);
@@ -1419,10 +1421,10 @@ export default function EstimacionesPage() {
                                 <XAxis dataKey="codigo" tick={{ fontSize: 9 }} interval={0} angle={-60} textAnchor="end" height={50} />
                                 <YAxis tick={{ fontSize: 10 }} width={45} domain={["auto", "auto"]} />
                                 <Tooltip formatter={(v) => (v == null ? "—" : Number(v).toLocaleString("es", { maximumFractionDigits: 3 }))} />
-                                <Legend wrapperStyle={{ fontSize: 11 }} />
-                                <Line type="monotone" dataKey="ratioReal" name="Ratio real" stroke="#2563eb" strokeWidth={2} dot={{ r: 2 }} connectNulls={false} />
+                                <Legend onClick={(o) => ley.click("g0", o)} wrapperStyle={{ fontSize: 11 }} />
+                                <Line hide={ley.oculta("g0", "ratioReal")} type="monotone" dataKey="ratioReal" name="Ratio real" stroke="#2563eb" strokeWidth={2} dot={{ r: 2 }} connectNulls={false} />
                                 {puedeGuardar && (
-                                  <Line
+                                  <Line hide={ley.oculta("g0", "proyectado")}
                                     type="monotone"
                                     dataKey="proyectado"
                                     name="Ratio proyectado (próximas 8 semanas)"
@@ -1433,7 +1435,7 @@ export default function EstimacionesPage() {
                                     connectNulls
                                   />
                                 )}
-                                <Line
+                                <Line hide={ley.oculta("g0", "promedio")}
                                   type="monotone"
                                   dataKey="promedio"
                                   name="Promedio histórico (misma semana)"
@@ -2419,12 +2421,12 @@ export default function EstimacionesPage() {
                           ]}
                           labelFormatter={(l) => `Semana ${l}`}
                         />
-                        <Legend wrapperStyle={{ fontSize: "0.72rem" }} />
+                        <Legend onClick={(o) => ley.click("g1", o)} wrapperStyle={{ fontSize: "0.72rem" }} />
                         {graficoModo === "porcentaje" && <ReferenceLine y={0} stroke="#6c757d" strokeDasharray="3 3" />}
                         {graficoModo === "cajas" &&
                           graficoMostrarReal &&
                           graficoSeries.map(({ anio, dash }) => (
-                            <Line
+                            <Line hide={ley.oculta("g1", `real_${anio}`)}
                               key={`real-${anio}`}
                               type="monotone"
                               dataKey={`real_${anio}`}
@@ -2450,7 +2452,7 @@ export default function EstimacionesPage() {
                         {graficoModo === "cajas" &&
                           graficoSeries.flatMap(({ anio, dash }) =>
                             graficoRevisionesSel.map((r) => (
-                              <Line
+                              <Line hide={ley.oculta("g1", `estimado_${anio}_r${r}`)}
                                 key={`estimado-${anio}-r${r}`}
                                 type="monotone"
                                 dataKey={`estimado_${anio}_r${r}`}
@@ -2477,7 +2479,7 @@ export default function EstimacionesPage() {
                         {graficoModo === "porcentaje" &&
                           graficoSeries.flatMap(({ anio, dash }) =>
                             graficoRevisionesSel.map((r) => (
-                              <Line
+                              <Line hide={ley.oculta("g1", `porcentaje_${anio}_r${r}`)}
                                 key={`porcentaje-${anio}-r${r}`}
                                 type="monotone"
                                 dataKey={`porcentaje_${anio}_r${r}`}

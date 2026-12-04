@@ -9,6 +9,7 @@ import {
 } from "recharts";
 import { FiTrendingUp, FiTrendingDown } from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
+import useLeyendaSolo from "@/lib/useLeyendaSolo";
 
 const COLORES = ["#16a34a", "#2563eb", "#d97706", "#dc2626", "#7c3aed", "#0891b2", "#be185d", "#65a30d"];
 
@@ -26,6 +27,7 @@ function Variacion({ valor }) {
 }
 
 export default function SeguimientoEmisionFoliar() {
+  const ley = useLeyendaSolo();
   const anioActual = new Date().getFullYear();
   const [fincas, setFincas] = useState([]);
   const [lotes, setLotes] = useState([]);
@@ -135,9 +137,9 @@ export default function SeguimientoEmisionFoliar() {
                 <XAxis dataKey="semana" tick={{ fontSize: 11 }} />
                 <YAxis tick={{ fontSize: 11 }} width={45} domain={["auto", "auto"]} />
                 <Tooltip />
-                <Legend wrapperStyle={{ fontSize: "0.75rem" }} />
+                <Legend onClick={(o) => ley.click("g0", o)} wrapperStyle={{ fontSize: "0.75rem" }} />
                 {plantas.map((p, idx) => (
-                  <Line
+                  <Line hide={ley.oculta("g0", `p${idx}`)}
                     key={p.planta.uuid}
                     type="monotone"
                     dataKey={`p${idx}`}

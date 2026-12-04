@@ -5,6 +5,7 @@ import { dominioDeVariable } from "@/lib/dominioY";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
 import { apiFetch } from "@/lib/api";
 import { GRANULARIDADES, VARIABLES, agregar } from "@/lib/climaAgregar";
+import useLeyendaSolo from "@/lib/useLeyendaSolo";
 
 const COLORES = ["#166534", "#2563eb", "#dc2626", "#d97706", "#7c3aed", "#0891b2", "#db2777", "#65a30d", "#475569", "#ea580c"];
 const CARD_STYLE = { boxShadow: "0 1px 3px rgba(0,0,0,.06)" };
@@ -30,6 +31,7 @@ function Tarjeta({ titulo, children }) {
 // comparar fuentes (la estación y las fincas de Open-Meteo, cada una una
 // línea). Se agrupa por día, semana (ISO) o mes.
 export default function ClimaGraficas({ ucBases }) {
+  const ley = useLeyendaSolo();
   const anioActual = Number(hoyIso().slice(0, 4));
   const todosAnios = Array.from({ length: anioActual - 2023 + 1 }, (_, i) => 2023 + i);
 
@@ -258,9 +260,9 @@ export default function ClimaGraficas({ ucBases }) {
                 <XAxis dataKey="etiqueta" tick={{ fontSize: 11 }} minTickGap={24} />
                 <YAxis tick={{ fontSize: 11 }} domain={["mm", "temperatura", "temperaturaMaxima", "temperaturaMinima"].includes(variable) ? dominioDeVariable(variable) : [(min) => Math.floor(min), (max) => Math.ceil(max)]} allowDecimals={false} />
                 <Tooltip />
-                <Legend formatter={(v) => nombreSerie(v)} />
+                <Legend onClick={(o) => ley.click("g0", o)} formatter={(v) => nombreSerie(v)} />
                 {series.map((s, i) => (
-                  <Line key={s} type="monotone" dataKey={s} name={s} stroke={COLORES[i % COLORES.length]} strokeWidth={2} dot={granularidad !== "dia"} connectNulls />
+                  <Line hide={ley.oculta("g0", s)} key={s} type="monotone" dataKey={s} name={s} stroke={COLORES[i % COLORES.length]} strokeWidth={2} dot={granularidad !== "dia"} connectNulls />
                 ))}
               </LineChart>
             </ResponsiveContainer>

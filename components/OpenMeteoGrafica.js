@@ -3,6 +3,7 @@
 // Gráfica del histórico de Open-Meteo consultado: una línea por finca para la variable elegida.
 import { useMemo, useState } from "react";
 import { CartesianGrid, Legend, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from "recharts";
+import useLeyendaSolo from "@/lib/useLeyendaSolo";
 
 const COLORES = ["#166534", "#2563eb", "#dc2626", "#d97706", "#7c3aed", "#0891b2", "#db2777", "#65a30d", "#475569", "#ea580c"];
 const VARIABLES = [
@@ -17,6 +18,7 @@ const VARIABLES = [
 ];
 
 export default function OpenMeteoGrafica({ items }) {
+  const ley = useLeyendaSolo();
   const [variable, setVariable] = useState("mm");
   const [unir, setUnir] = useState(true);
   const v = VARIABLES.find((x) => x.clave === variable);
@@ -70,9 +72,9 @@ export default function OpenMeteoGrafica({ items }) {
             <XAxis dataKey="fecha" tick={{ fontSize: 11 }} tickFormatter={(f) => f.slice(5)} minTickGap={20} />
             <YAxis tick={{ fontSize: 11 }} />
             <Tooltip labelStyle={{ fontWeight: 600 }} formatter={(val, id) => [val == null ? "—" : fmt(val), series.find((s) => s.id === id)?.nombre]} />
-            <Legend formatter={(id) => series.find((s) => s.id === id)?.nombre} wrapperStyle={{ fontSize: 12 }} />
+            <Legend onClick={(o) => ley.click("g0", o)} formatter={(id) => series.find((s) => s.id === id)?.nombre} wrapperStyle={{ fontSize: 12 }} />
             {series.map((s, i) => (
-              <Line key={s.id} dataKey={s.id} stroke={COLORES[i % COLORES.length]} dot={false} strokeWidth={2} connectNulls />
+              <Line hide={ley.oculta("g0", s.id)} key={s.id} dataKey={s.id} stroke={COLORES[i % COLORES.length]} dot={false} strokeWidth={2} connectNulls />
             ))}
           </LineChart>
         </ResponsiveContainer>

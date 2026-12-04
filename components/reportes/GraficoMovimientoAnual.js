@@ -27,6 +27,7 @@ import { dominioAjustado } from "@/lib/dominioY";
 import RangoSemanasSlider, { filtrarSemanas } from "@/components/reportes/RangoSemanasSlider";
 import SemanaAutocomplete from "@/components/SemanaAutocomplete";
 import { COLOR_HEX } from "@/lib/semanaColor";
+import useLeyendaSolo from "@/lib/useLeyendaSolo";
 
 const YEAR_COLORS = ["#16a34a", "#2563eb", "#d97706", "#dc2626", "#7c3aed", "#0891b2"];
 const SERIE_COLORS = ["#16a34a", "#2563eb", "#d97706", "#dc2626", "#7c3aed", "#0891b2", "#be185d", "#65a30d"];
@@ -129,6 +130,7 @@ export default function GraficoMovimientoAnual({
   // Embolse: opción para ver también la gráfica por hectárea debajo de la principal (mismos filtros).
   permitirPorHectarea = false,
 }) {
+  const ley = useLeyendaSolo();
   // Rango de semanas visible (slider bajo la gráfica): null = todo el año.
   const [rangoSemanas, setRangoSemanas] = useState(null);
   // Cuántas de las últimas semanas del año en curso se dejan fuera de la gráfica.
@@ -464,13 +466,13 @@ export default function GraficoMovimientoAnual({
                   />
                   <YAxis tick={{ fontSize: 11 }} width={60} domain={['auto', 'auto']} />
                   <Tooltip content={<TooltipPersonalizado />} />
-                  <Legend />
+                  <Legend onClick={(o) => ley.click("g0", o)} />
                   {data.anios.map((a, i) => {
                     const yearKey = String(a.anio);
                     const puntosAnio = a.puntos;
                     const colorAnio = YEAR_COLORS[i % YEAR_COLORS.length];
                     return (
-                      <Line
+                      <Line hide={ley.oculta("g0", yearKey)}
                         key={a.anio}
                         type="monotone"
                         dataKey={yearKey}
@@ -539,9 +541,9 @@ export default function GraficoMovimientoAnual({
                           <XAxis dataKey="numeroSemana" tickFormatter={(v) => `S${v}`} tick={{ fontSize: 11 }} />
                           <YAxis tick={{ fontSize: 11 }} width={60} domain={["auto", "auto"]} />
                           <Tooltip formatter={(v, nombre) => [v === null || v === undefined ? "—" : Number(v).toLocaleString("es"), `Lote ${nombre}`]} labelFormatter={(l) => `Semana ${l}`} />
-                          <Legend formatter={(v) => `Lote ${v}`} />
+                          <Legend onClick={(o) => ley.click("g1", o)} formatter={(v) => `Lote ${v}`} />
                           {lotes.map((l, i) => (
-                            <Line key={l.uuid} type="monotone" dataKey={l.uuid} name={l.nombre} stroke={colorLote(i)} strokeWidth={2} dot={{ r: 2.5 }} connectNulls={false} />
+                            <Line hide={ley.oculta("g1", l.uuid)} key={l.uuid} type="monotone" dataKey={l.uuid} name={l.nombre} stroke={colorLote(i)} strokeWidth={2} dot={{ r: 2.5 }} connectNulls={false} />
                           ))}
                         </LineChart>
                       </ResponsiveContainer>
@@ -579,9 +581,9 @@ export default function GraficoMovimientoAnual({
                     <XAxis dataKey="numeroSemana" tickFormatter={(v) => `S${v}`} tick={{ fontSize: 11 }} interval={rangoSemanas && rangoSemanas[1] - rangoSemanas[0] < 20 ? 0 : 3} />
                     <YAxis tick={{ fontSize: 11 }} width={50} domain={dominioAjustado} />
                     <Tooltip formatter={(v, nombre) => [v === null || v === undefined ? "—" : `${Number(v).toLocaleString("es", { maximumFractionDigits: 2 })} / ha`, nombre]} labelFormatter={(l) => `Semana ${l}`} />
-                    <Legend />
+                    <Legend onClick={(o) => ley.click("g2", o)} />
                     {data.anios.map((a, i) => (
-                      <Line key={a.anio} type="monotone" dataKey={String(a.anio)} stroke={YEAR_COLORS[i % YEAR_COLORS.length]} strokeWidth={2} dot={{ r: 3 }} connectNulls={false} />
+                      <Line hide={ley.oculta("g2", String(a.anio))} key={a.anio} type="monotone" dataKey={String(a.anio)} stroke={YEAR_COLORS[i % YEAR_COLORS.length]} strokeWidth={2} dot={{ r: 3 }} connectNulls={false} />
                     ))}
                   </LineChart>
                 </ResponsiveContainer>
@@ -754,9 +756,9 @@ export default function GraficoMovimientoAnual({
                 <XAxis dataKey="numeroSemana" tickFormatter={(v) => `S${v}`} tick={{ fontSize: 11 }} interval={rangoSemanas && rangoSemanas[1] - rangoSemanas[0] < 20 ? 0 : 3} />
                 <YAxis tick={{ fontSize: 11 }} width={60} domain={['auto', 'auto']} />
                 <Tooltip content={<TooltipPersonalizado />} />
-                <Legend wrapperStyle={{ fontSize: "0.75rem" }} />
+                <Legend onClick={(o) => ley.click("g3", o)} wrapperStyle={{ fontSize: "0.75rem" }} />
                 {seriesList.map((serie, i) => (
-                  <Line
+                  <Line hide={ley.oculta("g3", serie.key)}
                     key={serie.key}
                     type="monotone"
                     dataKey={serie.key}
@@ -781,9 +783,9 @@ export default function GraficoMovimientoAnual({
                 <XAxis dataKey="numeroSemana" tickFormatter={(v) => `S${v}`} tick={{ fontSize: 11 }} interval={rangoSemanas && rangoSemanas[1] - rangoSemanas[0] < 20 ? 0 : 3} />
                 <YAxis tick={{ fontSize: 11 }} width={50} domain={dominioAjustado} />
                 <Tooltip formatter={(v, nombre) => [v === null || v === undefined ? "—" : `${Number(v).toLocaleString("es", { maximumFractionDigits: 2 })} / ha`, nombre]} labelFormatter={(l) => `Semana ${l}`} />
-                <Legend wrapperStyle={{ fontSize: "0.75rem" }} />
+                <Legend onClick={(o) => ley.click("g4", o)} wrapperStyle={{ fontSize: "0.75rem" }} />
                 {seriesList.map((serie, i) => (
-                  <Line key={serie.key} type="monotone" dataKey={serie.key} name={serie.label} stroke={SERIE_COLORS[i % SERIE_COLORS.length]} strokeWidth={2} dot={{ r: 2 }} connectNulls={false} />
+                  <Line hide={ley.oculta("g4", serie.key)} key={serie.key} type="monotone" dataKey={serie.key} name={serie.label} stroke={SERIE_COLORS[i % SERIE_COLORS.length]} strokeWidth={2} dot={{ r: 2 }} connectNulls={false} />
                 ))}
               </LineChart>
             </ResponsiveContainer>

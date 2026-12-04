@@ -32,6 +32,7 @@ import CollapsibleCard from "@/components/reportes/CollapsibleCard";
 import SortableTh, { ordenarFilas } from "@/components/reportes/SortableTh";
 import RangoSemanasSlider, { filtrarSemanas, recortarUltimasSemanas } from "@/components/reportes/RangoSemanasSlider";
 import SemanaAutocomplete from "@/components/SemanaAutocomplete";
+import useLeyendaSolo from "@/lib/useLeyendaSolo";
 
 const SERIE_COLORS = ["#16a34a", "#2563eb", "#d97706", "#dc2626", "#7c3aed", "#0891b2", "#be185d", "#65a30d"];
 
@@ -91,6 +92,7 @@ export default function MetricaAnualChart({
   rankingPorHectareaKey = null,
   rankingSemanalKey,
 }) {
+  const ley = useLeyendaSolo();
   // Rango visible del eje X (barra inferior de la gráfica): null = todo el año.
   // Con el año completo se mantienen los ticks fijos 1, 10, 20...; al acotar el
   // rango, el eje se adapta solo.
@@ -459,11 +461,11 @@ export default function MetricaAnualChart({
                 <XAxis dataKey="numeroSemana" tick={{ fontSize: 11 }} {...ejeSemanas} />
                 <YAxis tick={{ fontSize: 11 }} width={45} domain={ejeComparacion ? ejeComparacion.domain : yDomain || ["auto", "auto"]} ticks={ejeComparacion?.ticks} unit={yUnit || ""} />
                 <Tooltip content={<ChartTooltip decimal={decimal} semanaCodigoPorNumero={semanaCodigoPorNumero} />} />
-                <Legend wrapperStyle={{ fontSize: "0.75rem" }} />
+                <Legend onClick={(o) => ley.click("g0", o)} wrapperStyle={{ fontSize: "0.75rem" }} />
                 {referenceLineAt != null && <ReferenceLine y={referenceLineAt} stroke="#b45309" strokeDasharray="3 3" />}
                 {marcaSemana}
                 {seriesList.map((serie, i) => (
-                  <Line
+                  <Line hide={ley.oculta("g0", serie.key)}
                     key={serie.key}
                     type="monotone"
                     dataKey={serie.key}

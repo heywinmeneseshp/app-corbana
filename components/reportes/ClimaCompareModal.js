@@ -5,6 +5,7 @@ import { dominioDeVariable } from "@/lib/dominioY";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, Legend } from "recharts";
 import { FiX, FiPlus, FiCloudRain, FiUsers, FiSliders } from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
+import useLeyendaSolo from "@/lib/useLeyendaSolo";
 
 const COLORES_COMPARACION = ["#dc2626", "#f59e0b", "#0891b2", "#7c3aed", "#db2777", "#65a30d", "#0f172a"];
 
@@ -58,6 +59,7 @@ export default function ClimaCompareModal({
   fincaUuidBase,
   fincaBaseLabel,
 }) {
+  const ley = useLeyendaSolo();
   const [fincas, setFincas] = useState([]);
   const [fincaParaAgregar, setFincaParaAgregar] = useState("");
   const [fincasPendientes, setFincasPendientes] = useState([]);
@@ -548,9 +550,9 @@ export default function ClimaCompareModal({
                       formatter={(value, name) => [value != null ? `${Number(value).toLocaleString("es")} ${metricaUnidad}` : "—", nombreSerie(name)]}
                       labelFormatter={(l) => (granularidad === "dia" ? fechaDeDiaDelAnio(l, anioBase) : `${granularidadActual.etiqueta} ${l}`)}
                     />
-                    <Legend formatter={(value) => nombreSerie(value)} />
+                    <Legend onClick={(o) => ley.click("g0", o)} formatter={(value) => nombreSerie(value)} />
                     {mostrarBase && (
-                      <Line
+                      <Line hide={ley.oculta("g0", "base")}
                         type="monotone"
                         dataKey="base"
                         name="base"
@@ -561,7 +563,7 @@ export default function ClimaCompareModal({
                       />
                     )}
                     {comparaciones.map((c) => (
-                      <Line
+                      <Line hide={ley.oculta("g0", c.id)}
                         key={c.id}
                         type="monotone"
                         dataKey={c.id}

@@ -5,6 +5,7 @@ import { FiPlus, FiSliders } from "react-icons/fi";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import ModalShell from "@/components/ModalShell";
 import RangoSemanasSlider, { filtrarSemanas } from "@/components/reportes/RangoSemanasSlider";
+import useLeyendaSolo from "@/lib/useLeyendaSolo";
 
 const COLOR_PROYECCION = "#16a34a";
 const COLOR_PROMEDIO = "#d97706";
@@ -169,6 +170,7 @@ function TotalesCajas({ datos, series }) {
 // proyectado. `uuids`: fincas incluidas (una sola, o todas las visibles para el total). Debajo se pueden agregar comparaciones
 // (otra finca, varias fincas en promedio, todas, y uno o varios años reales o la proyección), como en los gráficos de Clima.
 export default function GraficasFincaModal({ resultado, uuids, titulo, onClose }) {
+  const ley = useLeyendaSolo();
   const anioProy = resultado.meta.anio;
   // Fincas que suman en las gráficas (hectáreas e indicadores): arranca con las que se abrieron y se puede cambiar aquí.
   const [seleccion, setSeleccion] = useState(() => new Set(uuids));
@@ -494,16 +496,16 @@ export default function GraficasFincaModal({ resultado, uuids, titulo, onClose }
                     <XAxis dataKey="semana" tick={{ fontSize: 10 }} />
                     <YAxis tick={{ fontSize: 10 }} width={g.dec ? 44 : 50} domain={["dataMin", "dataMax"]} tickCount={6} tickFormatter={(v) => (g.dec ? fmt(v, g.dec === 3 ? 2 : 0) : v >= 10000 ? `${Math.round(v / 1000)}k` : fmt(v))} />
                     <Tooltip formatter={(v, nombre) => [fmt(v, g.dec), nombre]} labelFormatter={(l) => `Semana ${l}`} />
-                    <Legend wrapperStyle={{ fontSize: 11 }} />
+                    <Legend onClick={(o) => ley.click(`g${g.id}`, o)} wrapperStyle={{ fontSize: 11 }} />
                     {anios.map((y, i) => !excluidos.has(y) && (
-                      <Line key={y} type="monotone" dataKey={`${y}_${g.id}`} name={`${y} real`} stroke={colorAnio(y, i)} strokeWidth={1.5} dot={false} connectNulls />
+                      <Line hide={ley.oculta(`g${g.id}`, `${y}_${g.id}`)} key={y} type="monotone" dataKey={`${y}_${g.id}`} name={`${y} real`} stroke={colorAnio(y, i)} strokeWidth={1.5} dot={false} connectNulls />
                     ))}
                     {verPromedio && visibles.length > 0 && !g.sinPromedio && (
-                      <Line type="monotone" dataKey={`prom_${g.id}`} name="Promedio histórico" stroke={colorProm} strokeWidth={2.2} strokeDasharray="6 4" dot={false} connectNulls />
+                      <Line hide={ley.oculta(`g${g.id}`, `prom_${g.id}`)} type="monotone" dataKey={`prom_${g.id}`} name="Promedio histórico" stroke={colorProm} strokeWidth={2.2} strokeDasharray="6 4" dot={false} connectNulls />
                     )}
-                    <Line type="monotone" dataKey={`proy_${g.id}`} name={`${anioProy} proyectado`} stroke={colorProy} strokeWidth={3} dot={false} connectNulls />
+                    <Line hide={ley.oculta(`g${g.id}`, `proy_${g.id}`)} type="monotone" dataKey={`proy_${g.id}`} name={`${anioProy} proyectado`} stroke={colorProy} strokeWidth={3} dot={false} connectNulls />
                     {comparaciones.map((c) => (
-                      <Line key={c.id} type="monotone" dataKey={`cmp${c.id}_${g.id}`} name={`${c.fincaLabel} · ${c.anioLabel}`} stroke={c.color} strokeWidth={2.4} dot={false} connectNulls />
+                      <Line hide={ley.oculta(`g${g.id}`, `cmp${c.id}_${g.id}`)} key={c.id} type="monotone" dataKey={`cmp${c.id}_${g.id}`} name={`${c.fincaLabel} · ${c.anioLabel}`} stroke={c.color} strokeWidth={2.4} dot={false} connectNulls />
                     ))}
                   </LineChart>
                 </ResponsiveContainer>

@@ -7,6 +7,7 @@ import PorProducto from "./PorProducto";
 import TablaJuntos, { exportarJuntos } from "./TablaJuntos";
 import { aplicarEmbManual, aplicarRatioManual } from "./ratioManual";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import useLeyendaSolo from "@/lib/useLeyendaSolo";
 
 const MESES = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
 // La unidad de caja es la de referencia del sistema: su peso es la tasa de conversión configurada (18.6 por defecto).
@@ -250,6 +251,7 @@ function Pivot({ resultado, metrica, periodo, ocultas, onGraficas }) {
 }
 
 function Grafico({ resultado, metrica }) {
+  const ley = useLeyendaSolo();
   const m = metricas(resultado.meta.tasaConversion ?? 18.6).find((x) => x.id === metrica);
   const [a1, a2] = resultado.comparativo.anios;
   const datos = resultado.porSemana.map((s, i) => {
@@ -271,12 +273,12 @@ function Grafico({ resultado, metrica }) {
           <XAxis dataKey="semana" tick={{ fontSize: 11 }} />
           <YAxis tick={{ fontSize: 11 }} domain={["dataMin", "dataMax"]} tickCount={6} tickFormatter={(v) => `${Math.round(v / 1000)}k`} />
           <Tooltip formatter={(v) => (v == null ? "—" : fmt(v))} labelFormatter={(l) => `Semana ${l}`} />
-          <Legend />
-          <Line type="monotone" dataKey="proyeccion" name={`${resultado.meta.anio} proyectado`} stroke={COLORES.proyeccion} strokeWidth={2.5} dot={false} />
-          {m.bajo && <Line type="monotone" dataKey="bajo" name="Conservador (p25)" stroke={COLORES.bajo} strokeWidth={1.5} strokeDasharray="5 4" dot={false} />}
-          {m.alto && <Line type="monotone" dataKey="alto" name="Optimista (p75)" stroke={COLORES.alto} strokeWidth={1.5} strokeDasharray="5 4" dot={false} />}
-          {metrica !== "racimos" && <Line type="monotone" dataKey="a1" name={`${a1} real`} stroke={COLORES.a1} strokeWidth={1.5} dot={false} />}
-          {metrica !== "racimos" && <Line type="monotone" dataKey="a2" name={`${a2} real`} stroke={COLORES.a2} strokeWidth={1.5} dot={false} />}
+          <Legend onClick={(o) => ley.click("g0", o)} />
+          <Line hide={ley.oculta("g0", "proyeccion")} type="monotone" dataKey="proyeccion" name={`${resultado.meta.anio} proyectado`} stroke={COLORES.proyeccion} strokeWidth={2.5} dot={false} />
+          {m.bajo && <Line hide={ley.oculta("g0", "bajo")} type="monotone" dataKey="bajo" name="Conservador (p25)" stroke={COLORES.bajo} strokeWidth={1.5} strokeDasharray="5 4" dot={false} />}
+          {m.alto && <Line hide={ley.oculta("g0", "alto")} type="monotone" dataKey="alto" name="Optimista (p75)" stroke={COLORES.alto} strokeWidth={1.5} strokeDasharray="5 4" dot={false} />}
+          {metrica !== "racimos" && <Line hide={ley.oculta("g0", "a1")} type="monotone" dataKey="a1" name={`${a1} real`} stroke={COLORES.a1} strokeWidth={1.5} dot={false} />}
+          {metrica !== "racimos" && <Line hide={ley.oculta("g0", "a2")} type="monotone" dataKey="a2" name={`${a2} real`} stroke={COLORES.a2} strokeWidth={1.5} dot={false} />}
         </LineChart>
       </ResponsiveContainer>
     </div>

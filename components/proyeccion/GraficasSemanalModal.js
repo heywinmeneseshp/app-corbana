@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import ModalShell from "@/components/ModalShell";
+import useLeyendaSolo from "@/lib/useLeyendaSolo";
 
 const COLOR_PROYECCION = "#16a34a";
 const COLOR_PROMEDIO = "#d97706";
@@ -28,6 +29,7 @@ export const INDICADORES = [
 // en las semanas consultadas. `filas`: filas de la consulta; `seriesAnuales`: { [grupo]: { anio, anios: { [año]: [{ n, ... }] } } };
 // `metrica`: indicador cuyo encabezado se pulsó (se muestra primero).
 export default function GraficasSemanalModal({ filas, seriesAnuales = {}, metrica, onClose }) {
+  const ley = useLeyendaSolo();
   const grupos = useMemo(() => {
     const m = new Map();
     for (const r of filas) if (!m.has(r.fincaUuid ?? "GLOBAL")) m.set(r.fincaUuid ?? "GLOBAL", r.fincaNombre || "Todas las fincas");
@@ -182,24 +184,24 @@ export default function GraficasSemanalModal({ filas, seriesAnuales = {}, metric
                       <XAxis dataKey="semana" tick={{ fontSize: 10 }} />
                       <YAxis tick={{ fontSize: 10 }} width={50} domain={["dataMin", "dataMax"]} tickCount={6} tickFormatter={(v) => (ind.dec ? fmt(v, ind.dec === 2 ? 2 : 0) : v >= 10000 ? `${Math.round(v / 1000)}k` : fmt(v))} />
                       <Tooltip formatter={(v, nombre) => [fmt(v, ind.dec), nombre]} labelFormatter={(l) => `Semana ${l}`} />
-                      <Legend wrapperStyle={{ fontSize: 11 }} />
+                      <Legend onClick={(o) => ley.click(`g${ind.id}`, o)} wrapperStyle={{ fontSize: 11 }} />
                       {ind.porEdad
                         ? EDADES.flatMap((e) => [
-                            <Line key={`r${e}`} type="monotone" dataKey={`edad${e}`} name={`Edad ${e}`} stroke={COLORES_EDAD[e]} strokeWidth={1.8} dot={false} connectNulls />,
-                            <Line key={`p${e}`} type="monotone" dataKey={`edadProy${e}`} name={`Edad ${e} proy.`} stroke={COLORES_EDAD[e]} strokeWidth={1.8} strokeDasharray="5 3" dot={false} connectNulls legendType="none" />,
+                            <Line hide={ley.oculta(`g${ind.id}`, `edad${e}`)} key={`r${e}`} type="monotone" dataKey={`edad${e}`} name={`Edad ${e}`} stroke={COLORES_EDAD[e]} strokeWidth={1.8} dot={false} connectNulls />,
+                            <Line hide={ley.oculta(`g${ind.id}`, `edadProy${e}`)} key={`p${e}`} type="monotone" dataKey={`edadProy${e}`} name={`Edad ${e} proy.`} stroke={COLORES_EDAD[e]} strokeWidth={1.8} strokeDasharray="5 3" dot={false} connectNulls legendType="none" />,
                           ])
                         : [
                             ...anios
                               .filter((y) => !ocultos.has(y) && ind.real)
                               .map((y) => (
-                                <Line key={y} type="monotone" dataKey={`${y}_${ind.id}`} name={`${y} real`} stroke={colorAnio(y)} strokeWidth={y === anioBase ? 2 : 1.5} dot={false} connectNulls />
+                                <Line hide={ley.oculta(`g${ind.id}`, `${y}_${ind.id}`)} key={y} type="monotone" dataKey={`${y}_${ind.id}`} name={`${y} real`} stroke={colorAnio(y)} strokeWidth={y === anioBase ? 2 : 1.5} dot={false} connectNulls />
                               )),
                             ind.real && verPromedio && hayPrevios ? (
-                              <Line key="prom" type="monotone" dataKey={`prom_${ind.id}`} name="Promedio años anteriores" stroke={COLOR_PROMEDIO} strokeWidth={2} strokeDasharray="6 4" dot={false} connectNulls />
+                              <Line hide={ley.oculta(`g${ind.id}`, `prom_${ind.id}`)} key="prom" type="monotone" dataKey={`prom_${ind.id}`} name="Promedio años anteriores" stroke={COLOR_PROMEDIO} strokeWidth={2} strokeDasharray="6 4" dot={false} connectNulls />
                             ) : null,
-                            <Line key="proy" type="monotone" dataKey={`proy_${ind.id}`} name={`${anioBase} proyectado`} stroke={COLOR_PROYECCION} strokeWidth={3} dot={false} connectNulls />,
+                            <Line hide={ley.oculta(`g${ind.id}`, `proy_${ind.id}`)} key="proy" type="monotone" dataKey={`proy_${ind.id}`} name={`${anioBase} proyectado`} stroke={COLOR_PROYECCION} strokeWidth={3} dot={false} connectNulls />,
                             haySiguiente ? (
-                              <Line key="proySig" type="monotone" dataKey={`proySig_${ind.id}`} name={`${anioBase + 1} proyectado`} stroke="#0d9488" strokeWidth={3} dot={false} connectNulls />
+                              <Line hide={ley.oculta(`g${ind.id}`, `proySig_${ind.id}`)} key="proySig" type="monotone" dataKey={`proySig_${ind.id}`} name={`${anioBase + 1} proyectado`} stroke="#0d9488" strokeWidth={3} dot={false} connectNulls />
                             ) : null,
                           ]}
                     </LineChart>

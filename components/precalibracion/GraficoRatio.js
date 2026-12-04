@@ -13,12 +13,14 @@ import {
 } from "recharts";
 import { FiMaximize2 } from "react-icons/fi";
 import ModalShell from "@/components/ModalShell";
+import useLeyendaSolo from "@/lib/useLeyendaSolo";
 
 // Ratio cajas ÷ racimos cosechados: año actual (azul sólida) vs promedio
 // histórico de la misma semana (verde punteada). Mismo diseño que el
 // gráfico de ratio de Estimaciones de Fincas.
 // `lineasExtra`: líneas adicionales [{ dataKey, name, color }] (p. ej. el ratio de un año en particular).
 export default function GraficoRatio({ datos, alcance, controles = null, lineasExtra = [] }) {
+  const ley = useLeyendaSolo();
   const [ampliado, setAmpliado] = useState(false);
 
   function renderGrafico(height) {
@@ -29,18 +31,18 @@ export default function GraficoRatio({ datos, alcance, controles = null, lineasE
           <XAxis dataKey="etiqueta" tick={{ fontSize: 9 }} interval={0} angle={-60} textAnchor="end" height={40} />
           <YAxis tick={{ fontSize: 10 }} width={45} domain={["auto", "auto"]} />
           <Tooltip formatter={(v) => (v == null ? "—" : Number(v).toLocaleString("es", { maximumFractionDigits: 2 }))} />
-          <Legend wrapperStyle={{ fontSize: 11 }} />
-          <Line type="monotone" dataKey="ratioActual" name="Ratio año actual (cajas/racimo)" stroke="#2563eb" strokeWidth={2} dot={{ r: 2 }} connectNulls={false} />
+          <Legend onClick={(o) => ley.click("g0", o)} wrapperStyle={{ fontSize: 11 }} />
+          <Line hide={ley.oculta("g0", "ratioActual")} type="monotone" dataKey="ratioActual" name="Ratio año actual (cajas/racimo)" stroke="#2563eb" strokeWidth={2} dot={{ r: 2 }} connectNulls={false} />
           {datos?.some((d) => d.ratioPosterior != null) && (
-            <Line type="monotone" dataKey="ratioPosterior" name="Ratio real (posterior a la simulación)" stroke="#2563eb" strokeWidth={2} strokeDasharray="1 3" dot={{ r: 2 }} connectNulls={false} />
+            <Line hide={ley.oculta("g0", "ratioPosterior")} type="monotone" dataKey="ratioPosterior" name="Ratio real (posterior a la simulación)" stroke="#2563eb" strokeWidth={2} strokeDasharray="1 3" dot={{ r: 2 }} connectNulls={false} />
           )}
           {datos?.some((d) => d.ratioProyectado != null) && (
-            <Line type="monotone" dataKey="ratioProyectado" name="Ratio proyectado" stroke="#7c3aed" strokeWidth={2} strokeDasharray="2 3" dot={{ r: 2 }} connectNulls={false} />
+            <Line hide={ley.oculta("g0", "ratioProyectado")} type="monotone" dataKey="ratioProyectado" name="Ratio proyectado" stroke="#7c3aed" strokeWidth={2} strokeDasharray="2 3" dot={{ r: 2 }} connectNulls={false} />
           )}
           {lineasExtra.map((l) => (
-            <Line key={l.dataKey} type="monotone" dataKey={l.dataKey} name={l.name} stroke={l.color} strokeWidth={2} dot={{ r: 2 }} connectNulls />
+            <Line hide={ley.oculta("g0", l.dataKey)} key={l.dataKey} type="monotone" dataKey={l.dataKey} name={l.name} stroke={l.color} strokeWidth={2} dot={{ r: 2 }} connectNulls />
           ))}
-          <Line
+          <Line hide={ley.oculta("g0", "promedio")}
             type="monotone"
             dataKey="promedio"
             name="Promedio histórico (misma semana)"

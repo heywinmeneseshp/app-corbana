@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, Legend } from "recharts";
 import { FiX, FiPlus } from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
+import useLeyendaSolo from "@/lib/useLeyendaSolo";
 
 const COLORES_COMPARACION = ["#dc2626", "#f59e0b", "#0891b2", "#7c3aed", "#db2777", "#65a30d", "#0f172a"];
 
@@ -29,6 +30,7 @@ export default function ChartCompareModal({
   anioBase,
   fincaBaseLabel,
 }) {
+  const ley = useLeyendaSolo();
   const [fincas, setFincas] = useState([]);
   const [fincaParaAgregar, setFincaParaAgregar] = useState(""); // select temporal, antes de sumarla a fincasPendientes
   const [fincasPendientes, setFincasPendientes] = useState([]); // fincas que van a combinarse en UNA sola línea
@@ -359,13 +361,13 @@ export default function ChartCompareModal({
                 formatter={(value, name) => [value != null ? (decimal ? value : Number(value).toLocaleString("es")) : "—", nombreSerie(name)]}
                 labelFormatter={(l) => `Semana ${l}`}
               />
-              <Legend formatter={(value) => nombreSerie(value)} />
+              <Legend onClick={(o) => ley.click("g0", o)} formatter={(value) => nombreSerie(value)} />
               {metricKey === "ratio" && <ReferenceLine y={1} stroke="#b45309" strokeDasharray="4 4" />}
               {mostrarBase && (
-                <Line type="monotone" dataKey="base" name="base" stroke={baseColor} strokeWidth={3} dot={{ r: 4 }} connectNulls={false} />
+                <Line hide={ley.oculta("g0", "base")} type="monotone" dataKey="base" name="base" stroke={baseColor} strokeWidth={3} dot={{ r: 4 }} connectNulls={false} />
               )}
               {comparaciones.map((c) => (
-                <Line key={c.id} type="monotone" dataKey={c.id} name={c.id} stroke={c.color} strokeWidth={2} dot={{ r: 3 }} connectNulls={false} />
+                <Line hide={ley.oculta("g0", c.id)} key={c.id} type="monotone" dataKey={c.id} name={c.id} stroke={c.color} strokeWidth={2} dot={{ r: 3 }} connectNulls={false} />
               ))}
             </LineChart>
           </ResponsiveContainer>

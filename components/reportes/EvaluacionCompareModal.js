@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer, ReferenceLine, Legend } from "recharts";
 import { FiX, FiPlus } from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
+import useLeyendaSolo from "@/lib/useLeyendaSolo";
 
 const COLORES_COMPARACION = ["#dc2626", "#7c3aed", "#0891b2", "#db2777", "#65a30d", "#0f172a"];
 
@@ -30,6 +31,7 @@ export default function EvaluacionCompareModal({
   fincaUuidBase,
   fincaBaseLabel,
 }) {
+  const ley = useLeyendaSolo();
   const anioActual = new Date().getFullYear();
   const [fincas, setFincas] = useState([]);
   const [fincaParaAgregar, setFincaParaAgregar] = useState("");
@@ -349,7 +351,7 @@ export default function EvaluacionCompareModal({
                       formatter={(value, name) => [value != null ? Number(value).toLocaleString("es") : "—", nombreSerie(name)]}
                       labelFormatter={(l) => `Semana ${l}`}
                     />
-                    <Legend formatter={(value) => nombreSerie(value)} />
+                    <Legend onClick={(o) => ley.click("g0", o)} formatter={(value) => nombreSerie(value)} />
                     {limitesControl.map((limite) => (
                       <ReferenceLine
                         key={limite.valor}
@@ -362,7 +364,7 @@ export default function EvaluacionCompareModal({
                     ))}
                     {mostrarBase &&
                       lineas.map((linea) => (
-                        <Line
+                        <Line hide={ley.oculta("g0", `base_${linea.key}`)}
                           key={`base_${linea.key}`}
                           type="monotone"
                           dataKey={`base_${linea.key}`}
@@ -375,7 +377,7 @@ export default function EvaluacionCompareModal({
                       ))}
                     {comparaciones.flatMap((comp) =>
                       lineas.map((linea, i) => (
-                        <Line
+                        <Line hide={ley.oculta("g0", `${comp.id}_${linea.key}`)}
                           key={`${comp.id}_${linea.key}`}
                           type="monotone"
                           dataKey={`${comp.id}_${linea.key}`}

@@ -11,6 +11,7 @@ import { INFO_HOJAS_TOTALES, INFO_INDICE, INFO_YLI_YLS } from "@/components/repo
 import { COLORES_EDAD, INFO_CONTEO } from "@/components/reportes/PromedioPorEdadChart";
 import { INFO_CLIMA, METRICAS } from "@/components/reportes/ClimaChart";
 import { dominioConTecho, dominioDeVariable, TECHO_LLUVIA_MM, TECHO_TEMPERATURA_C } from "@/lib/dominioY";
+import useLeyendaSolo from "@/lib/useLeyendaSolo";
 
 const COLOR_YLI = "#dc2626";
 const COLOR_YLS = "#2563eb";
@@ -95,6 +96,7 @@ export function ConteoGraficos({ sel }) {
 // tienen escalas muy distintas, así que cada una va en su propio eje (°C a la
 // izquierda; % y mm a la derecha). Solo con una selección.
 function ClimaCombinado({ serie, diario, rangoExterno, onRangoExterno }) {
+  const ley = useLeyendaSolo();
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -169,10 +171,10 @@ function ClimaCombinado({ serie, diario, rangoExterno, onRangoExterno }) {
                   labelFormatter={(_, p) => (diario ? `Día ${p?.[0]?.payload?.fecha}` : `Semana ${p?.[0]?.payload?.numeroSemana}${p?.[0]?.payload?.semanaCodigo ? ` (${p[0].payload.semanaCodigo})` : ""}`)}
                   formatter={(v, name, item) => [fmt(v, item.dataKey === "totalMm" ? "mm" : item.dataKey === "promedioTemperatura" ? "°C" : "%"), name]}
                 />
-                <Legend />
-                <Bar yAxisId="mm" dataKey="totalMm" name="Precipitación (mm)" fill={mm.color} fillOpacity={0.45} barSize={14} />
-                <Line yAxisId="temp" type="monotone" dataKey="promedioTemperatura" name="Temperatura (°C)" stroke={temp.color} strokeWidth={2} dot={{ r: 2.5 }} connectNulls />
-                <Line yAxisId="hum" type="monotone" dataKey="promedioHumedad" name="Humedad relativa (%)" stroke={hum.color} strokeWidth={2} dot={{ r: 2.5 }} connectNulls />
+                <Legend onClick={(o) => ley.click("g0", o)} />
+                <Bar hide={ley.oculta("g0", "totalMm")} yAxisId="mm" dataKey="totalMm" name="Precipitación (mm)" fill={mm.color} fillOpacity={0.45} barSize={14} />
+                <Line hide={ley.oculta("g0", "promedioTemperatura")} yAxisId="temp" type="monotone" dataKey="promedioTemperatura" name="Temperatura (°C)" stroke={temp.color} strokeWidth={2} dot={{ r: 2.5 }} connectNulls />
+                <Line hide={ley.oculta("g0", "promedioHumedad")} yAxisId="hum" type="monotone" dataKey="promedioHumedad" name="Humedad relativa (%)" stroke={hum.color} strokeWidth={2} dot={{ r: 2.5 }} connectNulls />
               </ComposedChart>
             </ResponsiveContainer>
           </div>
