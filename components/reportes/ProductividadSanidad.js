@@ -22,8 +22,9 @@ function Tabla({ titulo, ayuda, columnas, filas, vacio = "Sin datos en el period
           <thead>
             <tr className="table-light text-secondary">
               {columnas.map((c) => (
-                <th key={c.t} className="fw-medium" title={c.ayuda}>
+                <th key={c.t} className="fw-medium">
                   {c.t}
+                  {c.ayuda && <FiInfo className="ms-1 text-secondary" style={{ cursor: "help", verticalAlign: "-1px" }} title={c.ayuda} />}
                 </th>
               ))}
             </tr>
@@ -127,15 +128,15 @@ export default function ProductividadSanidad({ vista = "evaluaciones", anio: ani
               titulo="Evaluaciones por evaluador"
               ayuda="Por semana: evaluaciones entre todas las semanas del periodo. Por semana activa: solo las semanas en que evaluó. Día promedio: día de la semana en que evalúa (1 = lunes). Tardías: capturadas después de cerrar la semana."
               columnas={[
-                { t: "Evaluador", v: (e) => e.nombre },
-                { t: "Evaluaciones", v: (e) => n(e.evaluaciones, 0) },
-                { t: "Plantas", v: (e) => n(e.plantas, 0) },
-                { t: "Semanas activas", v: (e) => e.semanasActivas },
-                { t: "Por semana", v: (e) => n(e.porSemana) },
-                { t: "Por semana activa", v: (e) => n(e.porSemanaActiva) },
-                { t: "Fincas", v: (e) => e.fincas },
-                { t: "Día promedio", v: (e) => dia(e.diaPromedio) },
-                { t: "% tardías", v: (e) => <span className={e.pctTardias > 10 ? "text-danger fw-semibold" : ""}>{n(e.pctTardias)} %</span> },
+                { ayuda: "Usuario que registró las evaluaciones (filtradas por finca y usuario).", t: "Evaluador", v: (e) => e.nombre },
+                { ayuda: "Total de evaluaciones activas registradas por el evaluador en las semanas del periodo.", t: "Evaluaciones", v: (e) => n(e.evaluaciones, 0) },
+                { ayuda: "Plantas distintas evaluadas (una planta evaluada varias veces cuenta una vez).", t: "Plantas", v: (e) => n(e.plantas, 0) },
+                { ayuda: "Semanas del periodo en las que registró al menos una evaluación.", t: "Semanas activas", v: (e) => e.semanasActivas },
+                { ayuda: "Evaluaciones ÷ total de semanas del periodo (incluye semanas sin evaluar).", t: "Por semana", v: (e) => n(e.porSemana) },
+                { ayuda: "Evaluaciones ÷ semanas activas: ritmo en las semanas que sí evaluó.", t: "Por semana activa", v: (e) => n(e.porSemanaActiva) },
+                { ayuda: "Fincas distintas donde evaluó en el periodo.", t: "Fincas", v: (e) => e.fincas },
+                { ayuda: "Promedio del día de la semana de cada evaluación según su fecha (1 = lunes, 7 = domingo).", t: "Día promedio", v: (e) => dia(e.diaPromedio) },
+                { ayuda: "Evaluaciones capturadas después del último día de su semana ÷ evaluaciones × 100. En rojo si pasa de 10 %.", t: "% tardías", v: (e) => <span className={e.pctTardias > 10 ? "text-danger fw-semibold" : ""}>{n(e.pctTardias)} %</span> },
               ]}
               filas={d.evaluadores}
             />
@@ -145,11 +146,11 @@ export default function ProductividadSanidad({ vista = "evaluaciones", anio: ani
               titulo="Cumplimiento de objetivos de evaluación (últimas 8 semanas)"
               ayuda="Objetivos cumplidos sobre los objetivos activos de cada finca en la semana."
               columnas={[
-                { t: "Semana", v: (c) => c.semanaCodigo },
-                { t: "Objetivos", v: (c) => `${c.cumplidos}/${c.objetivos}` },
-                { t: "% cumplido", v: (c) => <span className={c.pct < 80 ? "text-danger fw-semibold" : "text-success fw-semibold"}>{n(c.pct)} %</span> },
-                { t: "Fincas que cumplen", v: (c) => `${c.fincasCumplen}/${c.fincas}` },
-                { t: "Pendientes", v: (c) => <span title={c.incumplidas.join(", ")}>{c.incumplidas.length}</span> },
+                { ayuda: "Últimas 8 semanas hasta la semana elegida.", t: "Semana", v: (c) => c.semanaCodigo },
+                { ayuda: "Objetivos cumplidos / objetivos activos de todas las fincas en la semana.", t: "Objetivos", v: (c) => `${c.cumplidos}/${c.objetivos}` },
+                { ayuda: "Objetivos cumplidos ÷ objetivos activos × 100. En rojo si es menor de 80 %.", t: "% cumplido", v: (c) => <span className={c.pct < 80 ? "text-danger fw-semibold" : "text-success fw-semibold"}>{n(c.pct)} %</span> },
+                { ayuda: "Fincas que cumplieron todos sus objetivos / fincas con objetivos activos.", t: "Fincas que cumplen", v: (c) => `${c.fincasCumplen}/${c.fincas}` },
+                { ayuda: "Fincas con al menos un objetivo sin cumplir. Pasa el mouse para ver cuáles.", t: "Pendientes", v: (c) => <span title={c.incumplidas.join(", ")}>{c.incumplidas.length}</span> },
               ]}
               filas={[...d.cumplimiento].reverse()}
             />
@@ -159,9 +160,9 @@ export default function ProductividadSanidad({ vista = "evaluaciones", anio: ani
               titulo="Fincas sin evaluar 2 o más semanas seguidas"
               ayuda="Fincas con objetivos activos que llevan dos o más semanas seguidas sin evaluaciones, contando hasta la semana elegida."
               columnas={[
-                { t: "Finca", v: (f) => f.finca },
-                { t: "Semanas sin evaluar", v: (f) => <span className="text-danger fw-semibold">{f.semanas}</span> },
-                { t: "Última evaluada", v: (f) => f.ultimaEvaluada || "—" },
+                { ayuda: "Fincas con objetivos de evaluación activos.", t: "Finca", v: (f) => f.finca },
+                { ayuda: "Semanas seguidas sin ninguna evaluación, contando hacia atrás desde la semana elegida.", t: "Semanas sin evaluar", v: (f) => <span className="text-danger fw-semibold">{f.semanas}</span> },
+                { ayuda: "Última semana del periodo con evaluaciones en la finca.", t: "Última evaluada", v: (f) => f.ultimaEvaluada || "—" },
               ]}
               filas={d.sinEvaluarSeguidas}
               vacio="Todas las fincas tienen evaluaciones recientes."
