@@ -181,11 +181,10 @@ export default function ProductividadSanidad({ anio, hastaSemana, fincaUuid, usu
           </div>
           <div className="col-12">
             <Tabla
-              titulo="Rendimiento por piloto"
-              ayuda="Dron y avión (terrestre no lleva piloto). Ha por semana activa: hectáreas entre las semanas en que voló."
+              titulo="Rendimiento por piloto de dron"
+              ayuda="Solo dron. Ha por semana activa: hectáreas entre las semanas en que voló."
               columnas={[
                 { t: "Piloto", v: (p) => p.piloto },
-                { t: "Medio", v: (p) => p.medio },
                 { t: "Comprobantes", v: (p) => p.comprobantes },
                 { t: "Hectáreas", v: (p) => n(p.hectareas, 2) },
                 { t: "Horas", v: (p) => n(p.horas) },
