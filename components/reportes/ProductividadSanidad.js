@@ -125,12 +125,11 @@ export default function ProductividadSanidad({ vista = "evaluaciones", anio: ani
           {vista === "evaluaciones" && (<>
           <div className="col-12">
             <Tabla
-              titulo="Evaluaciones por evaluador"
+              titulo="Evaluaciones por analista"
               ayuda="Por semana: evaluaciones entre todas las semanas del periodo. Por semana activa: solo las semanas en que evaluó. Día promedio: día de la semana en que evalúa (1 = lunes). Tardías: capturadas después de cerrar la semana."
               columnas={[
-                { ayuda: "Usuario que registró las evaluaciones (filtradas por finca y usuario).", t: "Evaluador", v: (e) => e.nombre },
-                { ayuda: "Total de evaluaciones activas registradas por el evaluador en las semanas del periodo.", t: "Evaluaciones", v: (e) => n(e.evaluaciones, 0) },
-                { ayuda: "Plantas distintas evaluadas (una planta evaluada varias veces cuenta una vez).", t: "Plantas", v: (e) => n(e.plantas, 0) },
+                { ayuda: "Usuario que registró las evaluaciones (filtradas por finca y usuario).", t: "Analista", v: (e) => e.nombre },
+                { ayuda: "Total de evaluaciones activas registradas por el analista en las semanas del periodo.", t: "Evaluaciones", v: (e) => n(e.evaluaciones, 0) },
                 { ayuda: "Semanas del periodo en las que registró al menos una evaluación.", t: "Semanas activas", v: (e) => e.semanasActivas },
                 { ayuda: "Evaluaciones ÷ total de semanas del periodo (incluye semanas sin evaluar).", t: "Por semana", v: (e) => n(e.porSemana) },
                 { ayuda: "Evaluaciones ÷ semanas activas: ritmo en las semanas que sí evaluó.", t: "Por semana activa", v: (e) => n(e.porSemanaActiva) },
