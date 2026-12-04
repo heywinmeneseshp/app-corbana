@@ -193,7 +193,7 @@ export default function ReporteLabores() {
                   <th className="fw-medium">Fecha</th>
                   <th className="fw-medium">Finca</th>
                   <th className="fw-medium">Lotes</th>
-                  <th className="fw-medium">Responsable</th>
+                  <th className="fw-medium">Evaluador</th>
                   <th className="fw-medium">Revisó</th>
                   <th className="fw-medium">Hallazgos</th>
                   <th className="fw-medium">Estado</th>
