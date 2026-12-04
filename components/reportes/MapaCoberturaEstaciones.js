@@ -113,6 +113,11 @@ export default function MapaCoberturaEstaciones({ className = "" }) {
           style={{ cursor: "help" }}
           title="Estaciones: cada estación se ubica en su finca. Open-Meteo: cada punto es la celda de la malla del modelo de la que sale el dato de clima de cada finca (la finca se asigna a su celda real). Cada finca la cubre su estación más cercana. Las tres estaciones tienen el mismo radio: el mínimo que alcanza para cubrir todas las fincas."
         />
+        {cobertura.length > 0 && (
+          <span className="text-secondary small text-nowrap" title={cobertura.map((e) => `${e.nombre}: ${e.fincas.length} fincas`).join("\n")}>
+            Radio {km(cobertura[0].radioKm)} km {fuente === "openmeteo" ? "por celda" : "por estación"}
+          </span>
+        )}
         {data && selectorFuente("ms-auto")}
         {data && (
           <button type="button" className="btn btn-sm btn-link text-secondary p-0" title="Ampliar mapa" onClick={() => setAmpliado(true)}>
