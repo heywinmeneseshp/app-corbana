@@ -12,7 +12,7 @@ const pct = (n) => (n == null ? "—" : `${Number(n).toLocaleString("es-CO", { m
 
 function Celda({ valor, porcentaje, color }) {
   return (
-    <td className="text-end" style={{ minWidth: 130 }}>
+    <td className="text-end" style={{ minWidth: 90 }}>
       <div className="fw-semibold">{ha(valor)}</div>
       <div className="d-flex align-items-center justify-content-end gap-1" style={{ fontSize: "0.7rem" }}>
         <div style={{ width: 50, height: 4, background: "#e5e7eb", borderRadius: 2 }}>
@@ -79,17 +79,17 @@ export default function AreasPorUsuario() {
     <div className="card border-0 shadow-sm rounded-4 p-3 mt-3">
       <div className="d-flex align-items-center gap-2 mb-2">
         <FiUsers className="text-success" />
-        <span className="fw-semibold">Áreas por usuario</span>
+        <span className="fw-semibold text-nowrap">Áreas por usuario</span>
         <FiInfo
           className="text-secondary"
           style={{ cursor: "help" }}
           title="Suma de las áreas de las fincas asignadas a cada usuario (lotes activos): bruta, de fumigación y en producción (la última registrada). El total es el área de todas las fincas de los usuarios que se ven en la tabla, contando una sola vez las fincas compartidas; el % de cada usuario es sobre ese total (con fincas compartidas, los % suman más de 100). Los usuarios sin fincas asignadas ven todas (100 %): solo aparecen si los eliges con la tuerca."
         />
-        <span className="text-secondary small ms-auto" title={`Total de las ${t.fincas} fincas: ${ha(t.bruta)} ha brutas · ${ha(t.fumigacion)} ha fumigación · ${ha(t.produccion)} ha producción`}>
-          {fincasUnion.size} finca(s) de {filas.length} usuario(s): {ha(suma.bruta)} ha brutas · {ha(suma.fumigacion)} ha fumigación · {ha(suma.produccion)} ha producción
+        <span className="text-secondary ms-auto text-truncate" style={{ fontSize: "0.75rem", minWidth: 0 }} title={`Total de las ${t.fincas} fincas: ${ha(t.bruta)} ha brutas · ${ha(t.fumigacion)} ha fumigación · ${ha(t.produccion)} ha producción`}>
+          {fincasUnion.size} fincas · {ha(suma.bruta)} ha brutas
         </span>
         <BotonConfiguracion soloIcono compacto onClick={abrirConfig} title="Elegir los usuarios que se ven en la tabla" />
-        {visibles !== null && <span className="small text-warning">{filas.length} usuario(s)</span>}
+        
       </div>
       {config && (
         <ModalShell
@@ -122,14 +122,14 @@ export default function AreasPorUsuario() {
         <div className="small text-secondary">{data.items.length === 0 ? "Ningún usuario tiene fincas asignadas." : "No hay usuarios seleccionados: elígelos con la tuerca."}</div>
       ) : (
         <div className="table-responsive" style={{ maxHeight: 420 }}>
-          <table className="table table-sm table-hover align-middle mb-0 small">
+          <table className="table table-sm table-hover align-middle mb-0" style={{ fontSize: "0.78rem" }}>
             <thead className="table-light" style={{ position: "sticky", top: 0, zIndex: 1 }}>
               <tr>
                 <th>Usuario</th>
                 <th>Fincas</th>
-                <th className="text-end">Área bruta (ha)</th>
-                <th className="text-end">Área fumigación (ha)</th>
-                <th className="text-end">Área producción (ha)</th>
+                <th className="text-end text-nowrap" title="Área bruta (ha)">Bruta</th>
+                <th className="text-end text-nowrap" title="Área de fumigación (ha)">Fumigación</th>
+                <th className="text-end text-nowrap" title="Área en producción (ha)">Producción</th>
               </tr>
             </thead>
             <tbody>
@@ -138,7 +138,7 @@ export default function AreasPorUsuario() {
                   <td className="fw-medium text-nowrap">{u.nombre}</td>
                   <td className="text-nowrap" style={{ cursor: "help" }} title={u.fincas.map((n, i) => `${i + 1}. ${n}`).join("\n")}>
                     <span className="badge text-bg-light border">{u.fincas.length}</span>
-                    <span className="text-secondary small ms-1">{u.todasLasFincas ? "todas (sin asignar)" : `finca${u.fincas.length === 1 ? "" : "s"}`}</span>
+                    {u.todasLasFincas && <span className="text-secondary ms-1">todas</span>}
                   </td>
                   <Celda valor={u.bruta} porcentaje={pctDe(u.bruta, suma.bruta)} color="#16a34a" />
                   <Celda valor={u.fumigacion} porcentaje={pctDe(u.fumigacion, suma.fumigacion)} color="#2563eb" />
@@ -148,7 +148,7 @@ export default function AreasPorUsuario() {
             </tbody>
             <tfoot>
               <tr className="table-light fw-bold">
-                <td colSpan={2}>Total {fincasUnion.size} finca(s) sin repetir ({filas.length} usuario(s))</td>
+                <td colSpan={2} className="text-nowrap" title={`${fincasUnion.size} fincas sin repetir de ${filas.length} usuario(s)`}>Total ({fincasUnion.size} fincas)</td>
                 <td className="text-end">{ha(suma.bruta)}<div className="text-secondary fw-normal" style={{ fontSize: "0.7rem" }}>100%</div></td>
                 <td className="text-end">{ha(suma.fumigacion)}<div className="text-secondary fw-normal" style={{ fontSize: "0.7rem" }}>{suma.fumigacion > 0 ? "100%" : "—"}</div></td>
                 <td className="text-end">{ha(suma.produccion)}<div className="text-secondary fw-normal" style={{ fontSize: "0.7rem" }}>100%</div></td>
