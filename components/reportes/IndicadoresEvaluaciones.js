@@ -1,5 +1,6 @@
 "use client";
 
+import CiclosPorFinca from "@/components/reportes/CiclosPorFinca";
 import AreasPorUsuario from "@/components/dashboard/AreasPorUsuario";
 import FincasEvaluadasSemana from "@/components/reportes/FincasEvaluadasSemana";
 import AreasAsperjadasSemana from "@/components/reportes/AreasAsperjadasSemana";
@@ -604,6 +605,9 @@ export default function IndicadoresEvaluaciones() {
         </div>
       </div>
       <div className="row g-3">
+        <div className="col-12">
+          <CiclosPorFinca />
+        </div>
         <div className="col-12">
           <MapaCoberturaEstaciones />
         </div>
