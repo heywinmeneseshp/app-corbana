@@ -3,6 +3,7 @@
 import InfoModulo from "@/components/InfoModulo";
 import RequirePermission from "@/components/RequirePermission";
 import ReporteLabores from "@/components/reportes/ReporteLabores";
+import ProductividadSanidad from "@/components/reportes/ProductividadSanidad";
 
 export default function SanidadLaboresPage() {
   return (
@@ -13,6 +14,7 @@ export default function SanidadLaboresPage() {
           <p className="text-secondary mb-0">Visitas de sanidad y labor cultural registradas desde la app móvil.</p>
         </div>
         <ReporteLabores />
+        <ProductividadSanidad vista="labores" />
       </div>
     </RequirePermission>
   );

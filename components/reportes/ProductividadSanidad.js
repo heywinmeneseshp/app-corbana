@@ -50,9 +50,9 @@ function Tabla({ titulo, ayuda, columnas, filas, vacio = "Sin datos en el period
   );
 }
 
-function Kpi({ titulo, valor, detalle, ayuda }) {
+function Kpi({ ancho = "col-6 col-md-4", titulo, valor, detalle, ayuda }) {
   return (
-    <div className="col-6 col-md-3">
+    <div className={ancho}>
       <div className="border rounded-3 p-2 h-100" title={ayuda}>
         <div className="text-secondary" style={{ fontSize: "0.7rem" }}>
           {titulo}
@@ -68,7 +68,14 @@ function Kpi({ titulo, valor, detalle, ayuda }) {
   );
 }
 
-export default function ProductividadSanidad({ anio, hastaSemana, fincaUuid, usuarioUuid }) {
+const TITULOS = { evaluaciones: "Productividad de evaluaciones", aspersion: "Productividad de aspersión", labores: "Productividad de revisión de visitas" };
+
+// `vista`: evaluaciones (Indicadores, con sus filtros), aspersion (Comprobantes de aspersión) o labores (Evaluación de Labores).
+// Sin `anio` se muestra un selector de año propio.
+export default function ProductividadSanidad({ vista = "evaluaciones", anio: anioProp, hastaSemana, fincaUuid, usuarioUuid }) {
+  const anioActual = new Date().getFullYear();
+  const [anioPropio, setAnioPropio] = useState(anioActual);
+  const anio = anioProp ?? anioPropio;
   const [d, setD] = useState(undefined);
   const [error, setError] = useState("");
   useEffect(() => {
@@ -93,11 +100,20 @@ export default function ProductividadSanidad({ anio, hastaSemana, fincaUuid, usu
     <div className="mt-3">
       <div className="d-flex align-items-center gap-2 mb-2">
         <FiActivity className="text-success" />
-        <span className="fw-semibold">Productividad de Sanidad Vegetal</span>
+        <span className="fw-semibold">{TITULOS[vista]}</span>
         {d?.periodo && (
           <span className="text-secondary small">
             {d.periodo.desde} a {d.periodo.hasta} ({d.periodo.semanas} semanas)
           </span>
+        )}
+        {anioProp == null && (
+          <select className="form-select form-select-sm ms-auto" style={{ width: "auto" }} value={anioPropio} onChange={(ev) => setAnioPropio(Number(ev.target.value))}>
+            {[0, 1, 2, 3].map((i) => (
+              <option key={i} value={anioActual - i}>
+                {anioActual - i}
+              </option>
+            ))}
+          </select>
         )}
       </div>
       {error && <div className="small text-danger">{error}</div>}
@@ -105,6 +121,7 @@ export default function ProductividadSanidad({ anio, hastaSemana, fincaUuid, usu
       {d === null && <div className="small text-secondary">Sin semanas en el periodo.</div>}
       {d && (
         <div className="row g-3">
+          {vista === "evaluaciones" && (<>
           <div className="col-12">
             <Tabla
               titulo="Evaluaciones por evaluador"
@@ -150,6 +167,8 @@ export default function ProductividadSanidad({ anio, hastaSemana, fincaUuid, usu
               vacio="Todas las fincas tienen evaluaciones recientes."
             />
           </div>
+          </>)}
+          {vista === "aspersion" && (<>
           <div className="col-lg-5">
             <Tabla
               titulo="Rendimiento por medio de aspersión"
@@ -201,11 +220,20 @@ export default function ProductividadSanidad({ anio, hastaSemana, fincaUuid, usu
                 <Kpi titulo="Días para cerrar un comprobante" valor={n(g.diasCierrePromedio)} detalle={`${g.emitidos} emitidos de ${g.comprobantes}`} ayuda="Desde la ejecución hasta la emisión del comprobante." />
                 <Kpi titulo="Borradores abiertos" valor={g.borradores} detalle={g.borradorMasAntiguoDias != null ? `el más antiguo: ${n(g.borradorMasAntiguoDias)} días` : null} />
                 <Kpi titulo="Enviados por correo" valor={g.pctEnviados != null ? `${n(g.pctEnviados)} %` : "—"} detalle={`${g.enviadosCorreo} de ${g.emitidos} emitidos`} />
-                <Kpi titulo="Días para revisar una visita" valor={n(g.diasRevisionPromedio)} detalle={`${g.visitasRevisadas} revisadas, ${g.visitasPendientes} pendientes`} ayuda="Visitas de labores: desde que se crea hasta que se revisa." />
               </div>
             </div>
           </div>
+          </>)}
+          {vista === "labores" && (<>
           <div className="col-lg-5">
+            <div className="card border-0 shadow-sm rounded-4 p-3 h-100">
+              <div className="fw-semibold small mb-2">Revisión de visitas</div>
+              <div className="row g-2">
+                <Kpi ancho="col-12" titulo="Días para revisar una visita" valor={n(g.diasRevisionPromedio)} detalle={`${g.visitasRevisadas} revisadas, ${g.visitasPendientes} pendientes`} ayuda="Visitas de labores: desde que se crea hasta que se revisa." />
+              </div>
+            </div>
+          </div>
+          <div className="col-lg-7">
             <Tabla
               titulo="Revisión de visitas por revisor"
               columnas={[
@@ -216,6 +244,7 @@ export default function ProductividadSanidad({ anio, hastaSemana, fincaUuid, usu
               filas={g.porRevisor}
             />
           </div>
+          </>)}
         </div>
       )}
     </div>

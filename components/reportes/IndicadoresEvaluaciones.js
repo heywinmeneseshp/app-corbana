@@ -332,7 +332,7 @@ export default function IndicadoresEvaluaciones() {
       )}
 
       {!loading && !error && !semanaUuid && (
-        <p className="text-secondary small py-5 text-center mb-0">Seleccioná una semana para ver los indicadores.</p>
+        <p className="text-secondary small py-5 text-center mb-0">Selecciona una semana para ver los indicadores.</p>
       )}
 
       {!loading && !error && semanaUuid && resumen && (
@@ -613,7 +613,7 @@ export default function IndicadoresEvaluaciones() {
           <MapaCoberturaEstaciones fincaUuid={fincaUuid} />
           </div>
           <div className="col-12">
-            <ProductividadSanidad anio={anio} hastaSemana={semanaSeleccionada?.numeroSemana} fincaUuid={fincaUuid} usuarioUuid={usuarioUuid} />
+            <ProductividadSanidad vista="evaluaciones" anio={anio} hastaSemana={semanaSeleccionada?.numeroSemana} fincaUuid={fincaUuid} usuarioUuid={usuarioUuid} />
         </div>
       </div>
     </div>

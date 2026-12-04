@@ -4,6 +4,7 @@ import FirmaDibujoModal from "@/components/FirmaDibujoModal";
 import { prepararKmlParaEarth } from "@/lib/kmlEarth";
 import InfoModulo from "@/components/InfoModulo";
 import CiclosAspersion from "@/components/aspersion/CiclosAspersion";
+import ProductividadSanidad from "@/components/reportes/ProductividadSanidad";
 import { useEffect, useState } from "react";
 import { FiEye, FiEdit2, FiRotateCcw, FiSearch, FiFileText, FiXCircle, FiMail, FiTrash2, FiRefreshCcw } from "react-icons/fi";
 import JSZip from "jszip";
@@ -431,7 +432,7 @@ Se abrirá la edición para completarlo.`);
         </div>
 
         <ul className="nav nav-tabs mb-3">
-          {[["comprobantes", "Comprobantes"], ["ciclos", "Ciclos"]].map(([key, label]) => (
+          {[["comprobantes", "Comprobantes"], ["ciclos", "Ciclos"], ["indicadores", "Indicadores"]].map(([key, label]) => (
             <li key={key} className="nav-item">
               <button type="button" className={`nav-link ${pestana === key ? "active fw-semibold" : "text-secondary"}`} onClick={() => setPestana(key)}>
                 {label}
@@ -441,6 +442,7 @@ Se abrirá la edición para completarlo.`);
         </ul>
 
         {pestana === "ciclos" && <CiclosAspersion />}
+        {pestana === "indicadores" && <ProductividadSanidad vista="aspersion" />}
 
         {pestana === "comprobantes" && (
         <>
