@@ -573,6 +573,7 @@ export default function IndicadoresEvaluaciones() {
                   fincaNombre={fincas.find((f) => f.uuid === fincaUuid)?.nombre}
                 />
               </div>
+              <AreasPorUsuario />
             </div>
           </div>
         </>
@@ -603,11 +604,8 @@ export default function IndicadoresEvaluaciones() {
         </div>
       </div>
       <div className="row g-3">
-        <div className="col-12 col-xl-6 d-flex flex-column">
-          <AreasPorUsuario className="flex-grow-1" />
-        </div>
-        <div className="col-12 col-xl-6 d-flex flex-column">
-          <MapaCoberturaEstaciones className="flex-grow-1" />
+        <div className="col-12">
+          <MapaCoberturaEstaciones />
         </div>
       </div>
     </div>
