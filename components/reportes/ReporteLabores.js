@@ -1,9 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiCalendar, FiChevronRight, FiAlertTriangle, FiFilter, FiTrash2, FiPlus, FiX } from "react-icons/fi";
+import { FiAlertTriangle, FiFilter, FiTrash2, FiPlus, FiX } from "react-icons/fi";
 import BotonConfiguracion from "@/components/BotonConfiguracion";
-import { GiFarmTractor } from "react-icons/gi";
 import { apiFetch } from "@/lib/api";
 import { esAdministrador } from "@/lib/laborEstados";
 import ModalShell from "@/components/ModalShell";
@@ -101,7 +100,7 @@ export default function ReporteLabores() {
           <BotonConfiguracion onClick={() => setModalConfig(true)} title="Configurar rol revisor" label="Configurar rol revisor" />
         </div>
       )}
-      <div className="card border-0 shadow-sm rounded-4 p-3 mb-3">
+      <div className="card border-0 rounded-2 p-3 mb-3" style={{ boxShadow: "0 1px 3px rgba(0,0,0,.06)" }}>
         <div className="row g-2 align-items-end">
           <div className="col-6 col-md">
             <label className="form-label small fw-medium">Finca</label>
@@ -185,54 +184,37 @@ export default function ReporteLabores() {
       ) : visitas.length === 0 ? (
         <p className="text-secondary">No hay visitas para estos filtros.</p>
       ) : (
-        <div className="card border-0 shadow-sm rounded-4">
+        <div className="card border-0 rounded-2 overflow-hidden" style={{ boxShadow: "0 1px 3px rgba(0,0,0,.06)" }}>
           <div className="table-responsive">
-            <table className="table table-hover align-middle mb-0">
+            <table className="table table-sm table-hover mb-0 align-middle text-nowrap text-center" style={{ fontSize: "0.72rem" }}>
               <thead>
-                <tr className="text-secondary small">
-                  <th className="ps-4">Fecha</th>
-                  <th>Finca</th>
-                  <th>Semana</th>
-                  <th>Lotes</th>
-                  <th>Responsable</th>
-                  <th>Hallazgos</th>
-                  <th>Estado</th>
-                  {esAdministrador() && <th className="pe-4 text-end">Acciones</th>}
-                  <th className="pe-4"></th>
+                <tr className="table-light text-secondary" style={{ borderBottom: "1px solid #e9ecef" }}>
+                  <th className="fw-medium">Semana</th>
+                  <th className="fw-medium">Fecha</th>
+                  <th className="fw-medium">Finca</th>
+                  <th className="fw-medium">Lotes</th>
+                  <th className="fw-medium">Responsable</th>
+                  <th className="fw-medium">Hallazgos</th>
+                  <th className="fw-medium">Estado</th>
+                  {esAdministrador() && <th className="fw-medium">Acciones</th>}
                 </tr>
               </thead>
               <tbody>
                 {visitas.map((v) => (
-                  <tr
-                    key={v.visitaUuid}
-                    role="button"
-                    onClick={() => setVisitaModalUuid(v.visitaUuid)}
-                  >
-                    <td className="ps-4">
-                      <span className="d-flex align-items-center gap-2">
-                        <FiCalendar className="text-secondary" size={14} />
-                        {v.fecha}
-                      </span>
-                    </td>
+                  <tr key={v.visitaUuid} role="button" title="Ver la visita" onClick={() => setVisitaModalUuid(v.visitaUuid)}>
+                    <td className="fw-medium">{v.semanaCodigo || "—"}</td>
+                    <td className="text-secondary">{v.fecha}</td>
+                    <td className="fw-medium">{v.fincaNombre || "—"}</td>
+                    <td className="text-secondary">{v.totalLotes}</td>
+                    <td className="text-secondary">{v.usuarioNombre || "—"}</td>
                     <td>
-                      <span className="d-flex align-items-center gap-2">
-                        <GiFarmTractor className="text-secondary" size={15} />
-                        {v.fincaNombre || "—"}
-                      </span>
-                    </td>
-                    <td>{v.semanaCodigo || "—"}</td>
-                    <td>{v.totalLotes}</td>
-                    <td>{v.usuarioNombre || "—"}</td>
-                    <td>
-                      {(Number(v.mokoPresente) === 1 || Number(v.fusariumPresente) === 1) ? (
+                      {Number(v.mokoPresente) === 1 || Number(v.fusariumPresente) === 1 ? (
                         <span className="badge rounded-pill text-bg-danger d-inline-flex align-items-center gap-1">
-                          <FiAlertTriangle size={11} />
-                          {Number(v.mokoPresente) === 1 && "Moko"}
-                          {Number(v.mokoPresente) === 1 && Number(v.fusariumPresente) === 1 && " / "}
-                          {Number(v.fusariumPresente) === 1 && "Fusarium"}
+                          <FiAlertTriangle size={10} />
+                          {[Number(v.mokoPresente) === 1 && "Moko", Number(v.fusariumPresente) === 1 && "Fusarium"].filter(Boolean).join(" / ")}
                         </span>
                       ) : (
-                        <span className="badge rounded-pill text-bg-light text-secondary">Sin hallazgos</span>
+                        <span className="text-secondary">Sin hallazgos</span>
                       )}
                     </td>
                     <td>
@@ -244,22 +226,13 @@ export default function ReporteLabores() {
                         <span className="badge rounded-pill text-bg-warning">Pendiente</span>
                       )}
                     </td>
-                    <td className="pe-4 text-end">
-                      {esAdministrador() && (
-                        <button
-                          type="button"
-                          className="btn btn-sm btn-outline-danger me-2"
-                          onClick={(e) => {
-                            e.stopPropagation();
-                            handleDelete(v.visitaUuid);
-                          }}
-                          title="Eliminar"
-                        >
-                          <FiTrash2 />
+                    {esAdministrador() && (
+                      <td onClick={(e) => e.stopPropagation()} style={{ cursor: "default" }}>
+                        <button type="button" className="btn btn-sm btn-link p-1 d-inline-flex text-danger" onClick={() => handleDelete(v.visitaUuid)} title="Eliminar">
+                          <FiTrash2 size={15} />
                         </button>
-                      )}
-                      <FiChevronRight className="text-secondary" />
-                    </td>
+                      </td>
+                    )}
                   </tr>
                 ))}
               </tbody>
