@@ -6,6 +6,13 @@ import { useEffect, useMemo, useState } from "react";
 import { FiInfo } from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
 
+const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+const DIAS = ["Lunes", "Martes", "Miércoles", "Jueves", "Viernes", "Sábado", "Domingo"];
+// Mes 01 (enero) a 12 (diciembre); día 01 (lunes) a 07 (domingo).
+const dosDigitos = (i) => (i >= 0 ? String(i + 1).padStart(2, "0") : "—");
+const numeroMes = (m) => dosDigitos(MESES.indexOf(m));
+const numeroDia = (d) => dosDigitos(DIAS.indexOf(d));
+
 const ha = (n) =>
   Number(n).toLocaleString("es-CO", {
     minimumFractionDigits: 2,
@@ -174,9 +181,9 @@ export default function CiclosAspersion() {
                 <tr key={`${c.uuid}-${c.fincaUuid}`}>
                   <td className="fw-semibold">{c.indice}</td>
                   <td className="text-nowrap">{c.semana || "—"}</td>
-                  <td>{c.mes}</td>
+                  <td title={c.mes}>{numeroMes(c.mes)}</td>
                   <td className="text-nowrap">{fechaCorta(c.fecha)}</td>
-                  <td>{c.dia}</td>
+                  <td title={c.dia}>{numeroDia(c.dia)}</td>
                   <td className="text-nowrap">{c.finca}</td>
                   <td>
                     {[c.insumoPrincipal, c.insumosSecundarios]
