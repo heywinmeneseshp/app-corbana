@@ -519,7 +519,7 @@ Se abrirá la edición para completarlo.`);
         {/* Misma vista que la tabla de Programación de Aspersiones. */}
         <div className="card border-0 rounded-2 overflow-hidden" style={{ boxShadow: "0 1px 3px rgba(0,0,0,.06)" }}>
           <div className="table-responsive">
-            <table className="table table-sm table-hover mb-0 align-middle" style={{ fontSize: "0.72rem" }}>
+            <table className="table table-sm table-hover mb-0 align-middle text-nowrap" style={{ fontSize: "0.72rem" }}>
               <thead>
                 <tr className="table-light text-secondary" style={{ borderBottom: "1px solid #e9ecef" }}>
                   <th className="fw-medium text-nowrap">Semana</th>
