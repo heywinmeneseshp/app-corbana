@@ -20,29 +20,43 @@ function Detalle({ active, payload }) {
 
 // Indicadores: ciclos de aspersión de cada finca en las últimas 52 semanas (un comprobante = un ciclo).
 export default function CiclosPorFinca() {
+  const anioActual = new Date().getFullYear();
+  const [periodo, setPeriodo] = useState("52"); // "52" = últimas 52 semanas, o un año
   const [datos, setDatos] = useState(null);
   const [error, setError] = useState("");
   useEffect(() => {
-    apiFetch("/evaluaciones/ciclos-por-finca")
-      .then((r) => setDatos(r || []))
-      .catch((err) => setError(err.message));
-  }, []);
+    let vivo = true;
+    apiFetch(`/evaluaciones/ciclos-por-finca${periodo === "52" ? "" : `?anio=${periodo}`}`)
+      .then((r) => vivo && setDatos(r || []))
+      .catch((err) => vivo && setError(err.message));
+    return () => {
+      vivo = false;
+    };
+  }, [periodo]);
   const promedio = datos?.length ? datos.reduce((a, d) => a + d.ciclos, 0) / datos.length : null;
   return (
     <div className="card border-0 shadow-sm rounded-4 p-3 mt-3">
       <div className="d-flex align-items-center gap-2 mb-2">
         <FiRepeat className="text-primary" />
-        <span className="fw-semibold">Ciclos por finca (últimas 52 semanas)</span>
+        <span className="fw-semibold">Ciclos por finca ({periodo === "52" ? "últimas 52 semanas" : periodo})</span>
         <FiInfo
           className="text-secondary"
           style={{ cursor: "help" }}
-          title="Cada comprobante de aspersión (sin los anulados) es un ciclo. Si un comprobante tiene varias aspersiones, cuenta como un solo ciclo con la fecha programada de la última, en las últimas 52 semanas hasta hoy."
+          title="Cada comprobante de aspersión (sin los anulados) es un ciclo. Si un comprobante tiene varias aspersiones, cuenta como un solo ciclo con la fecha programada de la última, en las últimas 52 semanas hasta hoy o en las semanas del año elegido."
         />
         {promedio != null && <span className="text-secondary small ms-auto">Promedio: {promedio.toFixed(1)} ciclos por finca</span>}
+        <select className={`form-select form-select-sm ${promedio == null ? "ms-auto" : ""}`} style={{ width: "auto" }} value={periodo} onChange={(e) => setPeriodo(e.target.value)}>
+          <option value="52">Últimas 52 semanas</option>
+          {[anioActual, anioActual - 1, anioActual - 2].map((a) => (
+            <option key={a} value={String(a)}>
+              Año {a}
+            </option>
+          ))}
+        </select>
       </div>
       {error && <div className="small text-danger">{error}</div>}
       {!datos && !error && <div className="small text-secondary">Cargando...</div>}
-      {datos && datos.length === 0 && <div className="small text-secondary">No hay comprobantes en las últimas 52 semanas.</div>}
+      {datos && datos.length === 0 && <div className="small text-secondary">No hay comprobantes en {periodo === "52" ? "las últimas 52 semanas" : periodo}.</div>}
       {datos && datos.length > 0 && (
         <div style={{ height: 280 }}>
           <ResponsiveContainer width="100%" height="100%">
