@@ -7,7 +7,7 @@ import { FiInfo, FiMapPin, FiMaximize2 } from "react-icons/fi";
 import ModalShell from "@/components/ModalShell";
 import { apiFetch } from "@/lib/api";
 
-const COLORES = ["#dc2626", "#2563eb", "#d97706", "#7c3aed", "#059669"];
+const COLORES = ["#dc2626", "#2563eb", "#d97706", "#7c3aed", "#059669", "#db2777", "#0891b2", "#65a30d", "#ea580c", "#4f46e5"];
 
 function distanciaKm(a, b) {
   const R = 6371;
@@ -22,6 +22,9 @@ function distanciaKm(a, b) {
 function repartir(estaciones, fincas) {
   const asignadas = fincas.map((f) => {
     let mejor = { i: -1, d: Infinity };
+    // Celdas de Open-Meteo: la finca ya sabe de qué celda sale su dato.
+    const propia = estaciones.findIndex((e) => e.fincaUuids?.includes(f.uuid));
+    if (propia >= 0) return { ...f, i: propia, d: distanciaKm(estaciones[propia], f) };
     estaciones.forEach((e, i) => {
       const d = distanciaKm(e, f);
       if (d < mejor.d) mejor = { i, d };
@@ -45,12 +48,13 @@ export default function MapaCoberturaEstaciones() {
   const [data, setData] = useState(null);
   const [error, setError] = useState("");
   const [ampliado, setAmpliado] = useState(false);
+  const [fuente, setFuente] = useState("estaciones");
   useEffect(() => {
     apiFetch("/evaluaciones/mapa-estaciones")
       .then(setData)
       .catch((err) => setError(err.message));
   }, []);
-  const cobertura = useMemo(() => (data ? repartir(data.estaciones, data.fincas) : []), [data]);
+  const cobertura = useMemo(() => (data ? repartir(fuente === "openmeteo" ? data.celdas || [] : data.estaciones, data.fincas) : []), [data, fuente]);
   const puntos = useMemo(() => {
     if (!cobertura.length) return (data?.fincas || []).map((f) => [f.lat, f.lng]);
     // Incluye el borde de cada círculo para que se vea completo.
@@ -81,7 +85,7 @@ export default function MapaCoberturaEstaciones() {
               {cobertura.map((e) => (
                 <CircleMarker key={`e-${e.uuid}`} center={[e.lat, e.lng]} radius={9} pathOptions={{ color: "#fff", weight: 3, fillColor: e.color, fillOpacity: 1 }}>
                   <Tooltip>
-                    {e.nombre} ({e.finca}) · {e.fincas.length} fincas · radio {km(e.radioKm)} km
+                    {e.nombre}{e.finca ? ` (${e.finca})` : ""} · {e.fincas.length} fincas · radio {km(e.radioKm)} km
                   </Tooltip>
                 </CircleMarker>
               ))}
@@ -92,21 +96,27 @@ export default function MapaCoberturaEstaciones() {
     <div className="card border-0 shadow-sm rounded-4 p-3 mt-3">
       <div className="d-flex align-items-center gap-2 mb-2">
         <FiMapPin className="text-danger" />
-        <span className="fw-semibold">Cobertura de estaciones</span>
+        <span className="fw-semibold">Cobertura de {fuente === "openmeteo" ? "Open-Meteo" : "estaciones"}</span>
         <FiInfo
           className="text-secondary"
           style={{ cursor: "help" }}
-          title="Cada estación se ubica en su finca. Cada finca la cubre su estación más cercana. Las tres estaciones tienen el mismo radio: el mínimo que alcanza para cubrir todas las fincas."
+          title="Estaciones: cada estación se ubica en su finca. Open-Meteo: cada punto es la celda de la malla del modelo de la que sale el dato de clima de cada finca (la finca se asigna a su celda real). Cada finca la cubre su estación más cercana. Las tres estaciones tienen el mismo radio: el mínimo que alcanza para cubrir todas las fincas."
         />
         {data && (
-          <button type="button" className="btn btn-sm btn-link text-secondary p-0 ms-auto" title="Ampliar mapa" onClick={() => setAmpliado(true)}>
+          <select className="form-select form-select-sm ms-auto" style={{ width: "auto" }} value={fuente} onChange={(e) => setFuente(e.target.value)}>
+            <option value="estaciones">Estaciones</option>
+            <option value="openmeteo">Open-Meteo</option>
+          </select>
+        )}
+        {data && (
+          <button type="button" className="btn btn-sm btn-link text-secondary p-0" title="Ampliar mapa" onClick={() => setAmpliado(true)}>
             <FiMaximize2 />
           </button>
         )}
       </div>
       {ampliado && (
-        <ModalShell title="Cobertura de estaciones" onClose={() => setAmpliado(false)} fullscreen>
-          <div style={{ height: "calc(100vh - 140px)" }}>{dibujarMapa(true)}</div>
+        <ModalShell title={fuente === "openmeteo" ? "Cobertura de Open-Meteo" : "Cobertura de estaciones"} onClose={() => setAmpliado(false)} fullscreen>
+          <div style={{ height: "calc(100vh - 46px)" }}>{dibujarMapa(true)}</div>
         </ModalShell>
       )}
       {error && <div className="small text-danger">{error}</div>}
