@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { FiRefreshCw, FiSearch, FiInfo } from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
 import BotonConfiguracion from "@/components/BotonConfiguracion";
+import OpenMeteoGrafica from "@/components/OpenMeteoGrafica";
 
 // Mismo alto que un form-control-sm para alinear botones con los inputs.
 const ALTO_CONTROL = "calc(1.5em + 0.5rem + 2px)";
@@ -324,6 +325,12 @@ export default function OpenMeteoPanel({ ucBases, esAdmin, onConfigurar }) {
           </div>
         )}
       </Tarjeta>
+
+      {!loading && items.length > 0 && (
+        <Tarjeta titulo="Gráfica del histórico">
+          <OpenMeteoGrafica items={items} />
+        </Tarjeta>
+      )}
 
       <Tarjeta titulo="Histórico diario">
         <div className="table-responsive">
