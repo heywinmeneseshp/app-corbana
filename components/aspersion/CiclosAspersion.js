@@ -86,7 +86,7 @@ export default function CiclosAspersion() {
         {error && <div className="alert alert-danger py-2 small">{error}</div>}
         {!todos && !error && <div className="small text-secondary">Cargando...</div>}
         {todos && (
-          <div className="table-responsive rounded-3 border" style={{ maxHeight: "65vh" }}>
+          <div className="rounded-3 border" style={{ overflow: "clip" }}>
             <table className="table table-sm align-middle mb-0 text-center tabla-ciclos" style={{ fontSize: "0.78rem", lineHeight: 1.3 }}>
               <thead style={{ position: "sticky", top: 0, zIndex: 1 }}>
                 <tr>
