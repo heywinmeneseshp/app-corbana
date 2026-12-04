@@ -309,6 +309,10 @@ export default function MatrizObjetivos({ alGuardar }) {
                 <th className="ps-3" style={{ minWidth: 230 }} rowSpan={puedeEditar ? 1 : 1}>
                   Finca
                 </th>
+                <th className="text-center text-nowrap" title="Estaciones de evaluación: 1 por cada 50 ha de la finca (redondeado hacia arriba).">
+                  Estaciones
+                  <div className="fw-normal text-secondary" style={{ fontSize: "0.68rem" }}>1 por 50 ha</div>
+                </th>
                 {datos.tipos.map((t) => (
                   <th key={t.uuid} colSpan={t.conEdades ? 3 : 2} className="text-center text-nowrap" style={{ borderLeft: "1px solid #e5e7eb" }}>
                     {t.nombre}
@@ -321,6 +325,7 @@ export default function MatrizObjetivos({ alGuardar }) {
                   <th className="ps-3 fw-normal text-secondary" style={{ fontSize: "0.7rem" }}>
                     Poner a todas las fincas
                   </th>
+                  <th />
                   {datos.tipos.map((t) => (
                     <th key={t.uuid} colSpan={t.conEdades ? 3 : 2} className="text-center fw-normal" style={{ borderLeft: "1px solid #e5e7eb" }}>
                       <div className="d-inline-flex gap-1">
@@ -353,6 +358,9 @@ export default function MatrizObjetivos({ alGuardar }) {
                           </span>
                         )}
                       </td>
+                      <td className="text-center fw-medium" style={{ backgroundColor: fondo }} title={`${Number(f.area || 0).toLocaleString("es-CO")} ha`}>
+                        {f.estaciones || "—"}
+                      </td>
                       {datos.tipos.map((t) => (
                         <Fragment key={t.uuid}>{celdasDe("finca", f.uuid, f.celdas, t, null, fondo, totalFinca(f, t))}</Fragment>
                       ))}
@@ -361,6 +369,7 @@ export default function MatrizObjetivos({ alGuardar }) {
                       f.lotes.map((l) => (
                         <tr key={l.uuid} style={{ backgroundColor: "#f1f5f9" }}>
                           <td className="ps-5 text-secondary text-nowrap">↳ Lote {l.nombre}</td>
+                          <td />
                           {datos.tipos.map((t) => {
                             const heredado = valorDe(clave("finca", f.uuid, t.uuid), originalDe(f.celdas, t.uuid)).cantidad;
                             return <Fragment key={t.uuid}>{celdasDe("lote", l.uuid, l.celdas, t, heredado, "#f1f5f9")}</Fragment>;
@@ -372,7 +381,7 @@ export default function MatrizObjetivos({ alGuardar }) {
               })}
               {fincasVisibles.length === 0 && (
                 <tr>
-                  <td colSpan={1 + datos.tipos.reduce((n, t) => n + (t.conEdades ? 3 : 2), 0)} className="text-center text-secondary py-4">
+                  <td colSpan={2 + datos.tipos.reduce((n, t) => n + (t.conEdades ? 3 : 2), 0)} className="text-center text-secondary py-4">
                     {datos.fincas.length === 0 ? "No hay fincas activas disponibles." : "Ninguna finca coincide con el filtro."}
                   </td>
                 </tr>
