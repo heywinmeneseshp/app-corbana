@@ -156,6 +156,18 @@ export default function MatrizObjetivos({ alGuardar }) {
   const paginaActual = Math.min(pagina, totalPaginas);
   const fincasPagina = fincasVisibles.slice((paginaActual - 1) * POR_PAGINA, paginaActual * POR_PAGINA);
 
+  // Total fijo de una finca: su cantidad es el total semanal (no se multiplica por estaciones). Se guarda al instante.
+  async function cambiarTotalFijo(f, valor) {
+    setError("");
+    setDatos((d) => ({ ...d, fincas: d.fincas.map((x) => (x.uuid === f.uuid ? { ...x, totalFijo: valor } : x)) }));
+    try {
+      await apiFetch(`/evaluaciones/objetivos/fincas/${f.uuid}/total-fijo`, { method: "PUT", body: JSON.stringify({ totalFijo: valor }) });
+    } catch (err) {
+      setError(err.message);
+      setDatos((d) => ({ ...d, fincas: d.fincas.map((x) => (x.uuid === f.uuid ? { ...x, totalFijo: !valor } : x)) }));
+    }
+  }
+
   async function guardar() {
     setError("");
     setMensaje("");
@@ -214,7 +226,7 @@ export default function MatrizObjetivos({ alGuardar }) {
   };
   // Total por finca: su meta general + las metas propias de sus lotes.
   // La cantidad de la finca es por estación: su meta semanal es cantidad × estaciones (mínimo 1).
-  const totalFinca = (f, t) => metaDe(f.celdas, f.uuid, "finca", t) * Math.max(1, f.estaciones || 0) + f.lotes.reduce((n, l) => n + metaDe(l.celdas, l.uuid, "lote", t), 0);
+  const totalFinca = (f, t) => metaDe(f.celdas, f.uuid, "finca", t) * (f.totalFijo ? 1 : Math.max(1, f.estaciones || 0)) + f.lotes.reduce((n, l) => n + metaDe(l.celdas, l.uuid, "lote", t), 0);
 
   const celdasDe = (ambito, uuid, celdas, t, heredado, fondo, totalFilaFinca = null) => {
     const k = clave(ambito, uuid, t.uuid);
@@ -320,7 +332,7 @@ export default function MatrizObjetivos({ alGuardar }) {
                 {datos.tipos.map((t) => (
                   <th key={t.uuid} colSpan={t.conEdades ? 3 : 2} className="text-center text-nowrap" style={{ borderLeft: "1px solid #e5e7eb" }}>
                     {t.nombre}
-                    <div className="fw-normal text-secondary" style={{ fontSize: "0.68rem" }}>{t.conEdades ? "por estación · edades de la planta · total" : "por estación · total finca"}</div>
+                    <div className="fw-normal text-secondary" style={{ fontSize: "0.68rem" }}>{t.conEdades ? "por edad y estación · edades (sem.) · total" : "por estación · total finca"}</div>
                   </th>
                 ))}
               </tr>
@@ -367,7 +379,11 @@ export default function MatrizObjetivos({ alGuardar }) {
                         {f.areaFumigacion ? Number(f.areaFumigacion).toLocaleString("es-CO", { maximumFractionDigits: 2 }) : "—"}
                       </td>
                       <td className="text-center fw-medium" style={{ backgroundColor: fondo }} title={`${Number(f.areaFumigacion || 0).toLocaleString("es-CO")} ha de fumigación`}>
-                        {f.estaciones || "—"}
+                        <div className={f.totalFijo ? "text-secondary text-decoration-line-through" : ""}>{f.estaciones || "—"}</div>
+                        <label className="d-inline-flex align-items-center gap-1 text-secondary fw-normal" style={{ fontSize: "0.68rem", cursor: puedeEditar ? "pointer" : "default" }} title="Marcado: la cantidad es el total semanal de la finca (no se multiplica por estaciones).">
+                          <input type="checkbox" className="form-check-input m-0" style={{ width: 12, height: 12 }} checked={Boolean(f.totalFijo)} disabled={!puedeEditar} onChange={(e) => cambiarTotalFijo(f, e.target.checked)} />
+                          Total fijo
+                        </label>
                       </td>
                       {datos.tipos.map((t) => (
                         <Fragment key={t.uuid}>{celdasDe("finca", f.uuid, f.celdas, t, null, fondo, totalFinca(f, t))}</Fragment>
