@@ -211,7 +211,7 @@ export default function IndicadoresEvaluaciones() {
     // Primero las que tienen evaluaciones y al final las que no; cada grupo en orden alfabético.
     const porNombre = (x, y) => String(x.finca).localeCompare(String(y.finca), "es");
     const faltan = data.faltantesPorFinca || {};
-    const filas = [...[...data.porFinca].sort(porNombre), ...sinEvaluaciones.sort(porNombre)].map((f) => ({ ...f, faltan: faltan[f.uuid] || {} }));
+    const filas = [...[...data.porFinca].sort(porNombre), ...sinEvaluaciones.sort(porNombre)].map((f) => ({ ...f, faltan: faltan[f.uuid] || {}, est: data.estacionesPorFinca?.[f.uuid] }));
     return { filas, tipo: "finca" };
   }, [data, ruta, fincas, fincaUuid]);
 
@@ -714,16 +714,24 @@ function FilaNivel({ fila, tipoNivel, tipos, activa, onOpen, onToggleLote, onVer
       {nombre}
     </td>
   );
+  // Con estaciones: lo pendiente se muestra en estaciones; si no, en evaluaciones.
+  const pendiente = (t) => {
+    if (fila.est?.estaciones) {
+      const n = fila.est.pendientes?.[t];
+      return n > 0 ? { texto: `−${n} est.`, title: `Faltan ${n} de ${fila.est.estaciones} estaciones por completar esta semana` } : null;
+    }
+    return fila.faltan?.[t] > 0 ? { texto: `−${fila.faltan[t]}`, title: `Faltan ${fila.faltan[t]} para cumplir el objetivo de la semana` } : null;
+  };
   const columnas = tipos.map((t) => (
     <td key={t} className="text-center text-nowrap" style={{ color: "#334155" }}>
       <span className="d-inline-block" style={{ width: 26, marginRight: 3 }} />
       {fila.tipos?.[t] ?? <span className="text-secondary">·</span>}
       <span
         className="text-danger fw-semibold d-inline-block text-start"
-        style={{ fontSize: "0.72em", width: 26, marginLeft: 3 }}
-        title={fila.faltan?.[t] > 0 ? `Faltan ${fila.faltan[t]} para cumplir el objetivo de la semana` : undefined}
+        style={{ fontSize: "0.72em", width: fila.est?.estaciones ? 40 : 26, marginLeft: 3 }}
+        title={pendiente(t)?.title}
       >
-        {fila.faltan?.[t] > 0 ? `−${fila.faltan[t]}` : ""}
+        {pendiente(t)?.texto ?? ""}
       </span>
     </td>
   ));
@@ -780,6 +788,15 @@ function FilaNivel({ fila, tipoNivel, tipos, activa, onOpen, onToggleLote, onVer
       <td className="fw-semibold text-nowrap ps-2" style={{ color: fila.sinEvaluaciones ? "#94a3b8" : "#0f172a" }}>
         <FiPackage size={13} className={`me-2 ${fila.sinEvaluaciones ? "text-secondary" : "text-success"}`} style={{ marginTop: -2 }} />
         {nombre}
+        {fila.est?.estaciones ? (
+          <span
+            className="badge rounded-pill fw-normal ms-1 me-1"
+            style={{ background: "#eef2ff", color: "#4338ca", fontSize: "0.65rem" }}
+            title="Estaciones de evaluación (1 por cada 50 ha de fumigación)"
+          >
+            {fila.est.estaciones} est.
+          </span>
+        ) : null}
         {fila.sinEvaluaciones && (
           <span className="badge rounded-pill fw-normal" style={{ background: "#fef3c7", color: "#b45309", fontSize: "0.65rem" }}>
             Sin evaluaciones
