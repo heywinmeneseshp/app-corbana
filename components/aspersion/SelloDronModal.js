@@ -28,8 +28,8 @@ const TITULOS = {
   revertir: "Revertir la preparación",
 };
 
-// Foto protegida (solo para quienes resuelven novedades).
-function FotoSello({ uuid, titulo, indice = 0 }) {
+// Foto protegida del sello o de una verificación (la ven quienes verifican/ejecutan y quienes resuelven novedades).
+export function FotoSello({ uuid, titulo, indice = 0 }) {
   const [url, setUrl] = useState(null);
   useEffect(() => {
     let objUrl = null;
@@ -193,7 +193,7 @@ export function SelectorFoto({ fotos, onFotos }) {
 /** Resumen del sello para el detalle de la aspersión. */
 export function ResumenSello({ sello, bloqueada }) {
   if (!sello) return null;
-  const verFotos = hasPermission("sanidad_vegetal.aspersiones.resolver_novedad");
+  const verFotos = ["resolver_novedad", "verificar_sello", "ejecutar"].some((p) => hasPermission(`sanidad_vegetal.aspersiones.${p}`));
   return (
     <div className="rounded-3 p-2 small" style={{ backgroundColor: bloqueada ? "#fef2f2" : "#f0fdf4" }}>
       <div className="fw-semibold mb-1" style={{ color: bloqueada ? "#b91c1c" : "#166534" }}>

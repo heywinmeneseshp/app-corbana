@@ -13,7 +13,7 @@ import ModalShell from "@/components/ModalShell";
 import StockInsuficienteModal from "@/components/StockInsuficienteModal";
 import DetalleAspersionModal from "@/components/aspersion/DetalleAspersionModal";
 import PilotoAsistentes from "@/components/aspersion/PilotoAsistentes";
-import SelloDronModal, { SelectorFoto } from "@/components/aspersion/SelloDronModal";
+import SelloDronModal, { SelectorFoto, FotoSello } from "@/components/aspersion/SelloDronModal";
 import ConfigDestinatariosModal from "@/components/aspersion/ConfigDestinatariosModal";
 import { generarAvisoAspersionPdfBlob, verAvisoAspersionPdf } from "@/lib/aspersionExport";
 import { ubicarSemana, formatRangoSemana } from "@/lib/laborCalendarBuilder";
@@ -4479,7 +4479,15 @@ export default function AspersionesPage() {
                     Serial <strong>{ejecutarModal.aspersion.sello.serial}</strong> · {String(ejecutarModal.aspersion.sello.fechaSello).slice(0, 10)} ·{" "}
                     {ejecutarModal.aspersion.sello.horaSello}
                   </div>
-                  <div className="small text-secondary mb-2">Revisa que el serial coincida y que el sello no esté roto ni adulterado.</div>
+                  <div className="small text-secondary mb-1">Foto{ejecutarModal.aspersion.sello.fotos > 1 ? "s" : ""} del sello al cerrar la mezcla:</div>
+                  <div className="d-flex flex-wrap gap-2 mb-2">
+                    {Array.from({ length: ejecutarModal.aspersion.sello.fotos || 1 }, (_, i) => (
+                      <div key={i} style={{ width: 150 }}>
+                        <FotoSello uuid={ejecutarModal.aspersion.sello.fotoUuid} indice={i} titulo={ejecutarModal.aspersion.sello.fotos > 1 ? `Foto ${i + 1}` : ""} />
+                      </div>
+                    ))}
+                  </div>
+                  <div className="small text-secondary mb-2">Compara con el sello como está ahora: que el serial coincida y que no esté roto ni adulterado.</div>
                   <div className="mb-2">
                     <div className="form-check form-check-inline">
                       <input
