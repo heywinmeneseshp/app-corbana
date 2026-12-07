@@ -362,7 +362,7 @@ export default function AlmacenesInventarioPage() {
                 />
                 <label className="form-check-label small" htmlFor="almacen-precinto">
                   Usa precinto de seguridad
-                  <div className="text-secondary">Cada cierre y apertura se registra en Inventarios → Apertura de almacén (p. ej. contenedores).</div>
+                  <div className="text-secondary">Cada cierre y apertura se registra en Inventarios → Apertura de almacén.</div>
                 </label>
               </div>
 

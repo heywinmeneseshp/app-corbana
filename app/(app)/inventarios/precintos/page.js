@@ -76,7 +76,7 @@ export default function PrecintosPage() {
         <div className="mb-4">
           <h1 className="fw-bold h3 mb-1">Apertura de almacén</h1>
           <p className="text-secondary mb-0">
-            Cierre y apertura de los almacenes con precinto (contenedores). Se activa por almacén en Inventarios → Almacenes.
+            Cierre y apertura de bodegas y almacenes con precinto de seguridad. Se activa por almacén en Inventarios → Almacenes.
           </p>
         </div>
         {error && <div className="alert alert-danger py-2 small">{error}</div>}
