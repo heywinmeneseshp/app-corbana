@@ -234,7 +234,15 @@ export default function SelloDronModal({ modo, aspersion: a, onClose, onListo })
         {(modo === "preparar" || modo === "verificar") && (
           <div className="mb-2">
             <label className="form-label small fw-medium mb-1">Foto del sello *</label>
-            <input type="file" accept="image/*" capture="environment" className="form-control form-control-sm rounded-3" onChange={(e) => setFoto(e.target.files?.[0] || null)} />
+            <input
+              type="file"
+              accept="image/*"
+              // Al preparar se puede subir una foto ya tomada (archivo o galería); al verificar se abre la cámara.
+              {...(modo === "verificar" ? { capture: "environment" } : {})}
+              className="form-control form-control-sm rounded-3"
+              onChange={(e) => setFoto(e.target.files?.[0] || null)}
+            />
+            {modo === "preparar" && <div className="form-text small">Puedes tomarla con la cámara o subir una imagen guardada.</div>}
           </div>
         )}
 
