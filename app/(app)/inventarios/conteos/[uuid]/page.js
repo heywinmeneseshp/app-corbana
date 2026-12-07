@@ -289,7 +289,7 @@ export default function ConteoDetallePage() {
                   <th>Categoría</th>
                   <th className="text-center">Unidad</th>
                   {!ciego && <th className="text-end">{conteo.estado === "BORRADOR" ? "Saldo sistema" : "Saldo al cierre"}</th>}
-                  <th className="text-center" style={{ width: 140 }}>
+                  <th className="text-center" style={{ minWidth: 170 }}>
                     Contado
                   </th>
                   {!ciego && <th className="text-end">Diferencia</th>}
@@ -310,6 +310,7 @@ export default function ConteoDetallePage() {
                           min={0}
                           step="any"
                           className="form-control form-control-sm rounded-1 text-end"
+                          style={{ minWidth: 150 }}
                           value={valores[l.articuloUuid] ?? ""}
                           onChange={(e) => cambiar(l.articuloUuid, e.target.value)}
                         />
