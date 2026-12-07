@@ -42,7 +42,7 @@ function CerrarModal({ conteo, ajustes, motivos, onClose, onCerrado }) {
     <ModalShell title={`Aprobar conteo ${conteo.documento}`} onClose={onClose}>
       <div className="d-flex flex-column gap-3">
         <p className="small mb-0">
-          Se registrarán <strong>{ajustes}</strong> ajuste(s) en el kárdex de <strong>{conteo.almacen.nombre}</strong> y las existencias quedarán iguales a lo contado. Los artículos sin cantidad digitada no se
+          Se registrarán <strong>{ajustes}</strong> ajuste(s) en el kárdex de <strong>{conteo.almacen.nombre}</strong> por la diferencia de cada artículo en el conteo (contado menos el saldo del sistema al enviarlo a aprobación). Los artículos sin cantidad digitada no se
           ajustan. Un conteo aprobado no se puede modificar.
         </p>
         <div>
