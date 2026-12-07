@@ -29,7 +29,8 @@ const TITULOS = {
 };
 
 // Foto protegida del sello o de una verificación (la ven quienes verifican/ejecutan y quienes resuelven novedades).
-export function FotoSello({ uuid, titulo, indice = 0 }) {
+// `ruta`: otra ruta protegida (p. ej. fotos y firmas de los precintos de almacén) en vez de la del sello.
+export function FotoSello({ uuid, titulo, indice = 0, ruta }) {
   const [url, setUrl] = useState(null);
   const [ampliada, setAmpliada] = useState(false);
   useEffect(() => {
@@ -40,14 +41,14 @@ export function FotoSello({ uuid, titulo, indice = 0 }) {
   }, [ampliada]);
   useEffect(() => {
     let objUrl = null;
-    apiFetchBlob(`/aspersiones/sellos/fotos/${uuid}${indice ? `?i=${indice}` : ""}`)
+    apiFetchBlob(ruta || `/aspersiones/sellos/fotos/${uuid}${indice ? `?i=${indice}` : ""}`)
       .then((b) => {
         objUrl = URL.createObjectURL(b);
         setUrl(objUrl);
       })
       .catch(() => setUrl(""));
     return () => objUrl && URL.revokeObjectURL(objUrl);
-  }, [uuid, indice]);
+  }, [uuid, indice, ruta]);
   return (
     <div className="text-center">
       <div className="small text-secondary mb-1">{titulo}</div>
