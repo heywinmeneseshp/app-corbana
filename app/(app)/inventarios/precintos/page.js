@@ -74,7 +74,7 @@ export default function PrecintosPage() {
     <RequirePermission anyOf={["inventario.almacenes.precinto_ver", "inventario.almacenes.precinto_registrar"]}>
       <div className="p-4 p-md-5">
         <div className="mb-4">
-          <h1 className="fw-bold h3 mb-1">Apertura de almacenes</h1>
+          <h1 className="fw-bold h3 mb-1">Apertura de almacén</h1>
           <p className="text-secondary mb-0">
             Cierre y apertura de los almacenes con precinto (contenedores). Se activa por almacén en Inventarios → Almacenes.
           </p>

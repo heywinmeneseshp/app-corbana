@@ -204,7 +204,7 @@ const NAV = [
       { key: "inventariosCategorias", label: "Categorías", icon: FiFolder, permKey: "inventariosCategorias", href: "/inventarios/categorias" },
       { key: "inventariosUnidades", label: "Unidades", icon: FiSettings, permKey: "inventariosUnidades", href: "/inventarios/unidades" },
       { key: "inventariosAlmacenes", label: "Almacenes", icon: FiDatabase, permKey: "inventariosAlmacenes", href: "/inventarios/almacenes" },
-      { key: "inventariosPrecintos", label: "Apertura de almacenes", icon: FiLock, permKey: "inventariosPrecintos", href: "/inventarios/precintos" },
+      { key: "inventariosPrecintos", label: "Apertura de almacén", icon: FiLock, permKey: "inventariosPrecintos", href: "/inventarios/precintos" },
       { key: "inventariosMotivos", label: "Motivos", icon: FiClipboard, permKey: "inventariosMotivos", href: "/inventarios/motivos" },
       { key: "inventariosProformas", label: "Proformas", icon: FiClipboard, permKey: "inventariosProformas", href: "/inventarios/proformas" },
       { key: "inventariosProveedores", label: "Proveedores", icon: FiTruck, permKey: "inventariosProveedores", href: "/inventarios/proveedores" },
