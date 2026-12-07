@@ -3,7 +3,7 @@
 // Aspersión con dron: preparar y sellar la mezcla (sale de inventario), verificar el sello antes de asperjar y resolver novedades.
 // modo: "preparar" | "verificar" | "resolver" | "revertir".
 // Quien verifica ve serial, fecha y hora del sello, pero NO la foto que tomó quien preparó (solo la ven quienes resuelven novedades).
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { FiCamera, FiImage } from "react-icons/fi";
 import ModalShell from "@/components/ModalShell";
 import StockInsuficienteModal from "@/components/StockInsuficienteModal";
@@ -66,14 +66,8 @@ function SelectorFoto({ foto, onFoto, permitirArchivo }) {
   const streamRef = useRef(null);
   const inputCamRef = useRef(null);
   const inputArchivoRef = useRef(null);
-  const [preview, setPreview] = useState(null);
-
-  useEffect(() => {
-    if (!foto) return setPreview(null);
-    const u = URL.createObjectURL(foto);
-    setPreview(u);
-    return () => URL.revokeObjectURL(u);
-  }, [foto]);
+  const preview = useMemo(() => (foto ? URL.createObjectURL(foto) : null), [foto]);
+  useEffect(() => () => preview && URL.revokeObjectURL(preview), [preview]);
 
   const detener = () => {
     streamRef.current?.getTracks().forEach((t) => t.stop());
