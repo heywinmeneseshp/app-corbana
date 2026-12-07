@@ -118,7 +118,10 @@ export default function ConteoDetallePage() {
   const filas = useMemo(() => {
     if (!conteo) return [];
     const t = filtro.texto.trim().toLowerCase();
+    // Por aprobar: solo los artículos contados con diferencia (lo que se va a ajustar).
+    const porAprobar = conteo.estado === "POR_APROBAR";
     return conteo.lineas
+      .filter((l) => !porAprobar || (l.cantidadContada !== null && l.diferencia !== null && Math.abs(l.diferencia) >= 0.005))
       .map((l) => {
         const txt = valores[l.articuloUuid];
         const contada = txt === "" || txt === undefined ? null : Number(txt);
