@@ -3,7 +3,7 @@
 import InfoModulo from "@/components/InfoModulo";
 import { Fragment, useEffect, useId, useMemo, useState, useRef } from "react";
 import ExcelJS from "exceljs";
-import { FiPlus, FiEdit2, FiTrash2, FiX, FiCheck, FiMail, FiLink, FiDownload, FiUploadCloud, FiEye, FiChevronLeft, FiChevronRight, FiChevronDown, FiCalendar, FiClock, FiCheckCircle, FiXCircle, FiSend, FiAlertTriangle, FiInfo, FiNavigation, FiLock, FiShield } from "react-icons/fi";
+import { FiPlus, FiEdit2, FiTrash2, FiX, FiCheck, FiMail, FiLink, FiDownload, FiUploadCloud, FiEye, FiChevronLeft, FiChevronRight, FiChevronDown, FiCalendar, FiClock, FiCheckCircle, FiXCircle, FiSend, FiAlertTriangle, FiInfo, FiNavigation, FiLock } from "react-icons/fi";
 import BotonConfiguracion from "@/components/BotonConfiguracion";
 import { apiFetch, apiFetchFormData, apiUpload, apiFetchTodos } from "@/lib/api";
 import { hasPermission, getCurrentUser } from "@/lib/auth";
@@ -13,7 +13,7 @@ import ModalShell from "@/components/ModalShell";
 import StockInsuficienteModal from "@/components/StockInsuficienteModal";
 import DetalleAspersionModal from "@/components/aspersion/DetalleAspersionModal";
 import PilotoAsistentes from "@/components/aspersion/PilotoAsistentes";
-import SelloDronModal from "@/components/aspersion/SelloDronModal";
+import SelloDronModal, { SelectorFoto } from "@/components/aspersion/SelloDronModal";
 import ConfigDestinatariosModal from "@/components/aspersion/ConfigDestinatariosModal";
 import { generarAvisoAspersionPdfBlob, verAvisoAspersionPdf } from "@/lib/aspersionExport";
 import { ubicarSemana, formatRangoSemana } from "@/lib/laborCalendarBuilder";
@@ -1856,6 +1856,10 @@ export default function AspersionesPage() {
       pilotoColaboradorUuid: "",
       asistentesUuids: [],
       hectareasAplicadas: String(Number(aspersion.hectareas)),
+      // Dron: verificación del sello dentro de ejecutar.
+      selloFotos: [],
+      selloNovedad: false,
+      selloTexto: "",
       observaciones: "",
       // Aeronave: con dron se elige de los drones de Inventarios → Equipos; con avión se escribe.
       aeronave: "",
@@ -1941,8 +1945,42 @@ export default function AspersionesPage() {
       adicionales.push({ articuloUuid: ad.articuloUuid, cantidad });
     }
     if (adicionales.length) comprobante.insumosAdicionales = adicionales;
+    if (requiereVerificarSello(m.aspersion)) {
+      if (!m.selloFotos.length) return setEjecutarModal({ ...m, error: "Toma al menos una foto del sello." });
+      if (!(await enviarVerificacionSello(m, "NORMAL"))) return;
+    }
     setEjecutarModal(null);
     await handleEjecutar(m.aspersion, false, comprobante);
+  }
+
+  // Dron: antes de ejecutar (o reanudar una parte restante) se verifica el sello dentro del mismo formulario de ejecutar.
+  const requiereVerificarSello = (a) => a.medio === "DRON" && a.sello && !a.sello.verificada;
+
+  async function enviarVerificacionSello(m, resultado) {
+    const fd = new FormData();
+    fd.append("resultado", resultado);
+    if (resultado === "NOVEDAD") fd.append("observacion", m.selloTexto.trim());
+    m.selloFotos.forEach((f) => fd.append("foto", f.file));
+    fd.append("metaFotos", JSON.stringify(m.selloFotos.map((f) => f.meta)));
+    setEjecutarModal({ ...m, error: "", verificando: true });
+    try {
+      await apiFetchFormData(`/aspersiones/${m.aspersion.uuid}/verificar-sello`, fd);
+      return true;
+    } catch (err) {
+      setEjecutarModal({ ...m, error: err.message, verificando: false });
+      return false;
+    }
+  }
+
+  // Sello con novedad: se registra, la aspersión queda bloqueada y no se ejecuta.
+  async function reportarNovedadSello() {
+    const m = ejecutarModal;
+    if (!m.selloFotos.length) return setEjecutarModal({ ...m, error: "Toma al menos una foto del sello." });
+    if (!m.selloTexto.trim()) return setEjecutarModal({ ...m, error: "Describe la novedad del sello." });
+    if (!(await enviarVerificacionSello(m, "NOVEDAD"))) return;
+    setEjecutarModal(null);
+    await load();
+    alert("Novedad registrada: la aspersión quedó bloqueada hasta que un supervisor la resuelva. No se ejecutó.");
   }
 
   async function handleEjecutar(aspersion, forzarSaldoNegativo = false, comprobante) {
@@ -2460,18 +2498,7 @@ export default function AspersionesPage() {
                                 <FiAlertTriangle size={15} />
                               </button>
                             )}
-                            {a.estado === "PROGRAMADA" && a.medio === "DRON" && a.sello && !a.bloqueadaSello && !a.sello.verificada && hasPermission("sanidad_vegetal.aspersiones.verificar_sello") && (
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-link p-1 d-inline-flex"
-                                style={{ color: "#b45309" }}
-                                title="Verificar el sello de la mezcla antes de asperjar"
-                                onClick={() => setSelloModal({ modo: "verificar", aspersion: a })}
-                              >
-                                <FiShield size={15} />
-                              </button>
-                            )}
-                            {a.estado === "PROGRAMADA" && (a.medio !== "DRON" || a.sello?.verificada) && (a.correoEnviadoEn || hasPermission("sanidad_vegetal.aspersiones.ejecutar_sin_aviso")) && hasPermission("sanidad_vegetal.aspersiones.ejecutar") && (
+                            {a.estado === "PROGRAMADA" && (a.medio !== "DRON" || (a.sello && !a.bloqueadaSello)) && (a.correoEnviadoEn || hasPermission("sanidad_vegetal.aspersiones.ejecutar_sin_aviso")) && hasPermission("sanidad_vegetal.aspersiones.ejecutar") && (
                               <button
                                 type="button"
                                 className="btn btn-sm btn-link p-1 d-inline-flex"
@@ -4444,6 +4471,70 @@ export default function AspersionesPage() {
                   {Number(ejecutarModal.aspersion.hectareas)} ha programadas
                 </div>
               </div>
+              {/* Dron: verificación del sello en el mismo formulario. Se ven serial, fecha y hora (no la foto de quien preparó). */}
+              {requiereVerificarSello(ejecutarModal.aspersion) && (
+                <div className="rounded-3 border p-2 mb-3" style={{ borderColor: "#fcd34d", backgroundColor: "#fffbeb" }}>
+                  <div className="small fw-semibold mb-1">1. Verifica el sello de la mezcla</div>
+                  <div className="small mb-2">
+                    Serial <strong>{ejecutarModal.aspersion.sello.serial}</strong> · {String(ejecutarModal.aspersion.sello.fechaSello).slice(0, 10)} ·{" "}
+                    {ejecutarModal.aspersion.sello.horaSello}
+                  </div>
+                  <div className="small text-secondary mb-2">Revisa que el serial coincida y que el sello no esté roto ni adulterado.</div>
+                  <div className="mb-2">
+                    <div className="form-check form-check-inline">
+                      <input
+                        className="form-check-input"
+                        type="radio"
+                        id="ej-sello-normal"
+                        checked={!ejecutarModal.selloNovedad}
+                        onChange={() => setEjecutarModal((m) => ({ ...m, selloNovedad: false }))}
+                      />
+                      <label className="form-check-label small" htmlFor="ej-sello-normal">
+                        Está normal
+                      </label>
+                    </div>
+                    <div className="form-check form-check-inline">
+                      <input
+                        className="form-check-input"
+                        type="radio"
+                        id="ej-sello-novedad"
+                        checked={ejecutarModal.selloNovedad}
+                        onChange={() => setEjecutarModal((m) => ({ ...m, selloNovedad: true }))}
+                      />
+                      <label className="form-check-label small text-danger" htmlFor="ej-sello-novedad">
+                        Tiene novedad
+                      </label>
+                    </div>
+                  </div>
+                  <label className="form-label small fw-medium mb-1">
+                    Fotos del sello * <span className="fw-normal text-secondary">(1 obligatoria, hasta 3)</span>
+                  </label>
+                  <SelectorFoto
+                    fotos={ejecutarModal.selloFotos}
+                    onFotos={(upd) => setEjecutarModal((m) => ({ ...m, selloFotos: typeof upd === "function" ? upd(m.selloFotos) : upd }))}
+                  />
+                  {ejecutarModal.selloNovedad && (
+                    <div className="mt-2">
+                      <label className="form-label small fw-medium mb-1">¿Qué novedad tiene? *</label>
+                      <textarea
+                        className="form-control form-control-sm rounded-3"
+                        rows={2}
+                        value={ejecutarModal.selloTexto}
+                        onChange={(e) => setEjecutarModal((m) => ({ ...m, selloTexto: e.target.value }))}
+                      />
+                      <div className="form-text small">Con novedad no se ejecuta: la aspersión queda bloqueada hasta que un supervisor la resuelva.</div>
+                      {ejecutarModal.error && <div className="alert alert-danger py-2 small mt-2 mb-0">{ejecutarModal.error}</div>}
+                      <div className="d-flex justify-content-end mt-2">
+                        <button type="button" className="btn btn-sm btn-danger rounded-3" disabled={ejecutarModal.verificando} onClick={reportarNovedadSello}>
+                          {ejecutarModal.verificando ? "Guardando..." : "Reportar novedad (no ejecutar)"}
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+              {!(requiereVerificarSello(ejecutarModal.aspersion) && ejecutarModal.selloNovedad) && (
+              <>
               <div className="mb-3">
                 <div className="form-check mb-2">
                   <input
@@ -4743,10 +4834,12 @@ export default function AspersionesPage() {
                 <button type="button" className="btn btn-sm btn-link text-secondary text-decoration-none" onClick={() => setEjecutarModal(null)}>
                   Cancelar
                 </button>
-                <button type="submit" className="btn btn-brand btn-sm rounded-3">
-                  Ejecutar y generar comprobante
+                <button type="submit" className="btn btn-brand btn-sm rounded-3" disabled={ejecutarModal.verificando}>
+                  {ejecutarModal.verificando ? "Verificando sello..." : requiereVerificarSello(ejecutarModal.aspersion) ? "Verificar sello y ejecutar" : "Ejecutar y generar comprobante"}
                 </button>
               </div>
+              </>
+              )}
             </form>
           </ModalShell>
         )}

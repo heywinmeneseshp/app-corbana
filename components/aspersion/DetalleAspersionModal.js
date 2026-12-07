@@ -85,15 +85,14 @@ export default function DetalleAspersionModal({
   // Flujo: se envía el aviso solo de una programada revisada, y se ejecuta solo con el aviso enviado. Ejecutada o cancelada ya no
   // muestra enviar ni revisar.
   const puedeEnviar = a?.estado === "PROGRAMADA" && revisada;
-  // Dron: además del aviso, la mezcla debe estar preparada y con el sello verificado.
+  // Dron: además del aviso, la mezcla debe estar preparada y sin novedad; el sello se verifica dentro de Ejecutar.
   const esDron = a?.medio === "DRON";
-  const puedeEjecutar = a?.estado === "PROGRAMADA" && Boolean(a?.correoEnviadoEn) && (!esDron || Boolean(a?.sello?.verificada));
+  const puedeEjecutar = a?.estado === "PROGRAMADA" && Boolean(a?.correoEnviadoEn) && (!esDron || Boolean(a?.sello && !a?.bloqueadaSello));
   const programada = a?.estado === "PROGRAMADA";
   const accionesSello = [];
   if (esDron && programada && onSello) {
     if (!a.sello && hasPermission("sanidad_vegetal.aspersiones.preparar")) accionesSello.push(["preparar", "Preparar y sellar mezcla", "btn-outline-success"]);
     if (a.sello && a.bloqueadaSello && hasPermission("sanidad_vegetal.aspersiones.resolver_novedad")) accionesSello.push(["resolver", "Resolver novedad del sello", "btn-outline-danger"]);
-    if (a.sello && !a.bloqueadaSello && !a.sello.verificada && hasPermission("sanidad_vegetal.aspersiones.verificar_sello")) accionesSello.push(["verificar", "Verificar sello", "btn-outline-warning"]);
     if (a.sello && hasPermission("sanidad_vegetal.aspersiones.preparar")) accionesSello.push(["revertir", "Revertir preparación", "btn-link text-danger text-decoration-none"]);
   }
   const ejecutada = a?.estado === "EJECUTADA";
@@ -317,7 +316,7 @@ export default function DetalleAspersionModal({
             </div>
           )}
           {esDron && programada && !a.sello && (
-            <div className="alert alert-warning py-2 small mb-3">Aspersión con dron: antes de ejecutar hay que preparar y sellar la mezcla, y luego verificar el sello.</div>
+            <div className="alert alert-warning py-2 small mb-3">Aspersión con dron: antes de ejecutar hay que preparar y sellar la mezcla. Al ejecutar se verifica el sello.</div>
           )}
           {a.observaciones && (
             <div className="mb-1">

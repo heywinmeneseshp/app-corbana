@@ -73,7 +73,7 @@ function ubicacionActual() {
 
 // Fotos del sello (1 obligatoria, hasta 3), SOLO con la cámara del equipo (no se suben imágenes guardadas). Cada foto lleva la
 // ubicación, la fecha y la hora en que se tomó, y la API las estampa dentro de la imagen. `fotos`: [{ file, meta }].
-function SelectorFoto({ fotos, onFotos }) {
+export function SelectorFoto({ fotos, onFotos }) {
   const onFoto = async (file) => {
     const capturadaEn = new Date().toISOString();
     const ubic = await ubicacionActual();
