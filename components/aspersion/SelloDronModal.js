@@ -3,7 +3,8 @@
 // Aspersión con dron: preparar y sellar la mezcla (sale de inventario), verificar el sello antes de asperjar y resolver novedades.
 // modo: "preparar" | "verificar" | "resolver" | "revertir".
 // Quien verifica ve serial, fecha y hora del sello, pero NO la foto que tomó quien preparó (solo la ven quienes resuelven novedades).
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { FiCamera, FiImage } from "react-icons/fi";
 import ModalShell from "@/components/ModalShell";
 import StockInsuficienteModal from "@/components/StockInsuficienteModal";
 import { apiFetch, apiFetchFormData, apiFetchBlob } from "@/lib/api";
@@ -52,6 +53,105 @@ function FotoSello({ uuid, titulo }) {
       ) : (
         <div className="small text-danger">No se pudo cargar la foto</div>
       )}
+    </div>
+  );
+}
+
+// Foto del sello: «Tomar foto» abre la cámara del equipo (webcam en el computador; en el celular, la cámara del navegador) y, si
+// `permitirArchivo`, «Subir imagen» permite elegir una ya guardada. Al verificar solo se permite la cámara.
+function SelectorFoto({ foto, onFoto, permitirArchivo }) {
+  const [camara, setCamara] = useState(false);
+  const [errorCam, setErrorCam] = useState("");
+  const videoRef = useRef(null);
+  const streamRef = useRef(null);
+  const inputCamRef = useRef(null);
+  const inputArchivoRef = useRef(null);
+  const [preview, setPreview] = useState(null);
+
+  useEffect(() => {
+    if (!foto) return setPreview(null);
+    const u = URL.createObjectURL(foto);
+    setPreview(u);
+    return () => URL.revokeObjectURL(u);
+  }, [foto]);
+
+  const detener = () => {
+    streamRef.current?.getTracks().forEach((t) => t.stop());
+    streamRef.current = null;
+    setCamara(false);
+  };
+  useEffect(() => detener, []);
+
+  async function abrirCamara() {
+    setErrorCam("");
+    // Sin cámara accesible por el navegador (p. ej. sin HTTPS): el selector de archivo con captura abre la cámara en el celular.
+    if (!navigator.mediaDevices?.getUserMedia) return inputCamRef.current?.click();
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+      streamRef.current = stream;
+      setCamara(true);
+      setTimeout(() => {
+        if (videoRef.current) {
+          videoRef.current.srcObject = stream;
+          videoRef.current.play().catch(() => {});
+        }
+      }, 0);
+    } catch {
+      setErrorCam("No se pudo abrir la cámara. Revisa que el navegador tenga permiso para usarla.");
+    }
+  }
+
+  function capturar() {
+    const v = videoRef.current;
+    if (!v?.videoWidth) return;
+    const canvas = document.createElement("canvas");
+    canvas.width = v.videoWidth;
+    canvas.height = v.videoHeight;
+    canvas.getContext("2d").drawImage(v, 0, 0);
+    canvas.toBlob(
+      (blob) => {
+        if (blob) onFoto(new File([blob], `sello_${Date.now()}.jpg`, { type: "image/jpeg" }));
+        detener();
+      },
+      "image/jpeg",
+      0.85,
+    );
+  }
+
+  return (
+    <div>
+      {camara ? (
+        <div className="text-center">
+          <video ref={videoRef} playsInline muted className="rounded-3 border w-100" style={{ maxHeight: 260, background: "#000" }} />
+          <div className="d-flex justify-content-center gap-2 mt-2">
+            <button type="button" className="btn btn-sm btn-outline-secondary rounded-3" onClick={detener}>
+              Cancelar
+            </button>
+            <button type="button" className="btn btn-sm btn-brand rounded-3 d-flex align-items-center gap-1" onClick={capturar}>
+              <FiCamera /> Capturar
+            </button>
+          </div>
+        </div>
+      ) : (
+        <>
+          {preview && (
+            <img src={preview} alt="Foto del sello" className="rounded-3 border mb-2 d-block" style={{ maxWidth: "100%", maxHeight: 200, objectFit: "contain" }} />
+          )}
+          <div className="d-flex gap-2">
+            <button type="button" className="btn btn-sm btn-outline-success rounded-3 d-flex align-items-center gap-1" onClick={abrirCamara}>
+              <FiCamera /> {foto ? "Tomar otra" : "Tomar foto"}
+            </button>
+            {permitirArchivo && (
+              <button type="button" className="btn btn-sm btn-outline-secondary rounded-3 d-flex align-items-center gap-1" onClick={() => inputArchivoRef.current?.click()}>
+                <FiImage /> {foto ? "Elegir otra" : "Subir imagen"}
+              </button>
+            )}
+          </div>
+        </>
+      )}
+      <input ref={inputCamRef} type="file" accept="image/*" capture="environment" className="d-none" onChange={(e) => e.target.files?.[0] && onFoto(e.target.files[0])} />
+      <input ref={inputArchivoRef} type="file" accept="image/*" className="d-none" onChange={(e) => e.target.files?.[0] && onFoto(e.target.files[0])} />
+      {errorCam && <div className="small text-danger mt-1">{errorCam}</div>}
     </div>
   );
 }
@@ -234,15 +334,7 @@ export default function SelloDronModal({ modo, aspersion: a, onClose, onListo })
         {(modo === "preparar" || modo === "verificar") && (
           <div className="mb-2">
             <label className="form-label small fw-medium mb-1">Foto del sello *</label>
-            <input
-              type="file"
-              accept="image/*"
-              // Al preparar se puede subir una foto ya tomada (archivo o galería); al verificar se abre la cámara.
-              {...(modo === "verificar" ? { capture: "environment" } : {})}
-              className="form-control form-control-sm rounded-3"
-              onChange={(e) => setFoto(e.target.files?.[0] || null)}
-            />
-            {modo === "preparar" && <div className="form-text small">Puedes tomarla con la cámara o subir una imagen guardada.</div>}
+            <SelectorFoto foto={foto} onFoto={setFoto} permitirArchivo={modo === "preparar"} />
           </div>
         )}
 
