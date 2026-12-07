@@ -4,7 +4,7 @@
 // modo: "preparar" | "verificar" | "resolver" | "revertir".
 // Quien verifica ve serial, fecha y hora del sello, pero NO la foto que tomó quien preparó (solo la ven quienes resuelven novedades).
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FiCamera, FiImage, FiX } from "react-icons/fi";
+import { FiCamera, FiX } from "react-icons/fi";
 import ModalShell from "@/components/ModalShell";
 import StockInsuficienteModal from "@/components/StockInsuficienteModal";
 import { apiFetch, apiFetchFormData, apiFetchBlob } from "@/lib/api";
@@ -59,18 +59,33 @@ function FotoSello({ uuid, titulo, indice = 0 }) {
 
 export const MAX_FOTOS_SELLO = 3;
 
-// Fotos del sello (1 obligatoria, hasta 3): «Tomar foto» abre la cámara del equipo (webcam en el computador; en el celular, la cámara
-// del navegador) y, si `permitirArchivo`, «Subir imagen» permite elegir una ya guardada. Al verificar solo se permite la cámara.
-function SelectorFoto({ fotos, onFotos, permitirArchivo }) {
-  const onFoto = (f) => onFotos((prev) => [...prev, f].slice(0, MAX_FOTOS_SELLO));
+// Ubicación del equipo al tomar la foto (la API la estampa dentro de la imagen con la fecha y la hora). Sin permiso: null.
+function ubicacionActual() {
+  return new Promise((resolve) => {
+    if (!navigator.geolocation) return resolve(null);
+    navigator.geolocation.getCurrentPosition(
+      (p) => resolve({ lat: p.coords.latitude, lng: p.coords.longitude, precision: p.coords.accuracy }),
+      () => resolve(null),
+      { enableHighAccuracy: true, timeout: 10000, maximumAge: 30000 },
+    );
+  });
+}
+
+// Fotos del sello (1 obligatoria, hasta 3), SOLO con la cámara del equipo (no se suben imágenes guardadas). Cada foto lleva la
+// ubicación, la fecha y la hora en que se tomó, y la API las estampa dentro de la imagen. `fotos`: [{ file, meta }].
+function SelectorFoto({ fotos, onFotos }) {
+  const onFoto = async (file) => {
+    const capturadaEn = new Date().toISOString();
+    const ubic = await ubicacionActual();
+    onFotos((prev) => [...prev, { file, meta: { ...(ubic || {}), capturadaEn } }].slice(0, MAX_FOTOS_SELLO));
+  };
   const lleno = fotos.length >= MAX_FOTOS_SELLO;
   const [camara, setCamara] = useState(false);
   const [errorCam, setErrorCam] = useState("");
   const videoRef = useRef(null);
   const streamRef = useRef(null);
   const inputCamRef = useRef(null);
-  const inputArchivoRef = useRef(null);
-  const previews = useMemo(() => fotos.map((f) => URL.createObjectURL(f)), [fotos]);
+  const previews = useMemo(() => fotos.map((f) => URL.createObjectURL(f.file)), [fotos]);
   useEffect(() => () => previews.forEach((u) => URL.revokeObjectURL(u)), [previews]);
 
   const detener = () => {
@@ -157,11 +172,6 @@ function SelectorFoto({ fotos, onFotos, permitirArchivo }) {
               <button type="button" className="btn btn-sm btn-outline-success rounded-3 d-flex align-items-center gap-1" onClick={abrirCamara}>
                 <FiCamera /> {fotos.length ? "Tomar otra" : "Tomar foto"}
               </button>
-              {permitirArchivo && (
-                <button type="button" className="btn btn-sm btn-outline-secondary rounded-3 d-flex align-items-center gap-1" onClick={() => inputArchivoRef.current?.click()}>
-                  <FiImage /> {fotos.length ? "Agregar otra" : "Subir imagen"}
-                </button>
-              )}
               <span className="small text-secondary">
                 {fotos.length}/{MAX_FOTOS_SELLO}
               </span>
@@ -170,18 +180,7 @@ function SelectorFoto({ fotos, onFotos, permitirArchivo }) {
         </>
       )}
       <input ref={inputCamRef} type="file" accept="image/*" capture="environment" className="d-none" onChange={(e) => { if (e.target.files?.[0]) onFoto(e.target.files[0]); e.target.value = ""; }} />
-      <input
-        ref={inputArchivoRef}
-        type="file"
-        accept="image/*"
-        multiple
-        className="d-none"
-        onChange={(e) => {
-          const nuevas = [...(e.target.files || [])];
-          if (nuevas.length) onFotos((prev) => [...prev, ...nuevas].slice(0, MAX_FOTOS_SELLO));
-          e.target.value = "";
-        }}
-      />
+      <div className="form-text small">Solo con la cámara. La ubicación, la fecha y la hora quedan escritas dentro de la foto.</div>
       {errorCam && <div className="small text-danger mt-1">{errorCam}</div>}
     </div>
   );
@@ -257,7 +256,8 @@ export default function SelloDronModal({ modo, aspersion: a, onClose, onListo })
         fd.append("fechaSello", fecha);
         fd.append("horaSello", hora);
         fd.append("forzarSaldoNegativo", forzar ? "true" : "false");
-        fotos.forEach((f) => fd.append("foto", f));
+        fotos.forEach((f) => fd.append("foto", f.file));
+        fd.append("metaFotos", JSON.stringify(fotos.map((f) => f.meta)));
         r = await apiFetchFormData(`/aspersiones/${a.uuid}/preparar`, fd);
         if (r?.requiereConfirmacion) {
           setAdvertencias(r.advertencias || []);
@@ -267,7 +267,8 @@ export default function SelloDronModal({ modo, aspersion: a, onClose, onListo })
         const fd = new FormData();
         fd.append("resultado", resultado);
         if (texto.trim()) fd.append("observacion", texto.trim());
-        fotos.forEach((f) => fd.append("foto", f));
+        fotos.forEach((f) => fd.append("foto", f.file));
+        fd.append("metaFotos", JSON.stringify(fotos.map((f) => f.meta)));
         r = await apiFetchFormData(`/aspersiones/${a.uuid}/verificar-sello`, fd);
       } else if (modo === "resolver") {
         r = await apiFetch(`/aspersiones/${a.uuid}/resolver-novedad`, { method: "POST", body: JSON.stringify({ resolucion: texto.trim() }) });
@@ -369,7 +370,7 @@ export default function SelloDronModal({ modo, aspersion: a, onClose, onListo })
         {(modo === "preparar" || modo === "verificar") && (
           <div className="mb-2">
             <label className="form-label small fw-medium mb-1">Fotos del sello * <span className="fw-normal text-secondary">(1 obligatoria, hasta 3)</span></label>
-            <SelectorFoto fotos={fotos} onFotos={setFotos} permitirArchivo={modo === "preparar"} />
+            <SelectorFoto fotos={fotos} onFotos={setFotos} />
           </div>
         )}
 
