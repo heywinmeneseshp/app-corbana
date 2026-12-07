@@ -45,6 +45,7 @@ import {
   FiUserCheck,
   FiBookOpen,
   FiTag,
+  FiLock,
 } from "react-icons/fi";
 import { GiFarmTractor, GiBananaBunch, GiCancel, GiScissors, GiFruitBowl, GiWeightScale } from "react-icons/gi";
 import { clearSession, hasPermission } from "@/lib/auth";
@@ -203,6 +204,7 @@ const NAV = [
       { key: "inventariosCategorias", label: "Categorías", icon: FiFolder, permKey: "inventariosCategorias", href: "/inventarios/categorias" },
       { key: "inventariosUnidades", label: "Unidades", icon: FiSettings, permKey: "inventariosUnidades", href: "/inventarios/unidades" },
       { key: "inventariosAlmacenes", label: "Almacenes", icon: FiDatabase, permKey: "inventariosAlmacenes", href: "/inventarios/almacenes" },
+      { key: "inventariosPrecintos", label: "Precintos de seguridad", icon: FiLock, permKey: "inventariosPrecintos", href: "/inventarios/precintos" },
       { key: "inventariosMotivos", label: "Motivos", icon: FiClipboard, permKey: "inventariosMotivos", href: "/inventarios/motivos" },
       { key: "inventariosProformas", label: "Proformas", icon: FiClipboard, permKey: "inventariosProformas", href: "/inventarios/proformas" },
       { key: "inventariosProveedores", label: "Proveedores", icon: FiTruck, permKey: "inventariosProveedores", href: "/inventarios/proveedores" },
@@ -399,6 +401,7 @@ export default function Sidebar() {
       inventariosCategorias: hasPermission("menu.inventarios.categorias"),
       inventariosUnidades: hasPermission("menu.inventarios.unidades"),
       inventariosAlmacenes: hasPermission("menu.inventarios.almacenes"),
+      inventariosPrecintos: hasPermission("inventario.almacenes.precinto_ver") || hasPermission("inventario.almacenes.precinto_registrar"),
       inventariosMotivos: hasPermission("menu.inventarios.motivos"),
       inventariosMovimientos: hasPermission("menu.inventarios.movimientos"),
       inventariosConteos: hasPermission("menu.inventarios.conteos"),

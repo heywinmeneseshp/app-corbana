@@ -1,13 +1,11 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiPlus, FiEdit2, FiTrash2, FiLock, FiUnlock, FiList, FiAlertTriangle } from "react-icons/fi";
+import { FiPlus, FiEdit2, FiTrash2 } from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
 import { hasPermission } from "@/lib/auth";
 import RequirePermission from "@/components/RequirePermission";
 import ModalShell from "@/components/ModalShell";
-import PrecintoModal from "@/components/almacen/PrecintoModal";
-import TrazabilidadPrecintoModal from "@/components/almacen/TrazabilidadPrecintoModal";
 
 const TIPOS = ["ALMACEN", "CENTRO_COSTO"];
 
@@ -25,7 +23,6 @@ function emptyForm() {
   };
 }
 
-const puedeVerPrecinto = () => hasPermission("inventario.almacenes.precinto_ver") || hasPermission("inventario.almacenes.precinto_registrar");
 
 export default function AlmacenesInventarioPage() {
   const [items, setItems] = useState([]);
@@ -40,22 +37,14 @@ export default function AlmacenesInventarioPage() {
   const [form, setForm] = useState(emptyForm());
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
-  // Precinto de seguridad: estado por almacén (uuid → { estado, novedad, ultimoCierre }) y modales.
-  const [precintos, setPrecintos] = useState({});
-  const [precintoModal, setPrecintoModal] = useState(null); // { modo: "cerrar" | "abrir", almacen }
-  const [trazabilidadPrecinto, setTrazabilidadPrecinto] = useState(null);
 
   async function load() {
     setLoading(true);
     setError("");
     try {
       const qs = new URLSearchParams({ limit: "100", ...(search ? { search } : {}) });
-      const [{ items: rows }, estados] = await Promise.all([
-        apiFetch(`/inventarios/almacenes?${qs}`),
-        puedeVerPrecinto() ? apiFetch("/inventarios/almacenes/precintos").catch(() => []) : [],
-      ]);
+      const { items: rows } = await apiFetch(`/inventarios/almacenes?${qs}`);
       setItems(rows);
-      setPrecintos(Object.fromEntries((estados || []).map((e) => [e.uuid, e])));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -205,25 +194,7 @@ export default function AlmacenesInventarioPage() {
                       <td className="small text-secondary">{a.codigo || "—"}</td>
                       <td className="fw-medium">
                         {a.nombre}
-                        {a.usaPrecinto && precintos[a.uuid] && (
-                          <div className="small fw-normal">
-                            {precintos[a.uuid].novedad ? (
-                              <span className="text-danger">
-                                <FiAlertTriangle /> Novedad en el precinto
-                              </span>
-                            ) : precintos[a.uuid].estado === "CERRADO" ? (
-                              <span className="text-success">
-                                <FiLock /> Sellado · {precintos[a.uuid].ultimoCierre?.serial}
-                              </span>
-                            ) : precintos[a.uuid].estado === "ABIERTO" ? (
-                              <span className="text-warning-emphasis">
-                                <FiUnlock /> Abierto
-                              </span>
-                            ) : (
-                              <span className="text-secondary">Precinto sin registro</span>
-                            )}
-                          </div>
-                        )}
+                        {a.usaPrecinto && <div className="small fw-normal text-secondary">Usa precinto de seguridad</div>}
                       </td>
                       <td className="small text-secondary">{a.tipo}</td>
                       <td className="small text-secondary">{a.padre?.nombre || "—"}</td>
@@ -242,21 +213,6 @@ export default function AlmacenesInventarioPage() {
                       </td>
                       <td>
                         <div className="d-flex justify-content-end gap-2 flex-nowrap">
-                          {a.usaPrecinto && hasPermission("inventario.almacenes.precinto_registrar") && (
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-link p-1"
-                              title={precintos[a.uuid]?.estado === "CERRADO" ? "Abrir: revisar el precinto" : "Cerrar con precinto"}
-                              onClick={() => setPrecintoModal({ modo: precintos[a.uuid]?.estado === "CERRADO" ? "abrir" : "cerrar", almacen: a })}
-                            >
-                              {precintos[a.uuid]?.estado === "CERRADO" ? <FiUnlock /> : <FiLock />}
-                            </button>
-                          )}
-                          {a.usaPrecinto && puedeVerPrecinto() && (
-                            <button type="button" className="btn btn-sm btn-link p-1 text-secondary" title="Trazabilidad del precinto" onClick={() => setTrazabilidadPrecinto(a)}>
-                              <FiList />
-                            </button>
-                          )}
                           {hasPermission("inventario.almacenes.editar") && (
                             <button type="button" className="btn btn-sm btn-outline-warning" title="Editar" onClick={() => openEdit(a)}>
                               <FiEdit2 />
@@ -406,7 +362,7 @@ export default function AlmacenesInventarioPage() {
                 />
                 <label className="form-check-label small" htmlFor="almacen-precinto">
                   Usa precinto de seguridad
-                  <div className="text-secondary">Se registra cada cierre y apertura con el serial del precinto, fotos y firma (p. ej. contenedores).</div>
+                  <div className="text-secondary">Cada cierre y apertura se registra en Inventarios → Precintos de seguridad (p. ej. contenedores).</div>
                 </label>
               </div>
 
@@ -423,19 +379,6 @@ export default function AlmacenesInventarioPage() {
             </form>
           </ModalShell>
         )}
-        {precintoModal && (
-          <PrecintoModal
-            modo={precintoModal.modo}
-            almacen={precintoModal.almacen}
-            estado={precintos[precintoModal.almacen.uuid]}
-            onClose={() => setPrecintoModal(null)}
-            onListo={() => {
-              setPrecintoModal(null);
-              load();
-            }}
-          />
-        )}
-        {trazabilidadPrecinto && <TrazabilidadPrecintoModal almacen={trazabilidadPrecinto} onClose={() => setTrazabilidadPrecinto(null)} />}
       </div>
     </RequirePermission>
   );
