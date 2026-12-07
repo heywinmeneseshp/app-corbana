@@ -31,6 +31,13 @@ const TITULOS = {
 // Foto protegida del sello o de una verificación (la ven quienes verifican/ejecutan y quienes resuelven novedades).
 export function FotoSello({ uuid, titulo, indice = 0 }) {
   const [url, setUrl] = useState(null);
+  const [ampliada, setAmpliada] = useState(false);
+  useEffect(() => {
+    if (!ampliada) return;
+    const onKey = (e) => e.key === "Escape" && setAmpliada(false);
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [ampliada]);
   useEffect(() => {
     let objUrl = null;
     apiFetchBlob(`/aspersiones/sellos/fotos/${uuid}${indice ? `?i=${indice}` : ""}`)
@@ -47,9 +54,26 @@ export function FotoSello({ uuid, titulo, indice = 0 }) {
       {url === null ? (
         <div className="small text-secondary">Cargando foto…</div>
       ) : url ? (
-        <a href={url} target="_blank" rel="noreferrer">
-          <img src={url} alt={titulo} className="rounded-3 border" style={{ maxWidth: "100%", maxHeight: 220, objectFit: "contain" }} />
-        </a>
+        <>
+          <img src={url} alt={titulo} className="rounded-3 border" role="button" title="Ver en grande" onClick={() => setAmpliada(true)} style={{ maxWidth: "100%", maxHeight: 220, objectFit: "contain", cursor: "zoom-in" }} />
+          {ampliada && (
+            <div
+              className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center"
+              style={{ backgroundColor: "rgba(0,0,0,0.85)", zIndex: 2000 }}
+              onClick={() => setAmpliada(false)}
+            >
+              <button
+                type="button"
+                className="btn btn-light rounded-circle position-absolute d-flex align-items-center justify-content-center p-0"
+                style={{ top: 16, right: 16, width: 40, height: 40 }}
+                onClick={() => setAmpliada(false)}
+              >
+                <FiX size={20} />
+              </button>
+              <img src={url} alt={titulo} style={{ maxWidth: "90%", maxHeight: "85vh", objectFit: "contain" }} onClick={(e) => e.stopPropagation()} />
+            </div>
+          )}
+        </>
       ) : (
         <div className="small text-danger">No se pudo cargar la foto</div>
       )}
