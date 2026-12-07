@@ -3,7 +3,7 @@
 import InfoModulo from "@/components/InfoModulo";
 import { Fragment, useEffect, useId, useMemo, useState, useRef } from "react";
 import ExcelJS from "exceljs";
-import { FiPlus, FiEdit2, FiTrash2, FiX, FiCheck, FiMail, FiLink, FiDownload, FiUploadCloud, FiEye, FiChevronLeft, FiChevronRight, FiChevronDown, FiCalendar, FiClock, FiCheckCircle, FiXCircle, FiSend, FiAlertTriangle, FiInfo, FiNavigation, FiLock } from "react-icons/fi";
+import { FiPlus, FiEdit2, FiTrash2, FiX, FiCheck, FiMail, FiLink, FiDownload, FiUploadCloud, FiEye, FiChevronLeft, FiChevronRight, FiChevronDown, FiCalendar, FiClock, FiCheckCircle, FiXCircle, FiSend, FiAlertTriangle, FiInfo, FiNavigation, FiLock, FiShield } from "react-icons/fi";
 import BotonConfiguracion from "@/components/BotonConfiguracion";
 import { apiFetch, apiFetchFormData, apiUpload, apiFetchTodos } from "@/lib/api";
 import { hasPermission, getCurrentUser } from "@/lib/auth";
@@ -14,6 +14,7 @@ import StockInsuficienteModal from "@/components/StockInsuficienteModal";
 import DetalleAspersionModal from "@/components/aspersion/DetalleAspersionModal";
 import PilotoAsistentes from "@/components/aspersion/PilotoAsistentes";
 import SelloDronModal, { SelectorFoto, FotoSello } from "@/components/aspersion/SelloDronModal";
+import TrazabilidadSellosModal from "@/components/aspersion/TrazabilidadSellosModal";
 import ConfigDestinatariosModal from "@/components/aspersion/ConfigDestinatariosModal";
 import { generarAvisoAspersionPdfBlob, verAvisoAspersionPdf } from "@/lib/aspersionExport";
 import { ubicarSemana, formatRangoSemana } from "@/lib/laborCalendarBuilder";
@@ -1722,6 +1723,7 @@ export default function AspersionesPage() {
   const [ejecutarModal, setEjecutarModal] = useState(null);
   // Dron: { modo: preparar | verificar | resolver | revertir, aspersion }.
   const [selloModal, setSelloModal] = useState(null);
+  const [trazabilidadSellos, setTrazabilidadSellos] = useState(false);
   // Detalle al hacer clic en la fila: { fila, aspersion, cargando }. `fila` es la del listado (la usa Ejecutar).
   const [detalleModal, setDetalleModal] = useState(null);
 
@@ -2319,6 +2321,16 @@ export default function AspersionesPage() {
                 >
                   <FiDownload /> Excel
                 </button>
+                {["resolver_novedad", "verificar_sello", "preparar"].some((p) => hasPermission(`sanidad_vegetal.aspersiones.${p}`)) && (
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-outline-secondary rounded-3 d-flex align-items-center gap-2"
+                    onClick={() => setTrazabilidadSellos(true)}
+                    title="Quién selló cada mezcla de dron, sus verificaciones y novedades"
+                  >
+                    <FiShield /> Trazabilidad de sellos
+                  </button>
+                )}
                 {hasPermission("sanidad_vegetal.aspersiones.crear") && (
                   <button
                     type="button"
@@ -4406,6 +4418,7 @@ export default function AspersionesPage() {
             }
           />
         )}
+        {trazabilidadSellos && <TrazabilidadSellosModal onClose={() => setTrazabilidadSellos(false)} />}
         {selloModal && (
           <SelloDronModal
             modo={selloModal.modo}

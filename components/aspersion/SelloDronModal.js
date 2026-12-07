@@ -2,7 +2,7 @@
 
 // Aspersión con dron: preparar y sellar la mezcla (sale de inventario), verificar el sello antes de asperjar y resolver novedades.
 // modo: "preparar" | "verificar" | "resolver" | "revertir".
-// Quien verifica ve serial, fecha y hora del sello, pero NO la foto que tomó quien preparó (solo la ven quienes resuelven novedades).
+// Quien verifica ve serial, fecha, hora y las fotos que tomó quien preparó, para comparar con el sello como está ahora.
 import { useEffect, useMemo, useRef, useState } from "react";
 import { FiCamera, FiX } from "react-icons/fi";
 import ModalShell from "@/components/ModalShell";
