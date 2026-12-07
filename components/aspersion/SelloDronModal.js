@@ -95,20 +95,24 @@ function SelectorFoto({ fotos, onFotos }) {
   };
   useEffect(() => detener, []);
 
+  // El stream se conecta cuando el <video> ya está en la página (antes se hacía con un setTimeout y a veces quedaba en negro).
+  const conectarVideo = (el) => {
+    videoRef.current = el;
+    if (el && streamRef.current && el.srcObject !== streamRef.current) {
+      el.srcObject = streamRef.current;
+      el.play().catch(() => {});
+    }
+  };
+
   async function abrirCamara() {
     setErrorCam("");
     // Sin cámara accesible por el navegador (p. ej. sin HTTPS): el selector de archivo con captura abre la cámara en el celular.
     if (!navigator.mediaDevices?.getUserMedia) return inputCamRef.current?.click();
     try {
-      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: "environment" }, audio: false });
+      // `ideal`: en un computador (sin cámara trasera) usa la que haya, sin fallar.
+      const stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: "environment" } }, audio: false });
       streamRef.current = stream;
       setCamara(true);
-      setTimeout(() => {
-        if (videoRef.current) {
-          videoRef.current.srcObject = stream;
-          videoRef.current.play().catch(() => {});
-        }
-      }, 0);
     } catch {
       setErrorCam("No se pudo abrir la cámara. Revisa que el navegador tenga permiso para usarla.");
     }
@@ -135,7 +139,7 @@ function SelectorFoto({ fotos, onFotos }) {
     <div>
       {camara ? (
         <div className="text-center">
-          <video ref={videoRef} playsInline muted className="rounded-3 border w-100" style={{ maxHeight: 260, background: "#000" }} />
+          <video ref={conectarVideo} autoPlay playsInline muted className="rounded-3 border w-100" style={{ maxHeight: 260, background: "#000" }} />
           <div className="d-flex justify-content-center gap-2 mt-2">
             <button type="button" className="btn btn-sm btn-outline-secondary rounded-3" onClick={detener}>
               Cancelar
