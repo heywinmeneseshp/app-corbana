@@ -1,0 +1,282 @@
+"use client";
+
+// Aspersión con dron: preparar y sellar la mezcla (sale de inventario), verificar el sello antes de asperjar y resolver novedades.
+// modo: "preparar" | "verificar" | "resolver" | "revertir".
+// Quien verifica ve serial, fecha y hora del sello, pero NO la foto que tomó quien preparó (solo la ven quienes resuelven novedades).
+import { useEffect, useState } from "react";
+import ModalShell from "@/components/ModalShell";
+import StockInsuficienteModal from "@/components/StockInsuficienteModal";
+import { apiFetch, apiFetchFormData, apiFetchBlob } from "@/lib/api";
+import { hasPermission } from "@/lib/auth";
+
+const hoy = () => {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+};
+const ahora = () => {
+  const d = new Date();
+  return `${String(d.getHours()).padStart(2, "0")}:${String(d.getMinutes()).padStart(2, "0")}`;
+};
+const nombre = (u) => (u ? [u.nombre, u.apellido].filter(Boolean).join(" ") || u.usuario : "—");
+const fechaHora = (v) => (v ? new Date(v).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" }) : "—");
+
+const TITULOS = {
+  preparar: "Preparar y sellar la mezcla",
+  verificar: "Verificar el sello",
+  resolver: "Resolver novedad del sello",
+  revertir: "Revertir la preparación",
+};
+
+// Foto protegida (solo para quienes resuelven novedades).
+function FotoSello({ uuid, titulo }) {
+  const [url, setUrl] = useState(null);
+  useEffect(() => {
+    let objUrl = null;
+    apiFetchBlob(`/aspersiones/sellos/fotos/${uuid}`)
+      .then((b) => {
+        objUrl = URL.createObjectURL(b);
+        setUrl(objUrl);
+      })
+      .catch(() => setUrl(""));
+    return () => objUrl && URL.revokeObjectURL(objUrl);
+  }, [uuid]);
+  return (
+    <div className="text-center">
+      <div className="small text-secondary mb-1">{titulo}</div>
+      {url === null ? (
+        <div className="small text-secondary">Cargando foto…</div>
+      ) : url ? (
+        <a href={url} target="_blank" rel="noreferrer">
+          <img src={url} alt={titulo} className="rounded-3 border" style={{ maxWidth: "100%", maxHeight: 220, objectFit: "contain" }} />
+        </a>
+      ) : (
+        <div className="small text-danger">No se pudo cargar la foto</div>
+      )}
+    </div>
+  );
+}
+
+/** Resumen del sello para el detalle de la aspersión. */
+export function ResumenSello({ sello, bloqueada }) {
+  if (!sello) return null;
+  const verFotos = hasPermission("sanidad_vegetal.aspersiones.resolver_novedad");
+  return (
+    <div className="rounded-3 p-2 small" style={{ backgroundColor: bloqueada ? "#fef2f2" : "#f0fdf4" }}>
+      <div className="fw-semibold mb-1" style={{ color: bloqueada ? "#b91c1c" : "#166534" }}>
+        Sello de la mezcla{bloqueada ? " · bloqueada por novedad" : sello.verificada ? " · verificado" : " · pendiente de verificar"}
+      </div>
+      <div>
+        Serial <strong>{sello.serial}</strong> · {String(sello.fechaSello).slice(0, 10)} {sello.horaSello} · sellado por {nombre(sello.selladoPor)}
+      </div>
+      {sello.verificaciones?.length > 0 && (
+        <ul className="mb-0 mt-1 ps-3">
+          {sello.verificaciones.map((v) => (
+            <li key={v.uuid}>
+              {v.resultado === "NORMAL" ? "Normal" : <span className="text-danger fw-semibold">Con novedad</span>} · {nombre(v.verificadoPor)} · {fechaHora(v.verificadoEn)}
+              {v.observacion ? ` · ${v.observacion}` : ""}
+              {v.resueltaEn ? ` · resuelta: ${v.resolucion}` : ""}
+            </li>
+          ))}
+        </ul>
+      )}
+      {verFotos && (
+        <div className="d-flex flex-wrap gap-3 mt-2">
+          <div style={{ width: 180 }}>
+            <FotoSello uuid={sello.fotoUuid} titulo="Al sellar" />
+          </div>
+          {sello.verificaciones?.slice(0, 3).map((v) => (
+            <div key={v.uuid} style={{ width: 180 }}>
+              <FotoSello uuid={v.uuid} titulo={`Verificación ${fechaHora(v.verificadoEn)}`} />
+            </div>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function SelloDronModal({ modo, aspersion: a, onClose, onListo }) {
+  const [serial, setSerial] = useState("");
+  const [fecha, setFecha] = useState(hoy());
+  const [hora, setHora] = useState(ahora());
+  const [foto, setFoto] = useState(null);
+  const [resultado, setResultado] = useState("NORMAL");
+  const [texto, setTexto] = useState("");
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState("");
+  const [advertencias, setAdvertencias] = useState(null);
+  const sello = a?.sello;
+
+  async function enviar(forzar = false) {
+    setError("");
+    if ((modo === "preparar" || modo === "verificar") && !foto) return setError("Toma o adjunta la foto del sello.");
+    if (modo === "preparar" && !serial.trim()) return setError("Escribe el serial del sello.");
+    if (modo === "verificar" && resultado === "NOVEDAD" && !texto.trim()) return setError("Describe la novedad del sello.");
+    if ((modo === "resolver" || modo === "revertir") && texto.trim().length < 3) return setError("Escribe el motivo.");
+    setGuardando(true);
+    try {
+      let r;
+      if (modo === "preparar") {
+        const fd = new FormData();
+        fd.append("serial", serial.trim());
+        fd.append("fechaSello", fecha);
+        fd.append("horaSello", hora);
+        fd.append("forzarSaldoNegativo", forzar ? "true" : "false");
+        fd.append("foto", foto);
+        r = await apiFetchFormData(`/aspersiones/${a.uuid}/preparar`, fd);
+        if (r?.requiereConfirmacion) {
+          setAdvertencias(r.advertencias || []);
+          return;
+        }
+      } else if (modo === "verificar") {
+        const fd = new FormData();
+        fd.append("resultado", resultado);
+        if (texto.trim()) fd.append("observacion", texto.trim());
+        fd.append("foto", foto);
+        r = await apiFetchFormData(`/aspersiones/${a.uuid}/verificar-sello`, fd);
+      } else if (modo === "resolver") {
+        r = await apiFetch(`/aspersiones/${a.uuid}/resolver-novedad`, { method: "POST", body: JSON.stringify({ resolucion: texto.trim() }) });
+      } else {
+        r = await apiFetch(`/aspersiones/${a.uuid}/revertir-preparacion`, { method: "POST", body: JSON.stringify({ motivo: texto.trim() }) });
+      }
+      onListo?.(r?.aspersion || r);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  if (advertencias) {
+    return (
+      <StockInsuficienteModal
+        advertencias={advertencias}
+        onCancelar={() => setAdvertencias(null)}
+        onContinuar={() => {
+          setAdvertencias(null);
+          enviar(true);
+        }}
+        textoContinuar="Preparar de todas formas"
+      />
+    );
+  }
+
+  return (
+    <ModalShell title={TITULOS[modo]} onClose={onClose} width="34rem" height="auto">
+      <form
+        onSubmit={(e) => {
+          e.preventDefault();
+          enviar(false);
+        }}
+      >
+        <div className="rounded-3 p-2 mb-3 small" style={{ backgroundColor: "#f0fdf4" }}>
+          <strong>{a.numero}</strong> · {a.finca?.nombre} · {Number(a.hectareas)} ha · Dron
+        </div>
+
+        {modo === "preparar" && (
+          <>
+            <p className="small text-secondary">
+              Al preparar, <strong>toda la mezcla sale del inventario</strong>. Ponle el sello y registra sus datos y una foto.
+            </p>
+            <div className="mb-2">
+              <label className="form-label small fw-medium mb-1">Serial del sello *</label>
+              <input className="form-control form-control-sm rounded-3" value={serial} maxLength={100} onChange={(e) => setSerial(e.target.value)} autoFocus />
+            </div>
+            <div className="row g-2 mb-2">
+              <div className="col-6">
+                <label className="form-label small fw-medium mb-1">Fecha *</label>
+                <input type="date" className="form-control form-control-sm rounded-3" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+              </div>
+              <div className="col-6">
+                <label className="form-label small fw-medium mb-1">Hora *</label>
+                <input type="time" className="form-control form-control-sm rounded-3" value={hora} onChange={(e) => setHora(e.target.value)} />
+              </div>
+            </div>
+          </>
+        )}
+
+        {(modo === "verificar" || modo === "resolver") && sello && (
+          <div className="rounded-3 border p-2 mb-3 small">
+            <div className="text-secondary">Datos del sello registrados al preparar</div>
+            <div>
+              Serial <strong>{sello.serial}</strong> · {String(sello.fechaSello).slice(0, 10)} · {sello.horaSello}
+            </div>
+          </div>
+        )}
+
+        {modo === "verificar" && (
+          <>
+            <p className="small text-secondary">Revisa que el serial coincida y que el sello no esté roto ni adulterado. Toma una foto del sello como está ahora.</p>
+            <div className="mb-2">
+              <div className="form-check form-check-inline">
+                <input className="form-check-input" type="radio" id="sello-normal" checked={resultado === "NORMAL"} onChange={() => setResultado("NORMAL")} />
+                <label className="form-check-label small" htmlFor="sello-normal">
+                  Está normal
+                </label>
+              </div>
+              <div className="form-check form-check-inline">
+                <input className="form-check-input" type="radio" id="sello-novedad" checked={resultado === "NOVEDAD"} onChange={() => setResultado("NOVEDAD")} />
+                <label className="form-check-label small text-danger" htmlFor="sello-novedad">
+                  Tiene novedad
+                </label>
+              </div>
+            </div>
+            {resultado === "NOVEDAD" && (
+              <div className="mb-2">
+                <label className="form-label small fw-medium mb-1">¿Qué novedad tiene? *</label>
+                <textarea className="form-control form-control-sm rounded-3" rows={2} value={texto} onChange={(e) => setTexto(e.target.value)} />
+                <div className="form-text small">La aspersión quedará bloqueada hasta que un supervisor la resuelva.</div>
+              </div>
+            )}
+          </>
+        )}
+
+        {(modo === "preparar" || modo === "verificar") && (
+          <div className="mb-2">
+            <label className="form-label small fw-medium mb-1">Foto del sello *</label>
+            <input type="file" accept="image/*" capture="environment" className="form-control form-control-sm rounded-3" onChange={(e) => setFoto(e.target.files?.[0] || null)} />
+          </div>
+        )}
+
+        {modo === "resolver" && (
+          <>
+            {sello && <ResumenSello sello={sello} bloqueada />}
+            <div className="my-2">
+              <label className="form-label small fw-medium mb-1">Resolución *</label>
+              <textarea className="form-control form-control-sm rounded-3" rows={2} value={texto} onChange={(e) => setTexto(e.target.value)} />
+              <div className="form-text small">
+                Se desbloquea y habrá que volver a verificar el sello. Si el sello fue adulterado, mejor revierte la preparación.
+              </div>
+            </div>
+          </>
+        )}
+
+        {modo === "revertir" && (
+          <div className="mb-2">
+            <p className="small text-secondary">La mezcla vuelve al inventario y se quita el sello. La aspersión queda programada para prepararla de nuevo.</p>
+            <label className="form-label small fw-medium mb-1">Motivo *</label>
+            <textarea className="form-control form-control-sm rounded-3" rows={2} value={texto} onChange={(e) => setTexto(e.target.value)} />
+          </div>
+        )}
+
+        {error && <div className="alert alert-danger py-2 small mb-2">{error}</div>}
+        <div className="d-flex justify-content-end gap-2 mt-3">
+          <button type="button" className="btn btn-sm btn-outline-secondary rounded-3" onClick={onClose} disabled={guardando}>
+            Cancelar
+          </button>
+          <button type="submit" className={`btn btn-sm rounded-3 ${modo === "revertir" ? "btn-danger" : "btn-brand"}`} disabled={guardando}>
+            {guardando
+              ? "Guardando..."
+              : modo === "preparar"
+                ? "Preparar y sellar"
+                : modo === "verificar"
+                  ? "Confirmar verificación"
+                  : modo === "resolver"
+                    ? "Resolver novedad"
+                    : "Revertir preparación"}
+          </button>
+        </div>
+      </form>
+    </ModalShell>
+  );
+}

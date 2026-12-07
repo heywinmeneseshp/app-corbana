@@ -7,6 +7,8 @@
 import { textoGalones } from "@/lib/galones";
 import { FiCheck, FiMail, FiCheckCircle, FiDownload } from "react-icons/fi";
 import ModalShell from "@/components/ModalShell";
+import { ResumenSello } from "@/components/aspersion/SelloDronModal";
+import { hasPermission } from "@/lib/auth";
 import { descargarDetalleAspersionPdf } from "@/lib/aspersionDetallePdf";
 
 
@@ -67,6 +69,7 @@ export default function DetalleAspersionModal({
   cargando,
   onClose,
   onEjecutar,
+  onSello,
   onEnviar,
   enviando = false,
   onRevisar,
@@ -82,7 +85,17 @@ export default function DetalleAspersionModal({
   // Flujo: se envía el aviso solo de una programada revisada, y se ejecuta solo con el aviso enviado. Ejecutada o cancelada ya no
   // muestra enviar ni revisar.
   const puedeEnviar = a?.estado === "PROGRAMADA" && revisada;
-  const puedeEjecutar = a?.estado === "PROGRAMADA" && Boolean(a?.correoEnviadoEn);
+  // Dron: además del aviso, la mezcla debe estar preparada y con el sello verificado.
+  const esDron = a?.medio === "DRON";
+  const puedeEjecutar = a?.estado === "PROGRAMADA" && Boolean(a?.correoEnviadoEn) && (!esDron || Boolean(a?.sello?.verificada));
+  const programada = a?.estado === "PROGRAMADA";
+  const accionesSello = [];
+  if (esDron && programada && onSello) {
+    if (!a.sello && hasPermission("sanidad_vegetal.aspersiones.preparar")) accionesSello.push(["preparar", "Preparar y sellar mezcla", "btn-outline-success"]);
+    if (a.sello && a.bloqueadaSello && hasPermission("sanidad_vegetal.aspersiones.resolver_novedad")) accionesSello.push(["resolver", "Resolver novedad del sello", "btn-outline-danger"]);
+    if (a.sello && !a.bloqueadaSello && !a.sello.verificada && hasPermission("sanidad_vegetal.aspersiones.verificar_sello")) accionesSello.push(["verificar", "Verificar sello", "btn-outline-warning"]);
+    if (a.sello && hasPermission("sanidad_vegetal.aspersiones.preparar")) accionesSello.push(["revertir", "Revertir preparación", "btn-link text-danger text-decoration-none"]);
+  }
   const ejecutada = a?.estado === "EJECUTADA";
   const componentes = a?.componentes || [];
 
@@ -298,6 +311,14 @@ export default function DetalleAspersionModal({
             </div>
           )}
 
+          {esDron && a.sello && (
+            <div className="mb-3">
+              <ResumenSello sello={a.sello} bloqueada={a.bloqueadaSello} />
+            </div>
+          )}
+          {esDron && programada && !a.sello && (
+            <div className="alert alert-warning py-2 small mb-3">Aspersión con dron: antes de ejecutar hay que preparar y sellar la mezcla, y luego verificar el sello.</div>
+          )}
           {a.observaciones && (
             <div className="mb-1">
               <div
@@ -314,6 +335,7 @@ export default function DetalleAspersionModal({
           {((puedeEnviar && onEnviar) ||
             (a.estado === "PROGRAMADA" && (onRevisar || onReprogramar)) ||
             (a.estado === "EJECUTADA" && onRevertir) ||
+            accionesSello.length > 0 ||
             (puedeEjecutar && onEjecutar)) && (
             <div className="d-flex flex-wrap align-items-center justify-content-end gap-2 border-top pt-3 mt-3">
               {a.estado === "PROGRAMADA" &&
@@ -375,6 +397,11 @@ export default function DetalleAspersionModal({
                   Reprogramar
                 </button>
               )}
+              {accionesSello.map(([modo, texto, clase]) => (
+                <button key={modo} type="button" className={`btn btn-sm rounded-3 ${clase}`} onClick={() => onSello(modo)}>
+                  {texto}
+                </button>
+              ))}
               {puedeEjecutar && onEjecutar && (
                 <button
                   type="button"

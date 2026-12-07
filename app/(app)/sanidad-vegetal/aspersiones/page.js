@@ -3,7 +3,7 @@
 import InfoModulo from "@/components/InfoModulo";
 import { Fragment, useEffect, useId, useMemo, useState, useRef } from "react";
 import ExcelJS from "exceljs";
-import { FiPlus, FiEdit2, FiTrash2, FiX, FiCheck, FiMail, FiLink, FiDownload, FiUploadCloud, FiEye, FiChevronLeft, FiChevronRight, FiChevronDown, FiCalendar, FiClock, FiCheckCircle, FiXCircle, FiSend, FiAlertTriangle, FiInfo, FiNavigation } from "react-icons/fi";
+import { FiPlus, FiEdit2, FiTrash2, FiX, FiCheck, FiMail, FiLink, FiDownload, FiUploadCloud, FiEye, FiChevronLeft, FiChevronRight, FiChevronDown, FiCalendar, FiClock, FiCheckCircle, FiXCircle, FiSend, FiAlertTriangle, FiInfo, FiNavigation, FiLock, FiShield } from "react-icons/fi";
 import BotonConfiguracion from "@/components/BotonConfiguracion";
 import { apiFetch, apiFetchFormData, apiUpload, apiFetchTodos } from "@/lib/api";
 import { hasPermission, getCurrentUser } from "@/lib/auth";
@@ -13,6 +13,7 @@ import ModalShell from "@/components/ModalShell";
 import StockInsuficienteModal from "@/components/StockInsuficienteModal";
 import DetalleAspersionModal from "@/components/aspersion/DetalleAspersionModal";
 import PilotoAsistentes from "@/components/aspersion/PilotoAsistentes";
+import SelloDronModal from "@/components/aspersion/SelloDronModal";
 import ConfigDestinatariosModal from "@/components/aspersion/ConfigDestinatariosModal";
 import { generarAvisoAspersionPdfBlob, verAvisoAspersionPdf } from "@/lib/aspersionExport";
 import { ubicarSemana, formatRangoSemana } from "@/lib/laborCalendarBuilder";
@@ -1719,6 +1720,8 @@ export default function AspersionesPage() {
   // ejecuta la aspersión y se guarda el comprobante en BORRADOR (ver
   // Sanidad Vegetal → Comprobante de aspersiones).
   const [ejecutarModal, setEjecutarModal] = useState(null);
+  // Dron: { modo: preparar | verificar | resolver | revertir, aspersion }.
+  const [selloModal, setSelloModal] = useState(null);
   // Detalle al hacer clic en la fila: { fila, aspersion, cargando }. `fila` es la del listado (la usa Ejecutar).
   const [detalleModal, setDetalleModal] = useState(null);
 
@@ -2434,7 +2437,41 @@ export default function AspersionesPage() {
                                 <FiEdit2 size={15} />
                               </button>
                             )}
-                            {a.estado === "PROGRAMADA" && (a.correoEnviadoEn || hasPermission("sanidad_vegetal.aspersiones.ejecutar_sin_aviso")) && hasPermission("sanidad_vegetal.aspersiones.ejecutar") && (
+                            {/* Dron: primero se prepara y sella la mezcla, luego se verifica el sello y solo entonces se ejecuta. */}
+                            {a.estado === "PROGRAMADA" && a.medio === "DRON" && !a.sello && hasPermission("sanidad_vegetal.aspersiones.preparar") && (
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-link p-1 d-inline-flex"
+                                style={{ color: "#166534" }}
+                                title="Preparar y sellar la mezcla (descuenta del inventario)"
+                                onClick={() => setSelloModal({ modo: "preparar", aspersion: a })}
+                              >
+                                <FiLock size={15} />
+                              </button>
+                            )}
+                            {a.estado === "PROGRAMADA" && a.medio === "DRON" && a.sello && a.bloqueadaSello && (
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-link p-1 d-inline-flex text-danger"
+                                title={hasPermission("sanidad_vegetal.aspersiones.resolver_novedad") ? "Sello con novedad: resolver" : "Sello con novedad: esperando a un supervisor"}
+                                disabled={!hasPermission("sanidad_vegetal.aspersiones.resolver_novedad")}
+                                onClick={() => setSelloModal({ modo: "resolver", aspersion: a })}
+                              >
+                                <FiAlertTriangle size={15} />
+                              </button>
+                            )}
+                            {a.estado === "PROGRAMADA" && a.medio === "DRON" && a.sello && !a.bloqueadaSello && !a.sello.verificada && hasPermission("sanidad_vegetal.aspersiones.verificar_sello") && (
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-link p-1 d-inline-flex"
+                                style={{ color: "#b45309" }}
+                                title="Verificar el sello de la mezcla antes de asperjar"
+                                onClick={() => setSelloModal({ modo: "verificar", aspersion: a })}
+                              >
+                                <FiShield size={15} />
+                              </button>
+                            )}
+                            {a.estado === "PROGRAMADA" && (a.medio !== "DRON" || a.sello?.verificada) && (a.correoEnviadoEn || hasPermission("sanidad_vegetal.aspersiones.ejecutar_sin_aviso")) && hasPermission("sanidad_vegetal.aspersiones.ejecutar") && (
                               <button
                                 type="button"
                                 className="btn btn-sm btn-link p-1 d-inline-flex"
@@ -4312,6 +4349,7 @@ export default function AspersionesPage() {
             aspersion={detalleModal.aspersion}
             cargando={detalleModal.cargando}
             onClose={() => setDetalleModal(null)}
+            onSello={(modo) => setSelloModal({ modo, aspersion: detalleModal.aspersion })}
             onReprogramar={
               hasPermission("sanidad_vegetal.aspersiones.editar")
                 ? () => setReprogramar({ aspersion: detalleModal.fila, fecha: String(detalleModal.fila.fecha).slice(0, 10), motivo: "" })
@@ -4339,6 +4377,20 @@ export default function AspersionesPage() {
                   }
                 : undefined
             }
+          />
+        )}
+        {selloModal && (
+          <SelloDronModal
+            modo={selloModal.modo}
+            aspersion={selloModal.aspersion}
+            onClose={() => setSelloModal(null)}
+            onListo={async (actualizada) => {
+              const fila = selloModal.aspersion;
+              setSelloModal(null);
+              if (actualizada?.uuid) actualizarFila(actualizada);
+              await load();
+              if (detalleModal?.fila?.uuid === fila.uuid) await refrescarDetalle(detalleModal.fila);
+            }}
           />
         )}
         {reprogramar && (
@@ -4419,9 +4471,32 @@ export default function AspersionesPage() {
                     className="form-control form-control-sm rounded-3"
                     disabled={ejecutarModal.completa}
                     value={ejecutarModal.hectareasAplicadas}
-                    onChange={(e) => setEjecutarModal((m) => ({ ...m, hectareasAplicadas: e.target.value }))}
+                    onChange={(e) => setEjecutarModal((m) => ({ ...m, hectareasAplicadas: e.target.value, galonesUsados: "" }))}
                   />
                 </div>
+                {/* Dron suspendido: se escriben los galones que se alcanzaron a asperjar y se calculan las hectáreas. */}
+                {ejecutarModal.aspersion.medio === "DRON" && !ejecutarModal.completa && Number(ejecutarModal.aspersion.galonesProgramados) > 0 && (
+                  <div className="col-12 col-md-6">
+                    <label className="form-label small fw-medium mb-1">Galones usados</label>
+                    <input
+                      type="number"
+                      step="0.01"
+                      min="0.01"
+                      className="form-control form-control-sm rounded-3"
+                      value={ejecutarModal.galonesUsados ?? ""}
+                      onChange={(e) => {
+                        const gal = e.target.value;
+                        const total = Number(ejecutarModal.aspersion.galonesProgramados);
+                        const ha = Number(ejecutarModal.aspersion.hectareas);
+                        const calc = Number(gal) > 0 ? Math.round(((Number(gal) * ha) / total) * 100) / 100 : "";
+                        setEjecutarModal((m) => ({ ...m, galonesUsados: gal, hectareasAplicadas: calc === "" ? "" : String(Math.min(calc, ha)) }));
+                      }}
+                    />
+                    <div className="form-text small">
+                      De {Number(ejecutarModal.aspersion.galonesProgramados).toLocaleString("es-CO", { maximumFractionDigits: 2 })} gal preparados. Lo que queda se continúa otro día y se vuelve a verificar el sello.
+                    </div>
+                  </div>
+                )}
               </div>
                 {(() => {
                   const prog = Number(ejecutarModal.aspersion.hectareas);
@@ -4521,13 +4596,17 @@ export default function AspersionesPage() {
                 )}
                 <div className="d-flex align-items-center justify-content-between mt-2 mb-1">
                   <span className="small fw-semibold">Insumos adicionales</span>
-                  <button
-                    type="button"
-                    className="btn btn-link btn-sm p-0 text-decoration-none"
-                    onClick={() => setEjecutarModal((m) => ({ ...m, adicionales: [...m.adicionales, { key: Date.now(), articuloUuid: "", cantidad: "" }] }))}
-                  >
-                    Agregar insumo
-                  </button>
+                  {ejecutarModal.aspersion.medio === "DRON" ? (
+                    <span className="small text-secondary">No aplica: la mezcla ya está sellada</span>
+                  ) : (
+                    <button
+                      type="button"
+                      className="btn btn-link btn-sm p-0 text-decoration-none"
+                      onClick={() => setEjecutarModal((m) => ({ ...m, adicionales: [...m.adicionales, { key: Date.now(), articuloUuid: "", cantidad: "" }] }))}
+                    >
+                      Agregar insumo
+                    </button>
+                  )}
                 </div>
                 {ejecutarModal.adicionales.map((ad) => {
                   const cambiar = (patch) => setEjecutarModal((m) => ({ ...m, adicionales: m.adicionales.map((x) => (x.key === ad.key ? { ...x, ...patch } : x)) }));
