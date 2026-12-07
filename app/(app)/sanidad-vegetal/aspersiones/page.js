@@ -1723,7 +1723,7 @@ export default function AspersionesPage() {
   const [ejecutarModal, setEjecutarModal] = useState(null);
   // Dron: { modo: preparar | verificar | resolver | revertir, aspersion }.
   const [selloModal, setSelloModal] = useState(null);
-  const [trazabilidadSellos, setTrazabilidadSellos] = useState(false);
+  const [trazabilidadSellos, setTrazabilidadSellos] = useState(null); // uuid del sello a ver
   // Detalle al hacer clic en la fila: { fila, aspersion, cargando }. `fila` es la del listado (la usa Ejecutar).
   const [detalleModal, setDetalleModal] = useState(null);
 
@@ -2321,16 +2321,6 @@ export default function AspersionesPage() {
                 >
                   <FiDownload /> Excel
                 </button>
-                {["resolver_novedad", "verificar_sello", "preparar"].some((p) => hasPermission(`sanidad_vegetal.aspersiones.${p}`)) && (
-                  <button
-                    type="button"
-                    className="btn btn-sm btn-outline-secondary rounded-3 d-flex align-items-center gap-2"
-                    onClick={() => setTrazabilidadSellos(true)}
-                    title="Quién selló cada mezcla de dron, sus verificaciones y novedades"
-                  >
-                    <FiShield /> Trazabilidad de sellos
-                  </button>
-                )}
                 {hasPermission("sanidad_vegetal.aspersiones.crear") && (
                   <button
                     type="button"
@@ -2497,6 +2487,16 @@ export default function AspersionesPage() {
                                 onClick={() => setSelloModal({ modo: "preparar", aspersion: a })}
                               >
                                 <FiLock size={15} />
+                              </button>
+                            )}
+                            {a.sello && ["resolver_novedad", "verificar_sello", "preparar", "ejecutar"].some((p) => hasPermission(`sanidad_vegetal.aspersiones.${p}`)) && (
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-link p-1 d-inline-flex text-secondary"
+                                title="Trazabilidad del sello: quién lo puso, verificaciones, novedades y fotos"
+                                onClick={() => setTrazabilidadSellos(a.sello.uuid)}
+                              >
+                                <FiShield size={15} />
                               </button>
                             )}
                             {a.estado === "PROGRAMADA" && a.medio === "DRON" && a.sello && a.bloqueadaSello && (
@@ -4418,7 +4418,7 @@ export default function AspersionesPage() {
             }
           />
         )}
-        {trazabilidadSellos && <TrazabilidadSellosModal onClose={() => setTrazabilidadSellos(false)} />}
+        {trazabilidadSellos && <TrazabilidadSellosModal selloUuid={trazabilidadSellos} onClose={() => setTrazabilidadSellos(null)} />}
         {selloModal && (
           <SelloDronModal
             modo={selloModal.modo}

@@ -69,16 +69,16 @@ function DetalleSello({ s }) {
   );
 }
 
-export default function TrazabilidadSellosModal({ onClose }) {
+export default function TrazabilidadSellosModal({ selloUuid, onClose }) {
   const [filtros, setFiltros] = useState({ search: "", fechaDesde: "", fechaHasta: "" });
   const [items, setItems] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
-  const [abierto, setAbierto] = useState(null);
+  const [abierto, setAbierto] = useState(selloUuid || null);
 
   useEffect(() => {
     const t = setTimeout(() => {
-      const qs = new URLSearchParams(Object.entries(filtros).filter(([, v]) => v)).toString();
+      const qs = new URLSearchParams(selloUuid ? { selloUuid } : Object.entries(filtros).filter(([, v]) => v)).toString();
       setCargando(true);
       apiFetch(`/aspersiones/sellos/trazabilidad${qs ? `?${qs}` : ""}`)
         .then((r) => {
@@ -89,13 +89,13 @@ export default function TrazabilidadSellosModal({ onClose }) {
         .finally(() => setCargando(false));
     }, 300);
     return () => clearTimeout(t);
-  }, [filtros]);
+  }, [filtros, selloUuid]);
 
   const set = (k) => (e) => setFiltros((f) => ({ ...f, [k]: e.target.value }));
 
   return (
-    <ModalShell title="Trazabilidad de sellos (dron)" onClose={onClose} width="60rem" height="auto">
-      <div className="d-flex flex-wrap gap-2 mb-3">
+    <ModalShell title={selloUuid ? "Trazabilidad del sello" : "Trazabilidad de sellos (dron)"} onClose={onClose} width="60rem" height="auto">
+      <div className={selloUuid ? "d-none" : "d-flex flex-wrap gap-2 mb-3"}>
         <input className="form-control form-control-sm" style={{ maxWidth: 240 }} placeholder="Serial o número de aspersión" value={filtros.search} onChange={set("search")} />
         <input type="date" className="form-control form-control-sm" style={{ maxWidth: 160 }} value={filtros.fechaDesde} onChange={set("fechaDesde")} title="Sellado desde" />
         <input type="date" className="form-control form-control-sm" style={{ maxWidth: 160 }} value={filtros.fechaHasta} onChange={set("fechaHasta")} title="Sellado hasta" />
