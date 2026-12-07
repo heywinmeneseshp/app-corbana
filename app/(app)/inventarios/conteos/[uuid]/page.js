@@ -12,6 +12,7 @@ import ModalShell from "@/components/ModalShell";
 
 const ESTADOS = {
   BORRADOR: { texto: "En conteo", bg: "#fef3c7", fg: "#92400e" },
+  POR_APROBAR: { texto: "Por aprobar", bg: "#dbeafe", fg: "#1e40af" },
   CERRADO: { texto: "Cerrado", bg: "#dcfce7", fg: "#166534" },
   ANULADO: { texto: "Anulado", bg: "#f1f5f9", fg: "#475569" },
 };
@@ -38,11 +39,11 @@ function CerrarModal({ conteo, ajustes, motivos, onClose, onCerrado }) {
   }
 
   return (
-    <ModalShell title={`Cerrar conteo ${conteo.documento}`} onClose={onClose}>
+    <ModalShell title={`Aprobar conteo ${conteo.documento}`} onClose={onClose}>
       <div className="d-flex flex-column gap-3">
         <p className="small mb-0">
           Se registrarán <strong>{ajustes}</strong> ajuste(s) en el kárdex de <strong>{conteo.almacen.nombre}</strong> y las existencias quedarán iguales a lo contado. Los artículos sin cantidad digitada no se
-          ajustan. Un conteo cerrado no se puede modificar.
+          ajustan. Un conteo aprobado no se puede modificar.
         </p>
         <div>
           <label className="form-label small fw-bold text-dark mb-1">Motivo del ajuste</label>
@@ -64,7 +65,7 @@ function CerrarModal({ conteo, ajustes, motivos, onClose, onCerrado }) {
             Cancelar
           </button>
           <button type="button" className="btn btn-success btn-sm rounded-1 px-4" disabled={!motivoUuid || guardando} onClick={cerrar}>
-            {guardando ? "Cerrando..." : "Cerrar y aplicar ajustes"}
+            {guardando ? "Aprobando..." : "Aprobar y aplicar ajustes"}
           </button>
         </div>
       </div>
@@ -85,7 +86,8 @@ export default function ConteoDetallePage() {
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
   const puedeCrear = hasPermission("inventario.conteos.crear");
-  const puedeCerrar = hasPermission("inventario.conteos.cerrar");
+  // Los ajustes solo los aplica quien tiene el permiso de aprobar conteos.
+  const puedeAprobar = hasPermission("inventario.conteos.aprobar");
 
   const cargar = useCallback(async () => {
     try {
@@ -166,8 +168,26 @@ export default function ConteoDetallePage() {
     }
   }
 
-  async function abrirCierre() {
-    if (await guardar()) setCerrando(true);
+  async function enviarAprobacion() {
+    if (!(await guardar())) return;
+    if (!window.confirm("¿Enviar el conteo a aprobación? Ya no se podrá digitar hasta que lo aprueben o lo devuelvan.")) return;
+    try {
+      await apiFetch(`/inventarios/conteos/${uuid}/enviar`, { method: "POST" });
+      cargar();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
+
+  async function devolver() {
+    const motivo = window.prompt("¿Por qué se devuelve el conteo? (quien contó lo verá para corregir)");
+    if (!motivo || motivo.trim().length < 3) return;
+    try {
+      await apiFetch(`/inventarios/conteos/${uuid}/rechazar`, { method: "POST", body: JSON.stringify({ motivo: motivo.trim() }) });
+      cargar();
+    } catch (err) {
+      setError(err.message);
+    }
   }
 
   async function anular() {
@@ -211,6 +231,10 @@ export default function ConteoDetallePage() {
               {conteo.motivo ? ` · Motivo: ${conteo.motivo.nombre}` : ""}
               {conteo.observaciones ? ` · ${conteo.observaciones}` : ""}
             </div>
+            {conteo.estado === "BORRADOR" && conteo.rechazo && <div className="small text-danger mt-1">Devuelto para corregir: {conteo.rechazo}</div>}
+            {conteo.estado === "POR_APROBAR" && (
+              <div className="small text-primary mt-1">Enviado a aprobación {conteo.enviadoAt ? new Date(conteo.enviadoAt).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" }) : ""}</div>
+            )}
           </div>
           <div className="text-end small">
             <div>
@@ -327,12 +351,35 @@ export default function ConteoDetallePage() {
                   <FiSave /> {guardando ? "Guardando..." : `Guardar${sucios.size > 0 ? ` (${sucios.size})` : ""}`}
                 </button>
               )}
-              {puedeCerrar && (
-                <button type="button" className="btn btn-success btn-sm rounded-1 px-4" disabled={guardando || totales.contados === 0} onClick={abrirCierre}>
-                  Cerrar conteo
+              {puedeCrear && (
+                <button type="button" className="btn btn-primary btn-sm rounded-1 px-4" disabled={guardando || totales.contados === 0} onClick={enviarAprobacion}>
+                  Enviar a aprobación
                 </button>
               )}
             </div>
+          </div>
+        )}
+        {conteo.estado === "POR_APROBAR" && (
+          <div className="d-flex flex-wrap justify-content-between gap-2">
+            {puedeCrear ? (
+              <button type="button" className="btn btn-outline-danger btn-sm rounded-1" onClick={anular}>
+                Anular conteo
+              </button>
+            ) : (
+              <span />
+            )}
+            {puedeAprobar ? (
+              <div className="d-flex gap-2">
+                <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" onClick={devolver}>
+                  Devolver para corregir
+                </button>
+                <button type="button" className="btn btn-success btn-sm rounded-1 px-4" onClick={() => setCerrando(true)}>
+                  Aprobar y aplicar ajustes
+                </button>
+              </div>
+            ) : (
+              <span className="small text-secondary">Esperando a que lo apruebe quien tiene el permiso.</span>
+            )}
           </div>
         )}
       </div>

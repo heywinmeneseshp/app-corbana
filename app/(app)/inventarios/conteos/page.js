@@ -14,6 +14,7 @@ import InfoModulo from "@/components/InfoModulo";
 
 const ESTADOS = {
   BORRADOR: { texto: "En conteo", bg: "#fef3c7", fg: "#92400e" },
+  POR_APROBAR: { texto: "Por aprobar", bg: "#dbeafe", fg: "#1e40af" },
   CERRADO: { texto: "Cerrado", bg: "#dcfce7", fg: "#166534" },
   ANULADO: { texto: "Anulado", bg: "#f1f5f9", fg: "#475569" },
 };
@@ -195,6 +196,7 @@ export default function ConteosPage() {
               <select className="form-select form-select-sm rounded-1" value={filtros.estado} onChange={(e) => setFiltros((f) => ({ ...f, estado: e.target.value }))}>
                 <option value="">Todos</option>
                 <option value="BORRADOR">En conteo</option>
+                <option value="POR_APROBAR">Por aprobar</option>
                 <option value="CERRADO">Cerrado</option>
                 <option value="ANULADO">Anulado</option>
               </select>
