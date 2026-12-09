@@ -928,10 +928,10 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
             </label>
           )}
           <div className="btn-group btn-group-sm" role="group" title="Ver las columnas de producto en cajas o en contenedores">
-            <button type="button" className={`btn btn-sm ${unidadVista === "cajas" ? "btn-success" : "btn-outline-secondary"}`} onClick={() => setUnidadVista("cajas")}>
+            <button type="button" className={`btn btn-sm ${unidadVista === "cajas" ? "btn-success" : "btn-outline-secondary"}`} style={{ width: 92, padding: "1px 6px", fontSize: "0.75rem" }} onClick={() => setUnidadVista("cajas")}>
               Cajas
             </button>
-            <button type="button" className={`btn btn-sm ${unidadVista === "contenedores" ? "btn-success" : "btn-outline-secondary"}`} onClick={() => setUnidadVista("contenedores")}>
+            <button type="button" className={`btn btn-sm ${unidadVista === "contenedores" ? "btn-success" : "btn-outline-secondary"}`} style={{ width: 92, padding: "1px 6px", fontSize: "0.75rem" }} onClick={() => setUnidadVista("contenedores")}>
               Contenedores
             </button>
           </div>
