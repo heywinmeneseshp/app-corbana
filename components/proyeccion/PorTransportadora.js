@@ -132,10 +132,21 @@ export default function PorTransportadora({ resultado, productos, ajustes, puede
     ws.addRow([]);
     const cab = ws.addRow(["Semana", ...vx.columnas.map(vx.titulo), ...(vx.conTotal ? ["Total"] : [])]);
     cab.font = { bold: true, color: { argb: "FFFFFFFF" } };
-    cab.eachCell((c) => (c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F7A3A" } }));
+    cab.eachCell((c) => (c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF166534" } }));
     const r1 = (n) => Math.round(n * 10) / 10;
     for (const f of calculo.filas) ws.addRow([f.semanaCodigo, ...vx.columnas.map((c) => r1(vx.valor(f, c))), ...(vx.conTotal ? [r1(vx.total(f))] : [])]);
     ws.addRow(["Total", ...vx.columnas.map((c) => r1(calculo.filas.reduce((a, f) => a + vx.valor(f, c), 0))), ...(vx.conTotal ? [r1(calculo.filas.reduce((a, f) => a + vx.total(f), 0))] : [])]).font = { bold: true };
+    // Todo centrado; la fila Total con el mismo color del encabezado.
+    const ultima = ws.rowCount;
+    for (let n = 3; n <= ultima; n += 1) {
+      ws.getRow(n).eachCell({ includeEmpty: true }, (c) => {
+        c.alignment = { horizontal: "center", vertical: "middle" };
+        if (n === ultima) {
+          c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF166534" } };
+          c.font = { bold: true, color: { argb: "FFFFFFFF" } };
+        }
+      });
+    }
     ws.columns.forEach((c, i) => {
       c.width = i === 0 ? 12 : 18;
       if (i > 0) c.numFmt = "#,##0.0";
