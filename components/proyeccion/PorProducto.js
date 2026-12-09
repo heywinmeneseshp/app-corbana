@@ -18,6 +18,10 @@ const mesDe = (fecha) => {
 const encabezado = { background: "#166534", color: "#fff" };
 const primeraCol = "#e8f6ee";
 const pie = "#d1ecdc";
+// Barra de opciones: todos los controles con la misma altura (31 px, como btn-sm / form-select-sm).
+const ALTO = 31;
+const segmento = { background: "#e6eee8", borderRadius: 8, height: ALTO, padding: 3, gap: 2, alignItems: "center" };
+const botonSegmento = (activo, ancho) => ({ borderRadius: 6, fontSize: "0.78rem", height: ALTO - 6, padding: "0 12px", minWidth: ancho, lineHeight: 1, background: activo ? "#fff" : "transparent", color: activo ? "#166534" : "#4b6354", fontWeight: activo ? 700 : 500, boxShadow: activo ? "0 1px 2px rgba(20,83,45,0.18)" : "none" });
 
 // Escenario de cajas que se reparte: el mismo rango de la proyección (conservador = p25, normal, optimista = p75).
 const ESCENARIOS = [
@@ -897,7 +901,7 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
       ) : (
         <>
           <div className="d-flex flex-wrap align-items-center gap-3 mb-2">
-          <div className="d-inline-flex gap-1 p-1" style={{ background: "#e6eee8", borderRadius: 8 }}>
+          <div className="d-inline-flex" style={segmento}>
             {[
               ["semana", "Por semana"],
               ["mes", "Total por mes"],
@@ -906,7 +910,7 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
                 key={id}
                 type="button"
                 className="btn btn-sm border-0"
-                style={{ borderRadius: 6, fontSize: "0.78rem", padding: "2px 10px", background: periodo === id ? "#fff" : "transparent", color: periodo === id ? "#166534" : "#4b6354", fontWeight: periodo === id ? 700 : 500, boxShadow: periodo === id ? "0 1px 2px rgba(20,83,45,0.18)" : "none" }}
+                style={botonSegmento(periodo === id, 104)}
                 onClick={() => setPeriodo(id)}
               >
                 {label}
@@ -927,18 +931,20 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
               Totalizar meses
             </label>
           )}
-          <div className="btn-group btn-group-sm" role="group" title="Ver las columnas de producto en cajas o en contenedores">
-            <button type="button" className={`btn btn-sm ${unidadVista === "cajas" ? "btn-success" : "btn-outline-secondary"}`} style={{ width: 92, padding: "1px 6px", fontSize: "0.75rem" }} onClick={() => setUnidadVista("cajas")}>
-              Cajas
-            </button>
-            <button type="button" className={`btn btn-sm ${unidadVista === "contenedores" ? "btn-success" : "btn-outline-secondary"}`} style={{ width: 92, padding: "1px 6px", fontSize: "0.75rem" }} onClick={() => setUnidadVista("contenedores")}>
-              Contenedores
-            </button>
+          <div className="d-inline-flex" style={segmento} title="Ver las columnas de producto en cajas o en contenedores">
+            {[
+              ["cajas", "Cajas"],
+              ["contenedores", "Contenedores"],
+            ].map(([id, label]) => (
+              <button key={id} type="button" className="btn btn-sm border-0" style={botonSegmento(unidadVista === id, 104)} onClick={() => setUnidadVista(id)}>
+                {label}
+              </button>
+            ))}
           </div>
           {abreviaturas && Object.keys(abreviaturas).length > 0 && (
             <select
               className="form-select form-select-sm"
-              style={{ width: "auto" }}
+              style={{ width: "auto", height: ALTO, fontSize: "0.8rem" }}
               value={usarAbrev ? "abrev" : "nombre"}
               onChange={(e) => {
                 setUsarAbrev(e.target.value === "abrev");
@@ -959,7 +965,7 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
           {filtroCliente && (
             <div className="d-flex align-items-center gap-2">
               <span className="small text-secondary">Cliente</span>
-              <select className="form-select form-select-sm" style={{ width: "auto" }} value={cliente} onChange={(e) => setCliente(e.target.value)} title={clientesDisponibles.length ? "Ver solo las cajas de los productos de un cliente" : "Los productos aún no tienen cliente asignado (Maestros → Productos)"}>
+              <select className="form-select form-select-sm" style={{ width: "auto", height: ALTO, fontSize: "0.8rem" }} value={cliente} onChange={(e) => setCliente(e.target.value)} title={clientesDisponibles.length ? "Ver solo las cajas de los productos de un cliente" : "Los productos aún no tienen cliente asignado (Maestros → Productos)"}>
                 <option value="">Todos</option>
                 {clientesDisponibles.map((c) => (
                   <option key={c} value={c}>
@@ -972,13 +978,13 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
           {!soloNormal && (
           <div className="d-flex align-items-center gap-2">
             <span className="small text-secondary">Escenario</span>
-            <div className="d-inline-flex gap-1 p-1" style={{ background: "#e6eee8", borderRadius: 8 }} title="Conservador = p25 y optimista = p75 del rango de la proyección">
+            <div className="d-inline-flex" style={segmento} title="Conservador = p25 y optimista = p75 del rango de la proyección">
               {ESCENARIOS.map((e) => (
                 <button
                   key={e.id}
                   type="button"
                   className="btn btn-sm border-0"
-                  style={{ borderRadius: 6, fontSize: "0.78rem", padding: "2px 10px", background: escenario === e.id ? "#fff" : "transparent", color: escenario === e.id ? "#166534" : "#4b6354", fontWeight: escenario === e.id ? 700 : 500, boxShadow: escenario === e.id ? "0 1px 2px rgba(20,83,45,0.18)" : "none" }}
+                  style={botonSegmento(escenario === e.id, 96)}
                   onClick={() => setEscenario(e.id)}
                 >
                   {e.label}
@@ -989,11 +995,11 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
           )}
           <div className="ms-auto" />
           {onEnviar && (
-            <button type="button" className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" onClick={() => descargarExcel("enviar")} title="Enviar este Excel por correo">
+            <button type="button" className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" style={{ height: ALTO, fontSize: "0.8rem" }} onClick={() => descargarExcel("enviar")} title="Enviar este Excel por correo">
               <FiSend /> Enviar
             </button>
           )}
-          <button type="button" className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" onClick={() => descargarExcel()}>
+          <button type="button" className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" style={{ height: ALTO, fontSize: "0.8rem" }} onClick={() => descargarExcel()}>
             <FiDownload /> Descargar Excel
           </button>
           </div>
