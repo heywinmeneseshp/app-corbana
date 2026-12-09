@@ -1718,7 +1718,7 @@
    "titulo": "Apertura de almacén",
    "items": [
     "En Inicio → «Apertura de almacén» ves los almacenes con precinto y su estado (sellado, abierto, con novedad).",
-    "«Cerrar un almacén con precinto» permite sellar por primera vez cualquier almacén, también sin señal.",
+    "Un almacén nuevo se sella por primera vez desde la web («Cerrar un almacén con precinto»); después aparece en el celular para abrirlo y cerrarlo.",
     "Cerrar: serial, fotos y firma. Abrir: verás el serial y las fotos del cierre para comparar; escribe el serial encontrado.",
     "Si no coincide o el precinto está roto, escribe la observación: se avisa a los supervisores."
    ]
