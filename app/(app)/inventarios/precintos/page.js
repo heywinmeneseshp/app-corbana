@@ -3,12 +3,13 @@
 // Precintos de seguridad: almacenes con el protocolo (p. ej. contenedores), su estado, cerrar/abrir, y el histórico de
 // aperturas y cierres. El protocolo se activa por almacén en Inventarios → Almacenes ("Usa precinto de seguridad").
 import { useCallback, useEffect, useState } from "react";
-import { FiAlertTriangle, FiList, FiLock, FiUnlock } from "react-icons/fi";
+import { FiAlertTriangle, FiList, FiLock, FiPlus, FiUnlock } from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
 import { hasPermission } from "@/lib/auth";
 import RequirePermission from "@/components/RequirePermission";
 import PrecintoModal from "@/components/almacen/PrecintoModal";
 import TrazabilidadPrecintoModal from "@/components/almacen/TrazabilidadPrecintoModal";
+import ModalShell from "@/components/ModalShell";
 
 const nombre = (u) => (u ? [u.nombre, u.apellido].filter(Boolean).join(" ") || u.usuario : "—");
 const fechaHora = (v) => (v ? new Date(v).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" }) : "—");
@@ -44,6 +45,18 @@ export default function PrecintosPage() {
   const [modal, setModal] = useState(null); // { modo, almacen }
   const [trazabilidad, setTrazabilidad] = useState(null);
   const puedeRegistrar = hasPermission("inventario.almacenes.precinto_registrar");
+  // Elegir otro almacén para cerrarlo con precinto por primera vez (el protocolo se activa con ese cierre).
+  const [elegir, setElegir] = useState(null); // null | { lista, uuid }
+
+  const abrirElegir = () => {
+    setElegir({ lista: null, uuid: "" });
+    apiFetch("/inventarios/almacenes/precintos/disponibles")
+      .then((lista) => setElegir((e) => e && { ...e, lista }))
+      .catch((e) => {
+        setElegir(null);
+        setError(e.message);
+      });
+  };
 
   const cargarAlmacenes = useCallback(() => {
     apiFetch("/inventarios/almacenes/precintos")
@@ -73,11 +86,16 @@ export default function PrecintosPage() {
   return (
     <RequirePermission anyOf={["inventario.almacenes.precinto_ver", "inventario.almacenes.precinto_registrar"]}>
       <div className="p-4 p-md-5">
-        <div className="mb-4">
-          <h1 className="fw-bold h3 mb-1">Apertura de almacén</h1>
-          <p className="text-secondary mb-0">
-            Cierre y apertura de bodegas y almacenes con precinto de seguridad. Se activa por almacén en Inventarios → Almacenes.
-          </p>
+        <div className="mb-4 d-flex flex-wrap justify-content-between align-items-start gap-2">
+          <div>
+            <h1 className="fw-bold h3 mb-1">Apertura de almacén</h1>
+            <p className="text-secondary mb-0">Cierre y apertura de bodegas y almacenes con precinto de seguridad, con fotos y firma.</p>
+          </div>
+          {puedeRegistrar && (
+            <button type="button" className="btn btn-brand btn-sm rounded-3 d-flex align-items-center gap-2" onClick={abrirElegir}>
+              <FiPlus /> Cerrar un almacén con precinto
+            </button>
+          )}
         </div>
         {error && <div className="alert alert-danger py-2 small">{error}</div>}
 
@@ -96,7 +114,7 @@ export default function PrecintosPage() {
                 {almacenes.length === 0 && (
                   <tr>
                     <td colSpan={4} className="text-center text-secondary py-4">
-                      Ningún almacén usa precinto todavía. Actívalo al editar el almacén en Inventarios → Almacenes.
+                      Ningún almacén tiene precinto todavía. Usa «Cerrar un almacén con precinto» para sellar el primero.
                     </td>
                   </tr>
                 )}
@@ -226,6 +244,46 @@ export default function PrecintosPage() {
               cargarHistorico();
             }}
           />
+        )}
+        {elegir && (
+          <ModalShell title="Cerrar un almacén con precinto" onClose={() => setElegir(null)} width="30rem" height="auto">
+            {elegir.lista === null ? (
+              <div className="text-secondary small">Cargando almacenes…</div>
+            ) : elegir.lista.length === 0 ? (
+              <div className="text-secondary small">Todos tus almacenes ya están en la lista de precintos.</div>
+            ) : (
+              <>
+                <label className="form-label small fw-medium mb-1">Almacén o bodega *</label>
+                <select className="form-select form-select-sm rounded-3" value={elegir.uuid} onChange={(e) => setElegir({ ...elegir, uuid: e.target.value })}>
+                  <option value="">Selecciona…</option>
+                  {elegir.lista.map((a) => (
+                    <option key={a.uuid} value={a.uuid}>
+                      {a.nombre}
+                      {a.codigo ? ` (${a.codigo})` : ""}
+                    </option>
+                  ))}
+                </select>
+                <div className="form-text small">Desde este cierre el almacén queda con el protocolo de precinto.</div>
+              </>
+            )}
+            <div className="d-flex justify-content-end gap-2 mt-3">
+              <button type="button" className="btn btn-sm btn-outline-secondary" onClick={() => setElegir(null)}>
+                Cancelar
+              </button>
+              <button
+                type="button"
+                className="btn btn-sm btn-brand"
+                disabled={!elegir.uuid}
+                onClick={() => {
+                  const a = elegir.lista.find((x) => x.uuid === elegir.uuid);
+                  setElegir(null);
+                  setModal({ modo: "cerrar", almacen: { ...a, estado: null, ultimoCierre: null } });
+                }}
+              >
+                Continuar
+              </button>
+            </div>
+          </ModalShell>
         )}
         {trazabilidad && <TrazabilidadPrecintoModal almacen={trazabilidad} onClose={() => setTrazabilidad(null)} />}
       </div>

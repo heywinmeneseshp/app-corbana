@@ -12,7 +12,7 @@ NOVEDADES = {
             "Al abrir se confirma que el precinto sea el mismo. Si no coincide o está roto queda como novedad y se avisa a los supervisores.",
             "Queda el histórico de todas las aperturas y cierres, con sus fotos y firmas.",
             "En el celular funciona sin señal: se sube solo cuando vuelve la conexión, con la hora real en que se hizo.",
-            "Se activa por almacén con la casilla «Usa precinto de seguridad» en Inventarios → Almacenes.",
+            "Para sellar un almacén por primera vez usa «Cerrar un almacén con precinto» y elígelo: desde ese cierre queda con el protocolo.",
         ]),
         ("Conteo de inventario con aprobación", [
             "El conteo se puede hacer en la web o en la app móvil, incluso sin señal.",
@@ -393,7 +393,8 @@ MODULOS = [
         ]),
         ("/inventarios/precintos", "Apertura de almacén", "Cierre y apertura de bodegas o almacenes con precinto de seguridad.", [
             ("Cerrar", [
-                "Pulsa el candado «Cerrar con precinto»: escribe el serial del precinto que pones, toma de 1 a 3 fotos y firma.",
+                "Para un almacén nuevo en la lista: «Cerrar un almacén con precinto» y eliges el almacén o bodega.",
+                "Para uno de la lista: pulsa el candado «Cerrar con precinto»: escribe el serial del precinto que pones, toma de 1 a 3 fotos y firma.",
                 "Queda la fecha y hora real y quién cerró.",
             ]),
             ("Abrir", [
@@ -497,6 +498,7 @@ APP_MOVIL = [
     ]),
     ("Apertura de almacén", [
         "En Inicio → «Apertura de almacén» ves los almacenes con precinto y su estado (sellado, abierto, con novedad).",
+        "«Cerrar un almacén con precinto» permite sellar por primera vez cualquier almacén, también sin señal.",
         "Cerrar: serial, fotos y firma. Abrir: verás el serial y las fotos del cierre para comparar; escribe el serial encontrado.",
         "Si no coincide o el precinto está roto, escribe la observación: se avisa a los supervisores.",
     ]),
