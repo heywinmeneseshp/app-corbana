@@ -10,7 +10,11 @@ import ModalShell from "@/components/ModalShell";
 import { apiFetch } from "@/lib/api";
 import { repartirKilos } from "@/components/proyeccion/PorProducto";
 
-const fmt = (n, d = 1) => Number(n || 0).toLocaleString("es-CO", { minimumFractionDigits: d, maximumFractionDigits: d });
+const fmt = (n, d = 1) => Number(n || 0).toLocaleString("de-DE", { minimumFractionDigits: d, maximumFractionDigits: d });
+// Mismos colores que la tabla de Cajas por producto.
+const encabezado = { background: "#166534", color: "#fff" };
+const primeraCol = "#e8f6ee";
+const pie = "#d1ecdc";
 const SIN_TRANSP = "__sin__";
 const SIN_FINCA = "__sinfinca__";
 
@@ -174,7 +178,6 @@ export default function PorTransportadora({ resultado, productos, ajustes, puede
   };
 
   const fincasLista = datos ? Object.entries(datos.fincas).sort((a, b) => a[1].nombre.localeCompare(b[1].nombre)) : [];
-  const encabezado = { background: "#1f7a3a", color: "#fff", fontWeight: 600, fontSize: 12, whiteSpace: "pre-line" };
 
   return (
     <div className="card border-0 shadow-sm rounded-4 p-3 mt-3">
@@ -211,17 +214,18 @@ export default function PorTransportadora({ resultado, productos, ajustes, puede
                     ))}
                   </select>
                 </div>
-                <button type="button" className="btn btn-outline-secondary btn-sm rounded-3" onClick={() => setVerAsignacion((v) => !v)}>
+                <button type="button" className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" onClick={() => setVerAsignacion((v) => !v)}>
                   {verAsignacion ? "Ocultar fincas y transportadoras" : "Fincas y transportadoras"}
                 </button>
-                {calculo?.filas.length > 0 && (
-                  <button type="button" className="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-1" onClick={descargar}>
-                    <FiDownload /> Excel
+                <div className="ms-auto" />
+                {puedeEditar && calculo?.filas.length > 0 && (
+                  <button type="button" className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" onClick={() => setEnviarAbierto(true)} title="Enviar a cada transportadora su estimación por correo">
+                    <FiSend /> Enviar
                   </button>
                 )}
-                {puedeEditar && calculo?.filas.length > 0 && (
-                  <button type="button" className="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-1" onClick={() => setEnviarAbierto(true)} title="Enviar a cada transportadora su estimación por correo">
-                    <FiSend /> Enviar
+                {calculo?.filas.length > 0 && (
+                  <button type="button" className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" onClick={descargar}>
+                    <FiDownload /> Descargar Excel
                   </button>
                 )}
               </div>
@@ -297,29 +301,33 @@ export default function PorTransportadora({ resultado, productos, ajustes, puede
                 </div>
               )}
               {calculo && calculo.filas.length > 0 && (
-                <div className="table-responsive" style={{ maxHeight: 520 }}>
-                  <table className="table table-sm table-bordered mb-0 align-middle small">
-                    <thead style={{ position: "sticky", top: 0 }}>
+                <div className="table-responsive" style={{ maxHeight: "60vh" }}>
+                  <table className="table table-sm table-hover table-bordered align-middle mb-0 small" style={{ whiteSpace: "nowrap", "--bs-table-border-color": "#b9c9be" }}>
+                    <thead style={{ position: "sticky", top: 0, zIndex: 2 }}>
                       <tr>
-                        <th style={encabezado}>Semana</th>
+                        <th className="text-center" style={{ position: "sticky", left: 0, ...encabezado, zIndex: 3, minWidth: 90 }}>
+                          Semana
+                        </th>
                         {v.columnas.map((c) => (
-                          <th key={c} className="text-center" style={encabezado}>
+                          <th key={c} className="text-center" style={{ ...encabezado, minWidth: 120 }}>
                             {v.titulo(c)}
                           </th>
                         ))}
-                        <th className="text-center" style={encabezado}>
-                          Total
+                        <th className="text-center" style={{ ...encabezado, minWidth: 110 }}>
+                          Total contenedores
                         </th>
                       </tr>
                     </thead>
                     <tbody>
                       {calculo.filas.map((f) => (
                         <tr key={f.semanaCodigo}>
-                          <td className="fw-medium">{f.semanaCodigo}</td>
+                          <td className="fw-semibold text-center" style={{ position: "sticky", left: 0, background: primeraCol, color: "#14532d", zIndex: 1 }}>
+                            {f.semanaCodigo}
+                          </td>
                           {v.columnas.map((c) => (
                             <td
                               key={c}
-                              className={`text-end ${c === SIN_FINCA && f.porTransp[c] ? "text-danger" : ""}`}
+                              className={`text-center fw-semibold ${c === SIN_FINCA && f.porTransp[c] ? "text-danger" : ""}`}
                               title={
                                 filtro
                                   ? undefined
@@ -332,19 +340,25 @@ export default function PorTransportadora({ resultado, productos, ajustes, puede
                               {v.valor(f, c) ? fmt(v.valor(f, c)) : "—"}
                             </td>
                           ))}
-                          <td className="text-end fw-semibold">{fmt(v.total(f))}</td>
+                          <td className="text-center fw-bold" style={{ background: pie }}>
+                            {fmt(v.total(f))}
+                          </td>
                         </tr>
                       ))}
                     </tbody>
-                    <tfoot>
-                      <tr className="table-light fw-semibold">
-                        <td>Total</td>
+                    <tfoot style={{ position: "sticky", bottom: 0 }}>
+                      <tr className="fw-bold" style={{ background: pie }}>
+                        <td className="text-center" style={{ position: "sticky", left: 0, ...encabezado }}>
+                          Total
+                        </td>
                         {v.columnas.map((c) => (
-                          <td key={c} className="text-end">
+                          <td key={c} className="text-center" style={{ background: pie }}>
                             {fmt(calculo.filas.reduce((a, f) => a + v.valor(f, c), 0))}
                           </td>
                         ))}
-                        <td className="text-end">{fmt(calculo.filas.reduce((a, f) => a + v.total(f), 0))}</td>
+                        <td className="text-center" style={{ ...encabezado }}>
+                          {fmt(calculo.filas.reduce((a, f) => a + v.total(f), 0))}
+                        </td>
                       </tr>
                     </tfoot>
                   </table>
