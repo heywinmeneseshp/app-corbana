@@ -4,6 +4,7 @@
 # Uso (desde app-corbana): python scripts/manual/generar.py
 # Requiere Node (para leer las ayudas que ya están dentro de las páginas) y reportlab.
 import json
+import re
 import os
 import subprocess
 import sys
@@ -56,6 +57,12 @@ EXTRA = {
 }
 
 
+def slug(t):
+    import unicodedata
+    t = unicodedata.normalize("NFKD", t).encode("ascii", "ignore").decode().lower()
+    return re.sub(r"[^a-z0-9]+", "-", t).strip("-")
+
+
 def seccion(s):
     if isinstance(s, dict):
         return {k: v for k, v in s.items() if k in ("titulo", "texto", "items") and v}
@@ -91,7 +98,7 @@ def construir():
             # Equipos va después de Inventarios.
             modulos.insert([x["modulo"] for x in modulos].index("Inventarios") + 1, m)
             por_nombre[nombre] = m
-        pagina = {"ruta": ruta, "titulo": titulo, "resumen": resumen, "secciones": secciones}
+        pagina = {"ruta": ruta, "titulo": titulo, "resumen": resumen, "secciones": secciones, "deCodigo": True}
         if ruta == "/inventarios/conteos":
             # Antes del detalle del conteo.
             i = [p["ruta"] for p in m["paginas"]].index("/inventarios/conteos/[uuid]")
@@ -105,6 +112,8 @@ def construir():
             m["paginas"].append(pagina)
     for m in modulos:
         m.pop("_n", None)
+        m["slug"] = slug(m["modulo"])
+        m["pdf"] = "/manuales/modulos/" + m["slug"] + ".pdf"
 
     return {
         "generado": date.today().isoformat(),
@@ -116,7 +125,8 @@ def construir():
 
 
 # ───────────────────────── PDF ─────────────────────────
-def pdf(manual, destino):
+def pdf(manual, destino, modulo=None):
+    # `modulo`: solo ese módulo (manual de la sección); sin él, el manual completo.
     from reportlab.lib import colors
     from reportlab.lib.enums import TA_CENTER
     from reportlab.lib.pagesizes import letter
@@ -183,34 +193,42 @@ def pdf(manual, destino):
         return out
 
     h = []
+    if modulo:
+        h += [Paragraph("Manual de usuario Corbana — " + esc(modulo["modulo"]), st["sub"]),
+              Paragraph("Actualizado: " + esc(manual["novedades"]["fecha"]), st["ruta"]), Spacer(1, 0.5 * cm)]
+        modulos = [modulo]
+    else:
+        modulos = manual["modulos"]
     # Portada
-    h += [Spacer(1, 6 * cm), Paragraph("Manual de usuario", st["portada"]), Spacer(1, 0.4 * cm),
+    if not modulo:
+      h += [Spacer(1, 6 * cm), Paragraph("Manual de usuario", st["portada"]), Spacer(1, 0.4 * cm),
           Paragraph("Corbana — sistema web y app móvil", st["sub"]), Spacer(1, 0.3 * cm),
           Paragraph("Actualizado: " + esc(manual["novedades"]["fecha"]), st["sub"]), Spacer(1, 3 * cm),
           Paragraph("En cada página del sistema, el botón de información (i) abajo a la derecha muestra esta misma ayuda.", st["resumen"]),
           PageBreak()]
-    # Índice
-    toc = TableOfContents()
-    toc.levelStyles = [st["toc1"], st["toc2"]]
-    h += [Paragraph("Contenido", ParagraphStyle("ct", parent=st["h1"])), toc, PageBreak()]
-    # Novedades
-    h.append(Paragraph("Novedades — " + esc(manual["novedades"]["fecha"]), st["h1"]))
-    for s in manual["novedades"]["secciones"]:
-        h.append(Paragraph(esc(s["titulo"]), st["h2"]))
-        h += secciones([{"titulo": "", **{k: v for k, v in s.items() if k != "titulo"}}])
-    h.append(PageBreak())
-    # Uso general
-    h.append(Paragraph("Uso general", st["h1"]))
-    h += secciones([
-        {"titulo": "Entrar", "items": ["Entra con tu usuario y contraseña. Si la olvidaste, usa «¿Olvidaste tu contraseña?» en la pantalla de inicio.",
-                                       "El menú de la izquierda muestra solo lo que tus roles te permiten."]},
-        {"titulo": "Botones habituales", "items": ["Lápiz: editar. Papelera: eliminar. Los filtros de arriba de cada tabla acotan lo que ves.",
-                                                   "Excel / PDF: descargan lo que estás viendo con los filtros aplicados."]},
-        {"titulo": "Ayuda", "items": ["El botón (i) abajo a la derecha de cada página abre la ayuda de esa página y el enlace a este manual."]},
-    ])
-    h.append(PageBreak())
+    if not modulo:
+      # Índice
+      toc = TableOfContents()
+      toc.levelStyles = [st["toc1"], st["toc2"]]
+      h += [Paragraph("Contenido", ParagraphStyle("ct", parent=st["h1"])), toc, PageBreak()]
+      # Novedades
+      h.append(Paragraph("Novedades — " + esc(manual["novedades"]["fecha"]), st["h1"]))
+      for s in manual["novedades"]["secciones"]:
+          h.append(Paragraph(esc(s["titulo"]), st["h2"]))
+          h += secciones([{"titulo": "", **{k: v for k, v in s.items() if k != "titulo"}}])
+      h.append(PageBreak())
+      # Uso general
+      h.append(Paragraph("Uso general", st["h1"]))
+      h += secciones([
+          {"titulo": "Entrar", "items": ["Entra con tu usuario y contraseña. Si la olvidaste, usa «¿Olvidaste tu contraseña?» en la pantalla de inicio.",
+                                         "El menú de la izquierda muestra solo lo que tus roles te permiten."]},
+          {"titulo": "Botones habituales", "items": ["Lápiz: editar. Papelera: eliminar. Los filtros de arriba de cada tabla acotan lo que ves.",
+                                                     "Excel / PDF: descargan lo que estás viendo con los filtros aplicados."]},
+          {"titulo": "Ayuda", "items": ["El botón (i) abajo a la derecha de cada página (y el (i) junto al título, donde lo hay) abre la ayuda de esa página, el manual de su sección y este manual."]},
+      ])
+      h.append(PageBreak())
     # Módulos
-    for m in manual["modulos"]:
+    for m in modulos:
         h.append(Paragraph(esc(m["modulo"]), st["h1"]))
         for p in m["paginas"]:
             cab = [Paragraph(esc(p["titulo"]), st["h2"]), Paragraph("Menú: " + esc(m["modulo"]) + " → " + esc(p["titulo"]), st["ruta"])]
@@ -219,11 +237,12 @@ def pdf(manual, destino):
             h.append(KeepTogether(cab))
             h += secciones(p["secciones"])
         h.append(PageBreak())
-    # App móvil
-    h.append(Paragraph("App móvil", st["h1"]))
-    for s in manual["appMovil"]:
-        h.append(Paragraph(esc(s["titulo"]), st["h2"]))
-        h += secciones([{"titulo": "", **{k: v for k, v in s.items() if k != "titulo"}}])
+    if not modulo:
+      # App móvil
+      h.append(Paragraph("App móvil", st["h1"]))
+      for s in manual["appMovil"]:
+          h.append(Paragraph(esc(s["titulo"]), st["h2"]))
+          h += secciones([{"titulo": "", **{k: v for k, v in s.items() if k != "titulo"}}])
 
     # Tabla de cierre con fecha de generación.
     h += [Spacer(1, 1 * cm), Table([[Paragraph("Documento generado el " + manual["generado"], st["ruta"])]],
@@ -237,5 +256,10 @@ if __name__ == "__main__":
         json.dump(manual, f, ensure_ascii=False, indent=1)
     os.makedirs(os.path.join(RAIZ, "public", "manuales"), exist_ok=True)
     pdf(manual, os.path.join(RAIZ, "public", "manuales", "manual-corbana.pdf"))
+    # Un PDF por módulo (el «manual de la sección» que abre el ícono de información).
+    carpeta = os.path.join(RAIZ, "public", "manuales", "modulos")
+    os.makedirs(carpeta, exist_ok=True)
+    for m in manual["modulos"]:
+        pdf(manual, os.path.join(carpeta, m["slug"] + ".pdf"), modulo=m)
     total = sum(len(m["paginas"]) for m in manual["modulos"])
     print(f"Listo: {len(manual['modulos'])} módulos, {total} páginas → lib/manual.json y public/manuales/manual-corbana.pdf")
