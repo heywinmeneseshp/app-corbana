@@ -1,0 +1,1695 @@
+{
+ "generado": "2026-12-09",
+ "pdf": "/manuales/manual-corbana.pdf",
+ "novedades": {
+  "fecha": "Diciembre de 2026",
+  "secciones": [
+   {
+    "titulo": "Apertura de almacén (precinto de seguridad)",
+    "items": [
+     "Nueva opción «Apertura de almacén» en Inventarios (web) y en la app móvil.",
+     "Al cerrar la bodega o almacén se registra el serial del precinto, con fotos, firma, fecha y hora.",
+     "Al abrir se confirma que el precinto sea el mismo. Si no coincide o está roto queda como novedad y se avisa a los supervisores.",
+     "Queda el histórico de todas las aperturas y cierres, con sus fotos y firmas.",
+     "En el celular funciona sin señal: se sube solo cuando vuelve la conexión, con la hora real en que se hizo.",
+     "Se activa por almacén con la casilla «Usa precinto de seguridad» en Inventarios → Almacenes."
+    ]
+   },
+   {
+    "titulo": "Conteo de inventario con aprobación",
+    "items": [
+     "El conteo se puede hacer en la web o en la app móvil, incluso sin señal.",
+     "Al terminar, el conteo se envía a aprobación: en ese momento queda fijada la diferencia de cada artículo.",
+     "Quien tiene el permiso «Aprobar conteos» y tiene habilitado ese almacén recibe una notificación en el celular.",
+     "Al abrirla ve solo los artículos contados con diferencia y decide: «Aprobar y aplicar ajustes» o «Devolver para corregir» con el motivo.",
+     "El ajuste que se registra en el kárdex es la diferencia encontrada en el conteo."
+    ]
+   },
+   {
+    "titulo": "Aspersión con dron",
+    "items": [
+     "Al verificar y al ejecutar se ven las fotos del sello que tomó quien preparó la mezcla.",
+     "Cada aspersión tiene su botón de trazabilidad del sello; las fotos se amplían en la misma pantalla.",
+     "Preparar, verificar y ejecutar funcionan sin señal en la app móvil.",
+     "Si al subir la preparación no hay saldo suficiente, en Pendientes aparece «Preparar de todas formas»."
+    ]
+   },
+   {
+    "titulo": "Comprobante de aspersión",
+    "items": [
+     "La observación de reentrada («Cuatro horas después…») ya no se pone al ejecutar: se pone al editar el comprobante o al cargar su KML, si la observación está vacía."
+    ]
+   },
+   {
+    "titulo": "Ayuda en cada página",
+    "items": [
+     "Todas las páginas tienen el botón de información (i) abajo a la derecha con la explicación de cómo se usa y el enlace a este manual."
+    ]
+   }
+  ]
+ },
+ "modulos": [
+  {
+   "modulo": "Inicio y perfil",
+   "paginas": [
+    {
+     "ruta": "/",
+     "titulo": "Inicio",
+     "resumen": "Tablero con el resumen de producción de las fincas que tienes asignadas.",
+     "secciones": [
+      {
+       "titulo": "Qué muestra",
+       "items": [
+        "Indicadores de la semana: cajas producidas, racimos cortados, ratio (cajas por racimo) y aprovechamiento.",
+        "Tabla por finca con embolse, repique, recusado, procesado y ratio.",
+        "Gráficos del año elegido."
+       ]
+      },
+      {
+       "titulo": "Cómo usarlo",
+       "items": [
+        "Elige la semana, el año de los gráficos y las fincas, y pulsa «Aplicar filtros».",
+        "Solo ves las fincas que tienes asignadas en tu usuario (sin fincas asignadas ves todas)."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/profile",
+     "titulo": "Mi perfil",
+     "resumen": "Tus datos personales, tu firma y tu contraseña.",
+     "secciones": [
+      {
+       "titulo": "Información personal",
+       "texto": "Cambia tu nombre, apellido y correo y pulsa Guardar."
+      },
+      {
+       "titulo": "Mi firma",
+       "items": [
+        "Sube una imagen de tu firma (PNG, JPG o WEBP). El fondo claro se vuelve transparente.",
+        "La firma se usa en los documentos que firmas: comprobantes, sellos, precintos, labores, etc.",
+        "Si no tienes firma, el sistema te pide dibujarla la primera vez que la necesita."
+       ]
+      },
+      {
+       "titulo": "Cambiar contraseña",
+       "texto": "Mínimo 8 caracteres, con letras y números. Escribe la actual y repite la nueva."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "modulo": "Maestros",
+   "paginas": [
+    {
+     "ruta": "/maestros/fincas",
+     "titulo": "Fincas",
+     "resumen": "Las fincas de la empresa con sus lotes, áreas y planos.",
+     "secciones": [
+      {
+       "titulo": "Crear o editar una finca",
+       "items": [
+        "«Nueva Finca»: nombre, código, grupo de finca, coordenadas (para el clima), tipo (convencional u orgánica) y si es externa.",
+        "A una finca orgánica no se le pueden programar mezclas convencionales.",
+        "«Permite tomar asistencia»: si la desmarcas, la finca no aparece en la app para marcar asistencia."
+       ]
+      },
+      {
+       "titulo": "Lotes y áreas",
+       "items": [
+        "En cada finca, el botón de lotes muestra sus lotes con área bruta, en producción y de fumigación.",
+        "«Actualizar áreas» cambia el área en producción desde una semana; queda el histórico de áreas.",
+        "«Importar KMZ» carga los polígonos (plot) de los lotes desde Google Earth."
+       ]
+      },
+      {
+       "titulo": "Sincronización con Logística",
+       "texto": "Trae o actualiza las fincas desde el sistema de Logística."
+      }
+     ]
+    },
+    {
+     "ruta": "/maestros/productos",
+     "titulo": "Productos",
+     "resumen": "Catálogo de productos (fruta) con sus datos de empaque.",
+     "secciones": [
+      {
+       "titulo": "Datos",
+       "items": [
+        "Peso neto y bruto por caja, cajas por palet y por minipalet.",
+        "Clientes de Logística a los que se vende el producto (para ver las cajas por cliente)."
+       ]
+      },
+      {
+       "titulo": "Sincronización con Logística",
+       "texto": "Elige los combos de Logística que quieres traer como productos."
+      }
+     ]
+    },
+    {
+     "ruta": "/maestros/grupos-finca",
+     "titulo": "Grupos de finca",
+     "resumen": "Agrupa fincas que se manejan juntas (por ejemplo, María Margarita / Marbella).",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "items": [
+        "Crea el grupo aquí con «Nuevo grupo».",
+        "Luego asigna cada finca a su grupo en Maestros → Fincas (al editar la finca).",
+        "Los grupos eliminados se pueden ver y restaurar con «Mostrar grupos eliminados»."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/maestros/zonas",
+     "titulo": "Zonas",
+     "resumen": "Agrupa fincas en zonas geográficas u operativas.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "items": [
+        "Crea la zona y con «Asignar fincas» elige sus fincas.",
+        "Una finca puede estar en varias zonas."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/maestros/area-lotes-config",
+     "titulo": "Área de lotes",
+     "resumen": "Configura cuándo deben reportar el área de los lotes y aprueba los cambios de área.",
+     "secciones": [
+      {
+       "titulo": "Configuración",
+       "items": [
+        "«Nueva configuración»: elige fincas y roles, la fecha objetivo y si se repite. Se crea una por cada combinación finca + rol.",
+        "En la fecha, a los usuarios de esos roles les aparece un aviso para confirmar o corregir las áreas."
+       ]
+      },
+      {
+       "titulo": "Cambios pendientes de aprobación",
+       "texto": "Cuando alguien sin permiso de aprobar cambia un área, la solicitud llega aquí para «Aprobar» o «Rechazar»."
+      }
+     ]
+    },
+    {
+     "ruta": "/maestros/usuarios",
+     "titulo": "Usuarios",
+     "resumen": "Usuarios del sistema, sus roles y lo que pueden ver.",
+     "secciones": [
+      {
+       "titulo": "Crear un usuario",
+       "items": [
+        "«Nuevo Usuario»: nombre, usuario, correo, cargo (sale en las firmas) y roles.",
+        "Los permisos dependen de los roles asignados. El rol Administrador tiene acceso a todo."
+       ]
+      },
+      {
+       "titulo": "Restringir lo que ve",
+       "items": [
+        "Fincas, lugares y almacenes asignados restringen lo que el usuario ve.",
+        "Sin ninguno asignado ve todos (la restricción es opcional). El Administrador siempre ve todo."
+       ]
+      },
+      {
+       "titulo": "Contraseña",
+       "texto": "«Restablecer contraseña» le envía al usuario una contraseña nueva por correo y le pide cambiarla al entrar."
+      }
+     ]
+    },
+    {
+     "ruta": "/maestros/cargos",
+     "titulo": "Cargos",
+     "resumen": "Cargos de usuarios y colaboradores; así salen en las firmas de los documentos.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "items": [
+        "Crea el cargo con su nombre y descripción.",
+        "Inactivo: ya no se puede elegir, pero quien lo tiene lo conserva.",
+        "Para eliminar uno en uso, el sistema pide a qué cargo pasar a sus personas."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/maestros/roles",
+     "titulo": "Roles",
+     "resumen": "Roles y los permisos que incluye cada uno.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "items": [
+        "«Nuevo Rol» crea un rol vacío; con «Permisos» marcas qué puede hacer en cada pantalla (Acceso, Ver, Crear, Editar, Eliminar y especiales).",
+        "«Copiar permisos de otro rol» sirve para partir de uno parecido.",
+        "«Ver como» muestra el menú y las pantallas tal como las vería ese rol, sin cerrar tu sesión.",
+        "En Notificaciones defines qué avisos recibe el rol."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/maestros/semanas",
+     "titulo": "Semanas",
+     "resumen": "Semanas del año (lunes a domingo) con su código y color de cinta.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "items": [
+        "«Generar año»: indica el primer lunes de la semana 1 y si el año tiene 52 o 53 semanas.",
+        "Genera el año siguiente con tiempo: las estimaciones y proyecciones solo llegan hasta la última semana generada."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/maestros/calendario",
+     "titulo": "Calendario",
+     "resumen": "Calendario anual con el número de semana y el color de cinta de embolse de cada semana.",
+     "secciones": []
+    },
+    {
+     "ruta": "/maestros/motivos-repique",
+     "titulo": "Motivos de repique",
+     "resumen": "Motivos por los que se repica un racimo (viento, sigatoka, quema de sol…).",
+     "secciones": [
+      {
+       "titulo": "Datos",
+       "texto": "Nombre, descripción y código externo (el código que usa el sistema externo para esa novedad)."
+      }
+     ]
+    },
+    {
+     "ruta": "/maestros/motivos-recuse",
+     "titulo": "Motivos de recuse",
+     "resumen": "Motivos por los que se recusa un racimo cosechado por calidad.",
+     "secciones": [
+      {
+       "titulo": "Datos",
+       "texto": "Nombre, descripción y código externo."
+      }
+     ]
+    },
+    {
+     "ruta": "/maestros/categorias-labor",
+     "titulo": "Categorías de labor",
+     "resumen": "Agrupan las labores (Campo, Cosecha, etc.) y definen su orden.",
+     "secciones": []
+    },
+    {
+     "ruta": "/maestros/labores",
+     "titulo": "Labores",
+     "resumen": "Labores de campo con su categoría, color, ícono y duración por defecto.",
+     "secciones": [
+      {
+       "titulo": "Uso",
+       "texto": "Las labores se programan en el Calendario de labores y se evalúan en Sanidad Vegetal → Evaluación de labores."
+      }
+     ]
+    },
+    {
+     "ruta": "/maestros/estadios-sigatoka",
+     "titulo": "Estadios de Sigatoka",
+     "resumen": "Valores por estadio y por hoja (L3, L4, L5) para calcular la Suma Bruta.",
+     "secciones": [
+      {
+       "titulo": "Uso",
+       "texto": "Los cambios se aplican de inmediato a los cálculos de las evaluaciones de Sigatoka."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "modulo": "Racimos",
+   "paginas": [
+    {
+     "ruta": "/racimos/movimientos",
+     "titulo": "Movimientos de racimos",
+     "resumen": "Historial de embolses, repiques, corte (procesado y recusado) y ajustes por cohorte.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "items": [
+        "Filtra por semanas de registro, finca, lote, semana de embolse, tipo y usuario.",
+        "«Exportar Excel» descarga lo filtrado.",
+        "«Nuevo Movimiento» lleva a registrar embolse, repique, corte o ajuste."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/racimos/embolses",
+     "titulo": "Registrar embolse",
+     "resumen": "Racimos embolsados por lote en la semana.",
+     "secciones": [
+      {
+       "titulo": "Pasos",
+       "items": [
+        "Elige la semana de embolse, la finca y la fecha de registro.",
+        "Agrega una línea por lote con la cantidad de racimos y pulsa registrar.",
+        "Si el lote no tiene área en producción, el sistema la pide ahí mismo.",
+        "Lo digitado queda guardado en el navegador hasta que registras."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/racimos/repiques",
+     "titulo": "Registrar repiques",
+     "resumen": "Racimos rechazados antes de cosecha (viento, sigatoka, quema de sol, etc.).",
+     "secciones": [
+      {
+       "titulo": "Pasos",
+       "items": [
+        "Elige la semana de registro (la semana en que se repica), la finca y la fecha.",
+        "Por cada línea: lote, cinta (semana de embolse), motivo y cantidad. Se muestra el saldo resultante."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/racimos/corte",
+     "titulo": "Registrar corte",
+     "resumen": "Racimos cosechados: procesados (van a la caja) y recusados (rechazados por calidad).",
+     "secciones": [
+      {
+       "titulo": "Pasos",
+       "items": [
+        "Elige la semana de registro, la finca y la fecha.",
+        "Tabla Procesado: lote, cinta y cantidad.",
+        "Tabla Recusado: lote, cinta, motivo de recuse y cantidad.",
+        "No se puede cortar más de lo que hay en el saldo de la cinta."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/racimos/ajustes",
+     "titulo": "Registrar ajuste",
+     "resumen": "Corrige cantidades de embolse, repique, procesado o recusado.",
+     "secciones": [
+      {
+       "titulo": "Pasos",
+       "items": [
+        "Por cada línea: tipo a corregir, lote, cinta, cantidad (+ suma, - resta) y el motivo.",
+        "Requiere el permiso de ajustar movimientos."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/racimos/saldos-lotes-cintas",
+     "titulo": "Saldos por lotes y cintas",
+     "resumen": "Movimientos y saldos de racimos por cohorte (cinta) de embolse.",
+     "secciones": [
+      {
+       "titulo": "Cómo leerlo",
+       "items": [
+        "Cada columna es una cinta (semana de embolse); las filas son embolsado, repicado, recusado y procesado, con recobros, aprovechamiento y saldo.",
+        "Despliega cada concepto para verlo por lote. «Ver porcentajes» muestra los valores en %.",
+        "Saldo negativo aparece en rojo."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/racimos/liquidacion",
+     "titulo": "Liquidación de semanas",
+     "resumen": "Cierra (liquida) las semanas de una finca para que no se modifiquen.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "items": [
+        "Elige la finca para ver el estado de sus semanas (Abierta / Liquidada) y liquida la que corresponda.",
+        "«Liquidación masiva» liquida todas las fincas hasta una semana.",
+        "Solo un Administrador puede reabrir una semana liquidada."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "modulo": "Labores",
+   "paginas": [
+    {
+     "ruta": "/calendario-labores",
+     "titulo": "Calendario de labores",
+     "resumen": "Programa labores puntuales o recurrentes por lote.",
+     "secciones": [
+      {
+       "titulo": "Vistas",
+       "texto": "Anual por semanas, Semanal y Diaria. La leyenda muestra los colores de las labores en pantalla."
+      },
+      {
+       "titulo": "Cómo usarlo",
+       "items": [
+        "Haz clic en un espacio para programar una labor: lote, hora y si se repite.",
+        "Arrastrar o cambiar el tamaño de un evento cambia solo esa ocurrencia, no toda la serie.",
+        "Al editar un evento recurrente eliges si el cambio es solo para ese evento o para la serie."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/labores/estados",
+     "titulo": "Estados de labores",
+     "resumen": "Labores programadas por estado: programadas, completadas, con retraso y canceladas.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "texto": "Elige la finca, el estado y la labor. La tabla muestra fecha, lote, ejecución, retraso y colaboradores."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "modulo": "Producción y clima",
+   "paginas": [
+    {
+     "ruta": "/precipitacion-diaria",
+     "titulo": "Precipitación diaria",
+     "resumen": "Lluvia registrada por finca y día.",
+     "secciones": [
+      {
+       "titulo": "Registros",
+       "texto": "Últimos registros con fecha, finca, milímetros y quién registró. Los filtros aplican a todas las tablas."
+      },
+      {
+       "titulo": "Inconsistencias con clima",
+       "texto": "Cuando el dato de la finca no coincide con el del analista, eliges «Usar dato Finca» o «Usar dato Analista»."
+      },
+      {
+       "titulo": "Configurar",
+       "texto": "Define desde qué semana es obligatorio el registro para cada finca y rol. Al entrar, a esos usuarios se les pide la lluvia del día."
+      }
+     ]
+    },
+    {
+     "ruta": "/produccion-semanal",
+     "titulo": "Producción semanal",
+     "resumen": "Cajas de 20 kg registradas por finca y semana.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "items": [
+        "Filtra por finca y semana.",
+        "Se carga por cargue masivo o manual. Solo el Administrador puede sobrescribir cajas ya cargadas de una finca y semana."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/estimaciones",
+     "titulo": "Estimaciones de fincas",
+     "resumen": "Estimación de racimos y cajas por finca para las próximas semanas.",
+     "secciones": [
+      {
+       "titulo": "Pestañas",
+       "items": [
+        "Cargar estimaciones: se carga y guarda una finca a la vez.",
+        "Ver estimaciones: consulta lo guardado.",
+        "Comparativo vs. real: compara lo estimado con lo cortado."
+       ]
+      },
+      {
+       "titulo": "Conceptos",
+       "items": [
+        "Patrón de corte: % histórico de cada edad (8 a 12 semanas) sobre lo cortado.",
+        "Sugerido próximas 8 semanas: cada celda es editable y arrastra el saldo a las semanas siguientes.",
+        "Ratio: cajas por racimo para convertir racimos en cajas."
+       ]
+      },
+      {
+       "titulo": "Manual detallado",
+       "texto": "El ícono de información de la página tiene el manual completo de estimaciones en PDF."
+      }
+     ]
+    },
+    {
+     "ruta": "/pronostico",
+     "titulo": "Proyección",
+     "resumen": "Proyección semanal y anual de cajas por finca a partir de las estimaciones.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "items": [
+        "Elige fincas y semana inicial. Puedes repartir las cajas proyectadas y usar el patrón de corte o el promedio.",
+        "Guarda versiones con nombre, exporta a Excel o envíala por correo a los destinatarios."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/estacion-meteorologica",
+     "titulo": "Estación meteorológica",
+     "resumen": "Datos de la estación meteorológica y del pronóstico Open-Meteo.",
+     "secciones": [
+      {
+       "titulo": "Pestañas",
+       "items": [
+        "Estación: condiciones actuales e histórico diario (lluvia, temperatura, humedad, viento). Se sincroniza sola una vez al día.",
+        "Open-Meteo: clima por coordenadas de cada finca.",
+        "Gráficas y Cobertura: comparación y días sin datos."
+       ]
+      },
+      {
+       "titulo": "Configuración",
+       "texto": "Unidades calóricas y alerta cuando la estación deja de enviar datos."
+      }
+     ]
+    },
+    {
+     "ruta": "/programacion-corte",
+     "titulo": "Programación de corte",
+     "resumen": "Cajas programadas por finca, fecha y producto.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "items": [
+        "Se carga por cargue masivo o con «Sincronización con Logística» (trae la programación de una semana y la reemplaza).",
+        "«Vista previa» muestra las cajas por producto y semana (y por mes) antes de descargar el Excel.",
+        "Productos sin peso neto configurado se avisan, porque no se pueden pasar a kilos."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/precalibracion",
+     "titulo": "Precalibración",
+     "resumen": "Racimos que cumplen la medida del calibrador, por lote, cinta y edad (datos de la app de campo).",
+     "secciones": [
+      {
+       "titulo": "Pestañas",
+       "items": [
+        "Visualización: resumen de la semana.",
+        "Sesiones: cada recorrido de precalibración con su GPS y hora.",
+        "Semanal y Rendimiento: comparación por semana y por precalibrador.",
+        "Configuración: parámetros (requiere permiso)."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "modulo": "Sanidad Vegetal",
+   "paginas": [
+    {
+     "ruta": "/sanidad-vegetal/evaluaciones",
+     "titulo": "Evaluaciones",
+     "resumen": "El detalle de las evaluaciones registradas desde la app móvil.",
+     "secciones": [
+      {
+       "titulo": "Tipos de evaluación",
+       "items": [
+        "Infección: índice de infección por finca y lote.",
+        "Conteo de hojas.",
+        "Suma bruta.",
+        "Emisión foliar: seguimiento semana a semana de las plantas evaluadas (hojas totales y candela)."
+       ]
+      },
+      {
+       "titulo": "Cómo usarlo",
+       "texto": "Usa las pestañas y los filtros de finca, lote y semana para ver el detalle o comparar."
+      }
+     ]
+    },
+    {
+     "ruta": "/sanidad-vegetal/graficos",
+     "titulo": "Gráficos",
+     "resumen": "Promedios semanales de infección, conteo de hojas, suma bruta y clima.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "texto": "Elige la pestaña del indicador y filtra por finca, lote y rango de semanas para comparar su evolución."
+      }
+     ]
+    },
+    {
+     "ruta": "/sanidad-vegetal/labores",
+     "titulo": "Evaluación de labores",
+     "resumen": "Las visitas de sanidad y labor cultural registradas desde la app móvil.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "texto": "Filtra por finca, lote, semana y labor para revisar lo evaluado en cada visita."
+      }
+     ]
+    },
+    {
+     "ruta": "/sanidad-vegetal/alertas",
+     "titulo": "Alertas",
+     "resumen": "Las fincas que necesitan atención en la semana seleccionada. Tiene dos pestañas.",
+     "secciones": [
+      {
+       "titulo": "Indicadores",
+       "items": [
+        "Fincas con YLI por debajo de 8.",
+        "Fincas con Índice de Infección por encima de 33%.",
+        "Fincas con Suma Bruta por Hoja por encima del umbral configurado (ver Gráficos → Suma Bruta)."
+       ]
+      },
+      {
+       "titulo": "FRAC",
+       "texto": "Fincas que incumplen las reglas FRAC de manejo de resistencia en los últimos 12 meses: máximo de aplicaciones, porcentaje, aplicaciones consecutivas, intervalo y uso solo en mezcla."
+      }
+     ]
+    },
+    {
+     "ruta": "/sanidad-vegetal/objetivos",
+     "titulo": "Objetivos de evaluación",
+     "resumen": "La meta semanal de cantidad de evaluaciones por finca o por lote.",
+     "secciones": [
+      {
+       "titulo": "Conteo de hojas",
+       "texto": "Además se define un rango de edad de la planta (semanas desde su embolse). La cantidad se exige por cada edad del rango, no como un total combinado."
+      },
+      {
+       "titulo": "Dónde se ve el avance",
+       "texto": "En la app móvil, arriba de cada evaluación (llevas X de Y, faltan Z), y al subir pendientes."
+      }
+     ]
+    },
+    {
+     "ruta": "/sanidad-vegetal/aspersiones",
+     "titulo": "Programación de aspersiones",
+     "resumen": "Programa a qué finca, qué día y con qué mezcla se hace la aspersión. La semana, la cantidad a preparar (dosis × hectáreas) y el aviso para la finca se calculan solos.",
+     "secciones": [
+      {
+       "titulo": "Flujo",
+       "items": [
+        "Programar: se elige finca, fecha, mezcla, almacén y hectáreas. El ícono (i) del modal explica la tabla de insumos.",
+        "Aviso: se envía a la finca por correo.",
+        "Ejecutar: se registra la aspersión realizada y se revisa el inventario.",
+        "Comprobante: al ejecutar se genera en borrador en el módulo Comprobante de aspersiones."
+       ]
+      },
+      {
+       "titulo": "Sello de la mezcla (dron)",
+       "items": [
+        "Al verificar y al ejecutar se ven las fotos del sello que tomó quien preparó la mezcla.",
+        "El botón del escudo en cada aspersión abre la trazabilidad del sello; las fotos se amplían en la misma pantalla.",
+        "Si no hay saldo para preparar, «Preparar de todas formas» deja el saldo en negativo."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/sanidad-vegetal/comprobantes-aspersion",
+     "titulo": "Comprobante de aspersiones",
+     "resumen": "Se genera en borrador al ejecutar una aspersión. Complétalo y emítelo.",
+     "secciones": [
+      {
+       "titulo": "Qué incluye el PDF",
+       "items": [
+        "La mezcla y las hectáreas.",
+        "El piloto.",
+        "Los galones.",
+        "Quién ejecutó la aspersión."
+       ]
+      },
+      {
+       "titulo": "Observación de reentrada",
+       "texto": "Se pone sola al editar el comprobante o al cargar su KML, si la observación está vacía. Puedes cambiarla."
+      }
+     ]
+    },
+    {
+     "ruta": "/sanidad-vegetal/mezclas",
+     "titulo": "Mezclas",
+     "resumen": "Maestro de mezclas: cada una tiene su consecutivo, su nombre comercial y su artículo elaborado (un nombre interno de inventario).",
+     "secciones": [
+      {
+       "titulo": "Receta",
+       "items": [
+        "Se arma con los insumos, su cantidad y su unidad. La cantidad a producir es el rendimiento de la receta.",
+        "Con el Volumen / ha se calculan la dosis real de cada insumo y las hectáreas que cubriría.",
+        "Un insumo puede ser principal, llevar un % de otro insumo, una tasa por volumen o una tasa por litro de agua."
+       ]
+      },
+      {
+       "titulo": "Reglas del Agua y el ACONDICIONADOR",
+       "texto": "Si la receta lleva Agua, siempre debe llevar ACONDICIONADOR. Su dosis es siempre en gramos por litro de agua (0,8 g/L por defecto)."
+      },
+      {
+       "titulo": "Editar",
+       "texto": "Desde Editar puedes cambiar el nombre comercial, el nombre interno del artículo elaborado y los insumos."
+      }
+     ]
+    },
+    {
+     "ruta": "/sanidad-vegetal/ingredientes-activos",
+     "titulo": "Ingredientes activos",
+     "resumen": "Maestro de referencia de los ingredientes activos que componen los agroquímicos usados en las aspersiones.",
+     "secciones": [
+      {
+       "titulo": "Clasificación FRAC",
+       "texto": "Cada ingrediente se clasifica en un grupo químico, y cada grupo pertenece a un código FRAC con su modo de acción. Esa clasificación alimenta las reglas de resistencia."
+      }
+     ]
+    },
+    {
+     "ruta": "/sanidad-vegetal/ingredientes-activos/insumos",
+     "titulo": "Insumos",
+     "resumen": "Artículos de inventario tipo insumo usados en Sanidad Vegetal. Siempre quedan en la categoría «Insumo Sanidad Vegetal».",
+     "secciones": [
+      {
+       "titulo": "Ingredientes activos",
+       "texto": "Opcionalmente se amarran a los ingredientes activos que los componen."
+      },
+      {
+       "titulo": "Dosis por hectárea",
+       "texto": "La dosis de referencia de cada insumo se usa en las mezclas y en Programar aspersión para calcular la dosis real y avisar si se pasa."
+      },
+      {
+       "titulo": "Cargue masivo",
+       "texto": "Se pueden crear y actualizar muchos insumos desde un archivo Excel."
+      }
+     ]
+    },
+    {
+     "ruta": "/sanidad-vegetal/frac",
+     "titulo": "FRAC",
+     "resumen": "Clasificación FRAC de los ingredientes activos y reglas de manejo de resistencia a fungicidas.",
+     "secciones": [
+      {
+       "titulo": "Reglas que se vigilan",
+       "items": [
+        "Máximo de aplicaciones por periodo.",
+        "Porcentaje de aplicaciones de un mismo grupo.",
+        "Aplicaciones consecutivas permitidas.",
+        "Intervalo mínimo entre aplicaciones.",
+        "Grupos que solo se pueden usar en mezcla."
+       ]
+      },
+      {
+       "titulo": "Dónde se ve",
+       "texto": "Al programar una aspersión se avisa si la mezcla supera el límite de la finca, y las fincas que incumplen aparecen en Alertas → FRAC. El cargue masivo permite actualizar la clasificación desde un archivo."
+      }
+     ]
+    },
+    {
+     "ruta": "/sanidad-vegetal/proformas",
+     "titulo": "Proformas de Sanidad Vegetal",
+     "resumen": "El pedido de consumo (PSL) de cada comprobante de aspersión emitido.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "items": [
+        "Busca por comprobante o aspersión y filtra por finca.",
+        "Configura el centro de costos destino de cada finca; sin él la proforma queda «sin configurar»."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/sanidad-vegetal/informe-ica",
+     "titulo": "Informe ICA",
+     "resumen": "Informe fitosanitario trimestral por finca en el formato oficial del ICA.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "items": [
+        "Elige la finca, el trimestre y la fecha del reporte.",
+        "Los datos del predio y del asistente técnico se llenan una vez por finca y quedan guardados.",
+        "La producción y las aplicaciones químicas del trimestre salen de los comprobantes de aspersión."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/sanidad-vegetal/colaboradores",
+     "titulo": "Colaboradores de Sanidad Vegetal",
+     "resumen": "Colaboradores de sanidad (pagados por hectárea): historial, asistencia y hectáreas asperjadas.",
+     "secciones": [
+      {
+       "titulo": "Pestañas",
+       "texto": "Listado de colaboradores, novedades de asistencia, hectáreas asperjadas por día y gráficos."
+      }
+     ]
+    },
+    {
+     "ruta": "/sanidad-vegetal/pistas",
+     "titulo": "Pistas",
+     "resumen": "Pistas de aviación que hacen las aspersiones aéreas.",
+     "secciones": [
+      {
+       "titulo": "Datos",
+       "items": [
+        "Nombre, responsable (firma el aviso como «Representante de pista»), teléfono y correos.",
+        "Los correos reciben el aviso de aspersión. Sin correos no se envía aviso.",
+        "Solo las pistas activas se pueden elegir al programar."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "modulo": "Pruebas de laboratorio (mezclas)",
+   "paginas": [
+    {
+     "ruta": "/inventarios/mezclas",
+     "titulo": "Pruebas de laboratorio",
+     "resumen": "Pruebas de mezcla del laboratorio que generan el artículo elaborado.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "items": [
+        "«Nueva prueba»: elige el almacén de origen; de ahí se descuentan los insumos al finalizar.",
+        "Abre la prueba para registrar componentes, mediciones de pH y CE, fotos y resultado.",
+        "Descarga el reporte de la prueba en PDF."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/inventarios/mezclas/[uuid]",
+     "titulo": "Prueba de mezcla",
+     "resumen": "Detalle de una prueba de laboratorio.",
+     "secciones": [
+      {
+       "titulo": "Pasos",
+       "items": [
+        "Agrega los insumos con su dosis por hectárea y los litros de agua.",
+        "Registra las mediciones. Si el pH no es correcto, corrígelo con ACONDICIONADOR (gramos por litro de agua).",
+        "La prueba queda ÓPTIMA cuando el pH final está en el rango y la CE no supera el máximo (Configuración → Parámetros de mezclas).",
+        "Al finalizar se crea el artículo elaborado y la prueba queda pendiente de aprobación."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/inventarios/mezclas/historial",
+     "titulo": "Historial de pruebas",
+     "resumen": "Todas las pruebas realizadas con su resultado y trazabilidad.",
+     "secciones": [
+      {
+       "titulo": "Filtros",
+       "texto": "Estado, operador, fechas, producto elaborado y componente usado."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "modulo": "Colaboradores",
+   "paginas": [
+    {
+     "ruta": "/maestros/colaboradores",
+     "titulo": "Colaboradores",
+     "resumen": "Personal de campo, su cargo, lugar, rostro y usuario.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "items": [
+        "«Nuevo colaborador»: nombre, identificación, cargo, lugar y módulo (General o Sanidad Vegetal).",
+        "Filtra por lugar, cargo, estado, rostro enrolado y si tiene usuario.",
+        "Solicitudes de rostro: aprueba los rostros registrados desde el celular."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/maestros/colaboradores/capacitaciones",
+     "titulo": "Capacitaciones",
+     "resumen": "Capacitaciones programadas con su asistencia.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "items": [
+        "«Nueva capacitación»: fecha, tema, finca o lugar, invitados, enlaces de estudio y preguntas opcionales.",
+        "Frecuencia: vacía es única vez; con días, al cerrarla se programa sola la siguiente.",
+        "La marcación la habilita quien la programó, desde App Finca."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/asistencia",
+     "titulo": "Asistencia",
+     "resumen": "Marcaciones de entrada y salida con reconocimiento de rostro y GPS.",
+     "secciones": [
+      {
+       "titulo": "Pestañas",
+       "items": [
+        "Marcaciones: cada entrada y salida con ubicación y alertas (fuera del área, sin GPS).",
+        "Jornadas y Promedio de horas: horas trabajadas por colaborador.",
+        "Lugares: áreas permitidas para marcar."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "modulo": "Reportes",
+   "paginas": [
+    {
+     "ruta": "/reportes",
+     "titulo": "Descargas",
+     "resumen": "Descargas semanales de racimos y registro de precipitaciones.",
+     "secciones": [
+      {
+       "titulo": "Pestañas",
+       "items": [
+        "Descargas de racimos: elige la semana y descarga embolse, repique, recusados o procesado.",
+        "Precipitaciones: lluvia registrada por finca y fechas."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/reportes/detalle-semanal",
+     "titulo": "Producción (saldo y movimientos)",
+     "resumen": "Movimientos de racimos de una semana de registro por lote y cinta, con saldo inicial y final.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "texto": "Elige finca y semana. «Por semana» muestra lo movido en la semana; «Escalera» el acumulado."
+      }
+     ]
+    },
+    {
+     "ruta": "/reportes/resumen-semanal",
+     "titulo": "Resumen semanal",
+     "resumen": "Informe de producción de la semana por finca.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "items": [
+        "Elige finca y semana: producción, cortes por edad, cinta barrida, repiques, ajustes y saldos.",
+        "Descarga en Excel o envíalo por correo («Enviar finca» o «Enviar todas»)."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/reportes/aprovechamiento",
+     "titulo": "Aprovechamiento",
+     "resumen": "(Recusado + Procesado) ÷ Embolsado, por semana, comparado entre años.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "texto": "Elige fincas o grupos y años. Con una selección ves el ranking de fincas y la variación semanal; con varias, una línea por combinación. «Descargar Excel» baja lo del gráfico."
+      }
+     ]
+    },
+    {
+     "ruta": "/reportes/cajas-producidas",
+     "titulo": "Cajas producidas",
+     "resumen": "Cajas producidas por semana de registro, comparado entre años.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "texto": "Igual que los demás gráficos de reportes: elige fincas y años, compara y descarga en Excel."
+      }
+     ]
+    },
+    {
+     "ruta": "/reportes/ratio",
+     "titulo": "Ratio",
+     "resumen": "Cajas producidas ÷ racimos procesados, por semana.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "texto": "Elige fincas y años; compara selecciones y descarga en Excel."
+      }
+     ]
+    },
+    {
+     "ruta": "/reportes/hectareas",
+     "titulo": "Hectáreas",
+     "resumen": "Hectáreas en producción, embolses por hectárea y cajas por hectárea, por semana.",
+     "secciones": []
+    },
+    {
+     "ruta": "/reportes/grafico-embolses",
+     "titulo": "Gráfico de embolses",
+     "resumen": "Racimos embolsados por semana, comparado entre años.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "texto": "Filtra por finca y semana; «Ver por lotes» desglosa. Haz clic en una finca para filtrar toda la página."
+      }
+     ]
+    },
+    {
+     "ruta": "/reportes/grafico-repiques",
+     "titulo": "Gráfico de repiques",
+     "resumen": "Racimos repicados por semana, por motivo y por edad.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "texto": "Clic en un motivo para filtrar por él (Ctrl+clic para varios). «Comparación» compara selecciones."
+      }
+     ]
+    },
+    {
+     "ruta": "/reportes/uc-embolse",
+     "titulo": "UC por embolse",
+     "resumen": "Unidades calóricas acumuladas desde cada semana de embolse, según la edad.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "texto": "Elige la fuente de clima, la base UC, el año y las edades a comparar (por ejemplo 6, 8, 10, 12)."
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "modulo": "Inventarios",
+   "paginas": [
+    {
+     "ruta": "/inventarios",
+     "titulo": "Resumen y stock",
+     "resumen": "Resumen del inventario: indicadores, artículos bajo mínimo y últimos movimientos.",
+     "secciones": [
+      {
+       "titulo": "Qué muestra",
+       "items": [
+        "Artículos activos, valor del inventario y movimientos de los últimos 30 días.",
+        "Bajo stock mínimo: define el mínimo en cada artículo para que aparezca aquí.",
+        "Próximos mantenimientos de equipos."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/inventarios/articulos",
+     "titulo": "Artículos",
+     "resumen": "Catálogo de insumos, repuestos y artículos elaborados.",
+     "secciones": [
+      {
+       "titulo": "Datos",
+       "items": [
+        "Código (sugerido), nombre, categoría (define el tipo), unidad, costo, precio, stock mínimo y máximo.",
+        "Para insumos: dosis por hectárea. Almacenes donde se maneja.",
+        "«Cargar masivo» crea artículos desde Excel."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/inventarios/categorias",
+     "titulo": "Categorías de artículo",
+     "resumen": "Agrupan los artículos y definen su tipo: insumo, repuesto o elaborado.",
+     "secciones": []
+    },
+    {
+     "ruta": "/inventarios/unidades",
+     "titulo": "Unidades de medida",
+     "resumen": "Unidades de los artículos y sus conversiones.",
+     "secciones": [
+      {
+       "titulo": "Conversiones",
+       "texto": "Define el factor (1 origen = factor × destino). La calculadora convierte cantidades entre unidades."
+      }
+     ]
+    },
+    {
+     "ruta": "/inventarios/almacenes",
+     "titulo": "Almacenes y centros de costo",
+     "resumen": "Ubicaciones físicas y centros de costo donde se controla el inventario.",
+     "secciones": [
+      {
+       "titulo": "Datos",
+       "items": [
+        "Código, nombre, tipo, almacén padre, finca y responsable.",
+        "«Usa precinto de seguridad»: activa el protocolo de cierre y apertura con precinto (se registra en Apertura de almacén)."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/inventarios/precintos",
+     "titulo": "Apertura de almacén",
+     "resumen": "Cierre y apertura de bodegas o almacenes con precinto de seguridad.",
+     "secciones": [
+      {
+       "titulo": "Cerrar",
+       "items": [
+        "Pulsa el candado «Cerrar con precinto»: escribe el serial del precinto que pones, toma de 1 a 3 fotos y firma.",
+        "Queda la fecha y hora real y quién cerró."
+       ]
+      },
+      {
+       "titulo": "Abrir",
+       "items": [
+        "Pulsa «Abrir»: verás el serial con que se cerró, quién y cuándo, y sus fotos para comparar.",
+        "Escribe el serial que encuentras y marca si el precinto está roto. Toma fotos.",
+        "Si el serial no coincide o está roto queda como «Abierto con novedad»: la observación es obligatoria y se avisa a los supervisores."
+       ]
+      },
+      {
+       "titulo": "Histórico",
+       "texto": "Todas las aperturas y cierres, filtrables por almacén, tipo y novedades. «Trazabilidad» muestra las fotos y firmas."
+      },
+      {
+       "titulo": "Notas",
+       "items": [
+        "No bloquea las entradas ni las salidas de inventario: solo documenta.",
+        "En la app móvil funciona sin señal."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/inventarios/motivos",
+     "titulo": "Motivos de inventario",
+     "resumen": "Motivos de ajuste, salida, transferencia y elaboración.",
+     "secciones": [
+      {
+       "titulo": "Datos",
+       "texto": "Código, nombre, tipo y si requiere observación al usarse."
+      }
+     ]
+    },
+    {
+     "ruta": "/inventarios/proformas",
+     "titulo": "Proformas",
+     "resumen": "Proformas a clientes con su conversión a factura.",
+     "secciones": [
+      {
+       "titulo": "Estado",
+       "texto": "Módulo en construcción (se completa en la etapa 5 de inventarios). No afecta el inventario."
+      }
+     ]
+    },
+    {
+     "ruta": "/inventarios/proveedores",
+     "titulo": "Proveedores",
+     "resumen": "Proveedores de repuestos, insumos y servicios de mantenimiento.",
+     "secciones": []
+    },
+    {
+     "ruta": "/inventarios/existencias",
+     "titulo": "Existencias",
+     "resumen": "Saldo de cada artículo por almacén.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "items": [
+        "Filtra por almacén, categoría y artículo. «Saldo al día» muestra el saldo a una fecha (vacío = hoy).",
+        "Puedes ver el saldo en otra unidad y abrir el kárdex del artículo. Exporta a Excel o PDF."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/inventarios/kardex",
+     "titulo": "Kárdex",
+     "resumen": "Historial de movimientos de un artículo con saldo acumulado.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "texto": "Elige el artículo, el almacén y las fechas y pulsa «Consultar». Muestra entradas, salidas, saldo y costos. Exporta a Excel."
+      }
+     ]
+    },
+    {
+     "ruta": "/inventarios/movimientos",
+     "titulo": "Movimientos de inventario",
+     "resumen": "Entradas, salidas, ajustes, transferencias y elaboraciones.",
+     "secciones": [
+      {
+       "titulo": "Cómo usarlo",
+       "items": [
+        "«Nuevo movimiento»: tipo, almacén, artículos, cantidades, unidad, costo y motivo.",
+        "«Recepción»: entrada de mercancía de una factura, con su proveedor y varios artículos a la vez.",
+        "Transferencia: de un almacén origen a uno destino.",
+        "Los movimientos no se editan ni se borran (registro del kárdex): los errores se corrigen con un ajuste."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/inventarios/conteos",
+     "titulo": "Conteo de inventario",
+     "resumen": "Toma de inventario físico: compara lo que hay en cada almacén con las existencias del sistema y corrige las diferencias.",
+     "secciones": [
+      {
+       "titulo": "Cómo funciona",
+       "items": [
+        "Nuevo conteo: eliges el almacén (y opcionalmente una categoría). Se cargan sus artículos con el saldo del sistema.",
+        "Digitas lo contado de cada artículo; puedes guardar y seguir después. Los no digitados no se ajustan.",
+        "Cerrar: cada diferencia contra el saldo vigente se registra como un ajuste de entrada (sobrante) o salida (faltante) en el kárdex, y la existencia queda igual a lo contado.",
+        "Conteo ciego: oculta el saldo del sistema mientras se cuenta. Un conteo cerrado ya no se puede modificar."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/inventarios/conteos/[uuid]",
+     "titulo": "Detalle del conteo",
+     "resumen": "Digitar lo contado y aprobar los ajustes de un conteo.",
+     "secciones": [
+      {
+       "titulo": "En conteo (borrador)",
+       "items": [
+        "Digita lo contado de cada artículo. Filtra por categoría o por pendientes por contar.",
+        "«Enviar a aprobación» fija la diferencia de cada artículo contra el saldo de ese momento."
+       ]
+      },
+      {
+       "titulo": "Por aprobar",
+       "items": [
+        "Solo se muestran los artículos contados con diferencia.",
+        "Quien tiene el permiso «Aprobar conteos» elige el motivo y pulsa «Aprobar y aplicar ajustes», o «Devolver para corregir» con el motivo."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "modulo": "Equipos y mantenimiento",
+   "paginas": [
+    {
+     "ruta": "/inventarios/equipos",
+     "titulo": "Equipos",
+     "resumen": "Es el registro de los equipos de la empresa: tractores, vehículos, maquinaria, bombas, drones. Cada equipo tiene sus datos, sus repuestos compatibles, su lectura de kilometraje u horas y de él cuelgan sus planes, programaciones y órdenes de mantenimiento.",
+     "secciones": [
+      {
+       "titulo": "Datos de un equipo",
+       "items": [
+        "Código (único) y nombre. El tipo sale de un catálogo que puedes ampliar con el botón junto al campo.",
+        "Marca, modelo, serie y fecha de adquisición.",
+        "Ubicación (almacén físico donde está) y centro de costo (a quién se le cargan sus gastos).",
+        "Responsable: el usuario a cargo del equipo.",
+        "Estado: Operativo, En mantenimiento, Fuera de servicio, Inactivo o De baja.",
+        "Horómetro (horas acumuladas) y Kilometraje: la última lectura registrada."
+       ]
+      },
+      {
+       "titulo": "Lecturas de kilometraje y horas (icono del tablero)",
+       "items": [
+        "El conductor o piloto registra lo que marca el tablero al encender el equipo: kilometraje para vehículos y horas para drones y maquinaria. Se puede hacer desde esta pantalla o desde la app móvil (tarjeta «Kilometraje y horas»), que funciona sin internet.",
+        "El sistema calcula lo recorrido entre una lectura y la anterior (por ejemplo, 47.000 − 45.200 = 1.800 km) y lo ve en la pestaña Historial.",
+        "Cada lectura actualiza el kilometraje u horómetro del equipo. Una lectura atrasada que llega tarde desde la app no pisa la más reciente.",
+        "Una lectura menor que la anterior se rechaza para evitar errores de digitación. Si cambiaron el tablero o la lectura anterior estaba mal, quien tiene permiso de editar equipos puede marcar «Es una corrección».",
+        "Permiso: quien tenga «Registrar el kilometraje y las horas de los equipos» (o el de editar equipos) puede registrar lecturas."
+       ]
+      },
+      {
+       "titulo": "Para qué se usan las lecturas",
+       "texto": "Los planes de mantenimiento por kilómetros u horas cuentan desde la lectura del último mantenimiento. Cuando faltan 10 % o menos del intervalo, el plan queda «próximo»; al pasarse, «vencido». En ambos casos se crea una programación y llega un correo (una sola vez por estado) a quienes se configuren en Programaciones → tuerca."
+      },
+      {
+       "titulo": "Partes y accesorios con serie (icono de la batería)",
+       "items": [
+        "Registra las baterías, el control remoto, los cargadores y las antenas del equipo, cada uno con su código interno («Batería 01»), serie y estado (Activa, En revisión, Retirada).",
+        "Cada parte lleva sus ciclos acumulados y un historial de novedades, mantenimientos y asignaciones. Los ciclos solo pueden subir: si escribes un valor menor que el registrado, se rechaza.",
+        "Puedes asignar una parte a una aeronave y moverla a otra; el historial guarda cada cambio. Las partes sin asignar quedan disponibles para asignarlas a cualquier equipo. Así se sabe qué batería se usó dónde y cuál da problemas.",
+        "El código de cada parte es único en todo el sistema, porque la parte puede cambiar de equipo."
+       ]
+      },
+      {
+       "titulo": "Configuración instalada",
+       "texto": "Campo libre para anotar lo que lleva el equipo (por ejemplo «LS100, Esparcido 4.0»). Sale en la identificación del informe del servicio."
+      },
+      {
+       "titulo": "Repuestos compatibles (icono de la herramienta)",
+       "texto": "Asocia al equipo las piezas y repuestos que le sirven (filtros, aceite, llantas...). Así, al abrir una orden de mantenimiento de ese equipo, eliges los repuestos entre los compatibles."
+      },
+      {
+       "titulo": "Estado y mantenimiento",
+       "texto": "Si un equipo está «En mantenimiento», al cerrar la orden de trabajo vuelve solo a «Operativo». En la app móvil solo aparecen para registrar lecturas los equipos Operativos o En mantenimiento: los de baja, inactivos o fuera de servicio no."
+      },
+      {
+       "titulo": "El recorrido completo de un mantenimiento",
+       "items": [
+        "1. Equipos: registras el equipo (vehículo, dron, tractor, bomba...) y, al usarlo, su lectura de kilometraje u horas.",
+        "2. Planes: defines qué mantenimiento necesita y cada cuánto (por días, meses, kilómetros u horas).",
+        "3. Programaciones: el calendario de lo que toca hacer. Las crea el sistema al cumplirse un plan, o tú a mano.",
+        "4. Órdenes: desde una programación abres la orden de trabajo con los repuestos, la mano de obra y los servicios. Si el plan tiene plantilla, la orden trae un checklist para calificar ítem por ítem; lo que sale mal se vuelve hallazgo. Al cerrarla, los repuestos salen del inventario y el ciclo vuelve a empezar.",
+        "5. Hallazgos: cada hallazgo se puede convertir en una programación de corrección y se sigue hasta resolverlo, aunque la orden ya esté cerrada.",
+        "6. Informe: de cada orden se descarga el informe del servicio en PDF (Formato de ejecución y Anexo técnico)."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/inventarios/repuestos",
+     "titulo": "Piezas y repuestos",
+     "resumen": "Catálogo de piezas y repuestos de los equipos (filtros, aceites, llantas, correas...). Son artículos de inventario de la categoría «Piezas y repuestos»: también aparecen en Inventarios → Artículos y llevan existencias por almacén como cualquier otro artículo.",
+     "secciones": [
+      {
+       "titulo": "Cómo funciona",
+       "items": [
+        "Creas el repuesto con sus datos (código, nombre, unidad de medida...).",
+        "En Equipos asocias los repuestos compatibles de cada equipo.",
+        "En una orden de mantenimiento eliges los repuestos que se usan y la cantidad.",
+        "Al cerrar la orden, esos repuestos salen del almacén elegido: se genera una salida en el kárdex y baja la existencia. Si no hay stock suficiente, el cierre se rechaza."
+       ]
+      },
+      {
+       "titulo": "Permisos",
+       "texto": "Puedes crear y editar repuestos con el permiso de Artículos o con el de Equipos."
+      },
+      {
+       "titulo": "El recorrido completo de un mantenimiento",
+       "items": [
+        "1. Equipos: registras el equipo (vehículo, dron, tractor, bomba...) y, al usarlo, su lectura de kilometraje u horas.",
+        "2. Planes: defines qué mantenimiento necesita y cada cuánto (por días, meses, kilómetros u horas).",
+        "3. Programaciones: el calendario de lo que toca hacer. Las crea el sistema al cumplirse un plan, o tú a mano.",
+        "4. Órdenes: desde una programación abres la orden de trabajo con los repuestos, la mano de obra y los servicios. Si el plan tiene plantilla, la orden trae un checklist para calificar ítem por ítem; lo que sale mal se vuelve hallazgo. Al cerrarla, los repuestos salen del inventario y el ciclo vuelve a empezar.",
+        "5. Hallazgos: cada hallazgo se puede convertir en una programación de corrección y se sigue hasta resolverlo, aunque la orden ya esté cerrada.",
+        "6. Informe: de cada orden se descarga el informe del servicio en PDF (Formato de ejecución y Anexo técnico)."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/inventarios/planes-mantenimiento",
+     "titulo": "Planes de mantenimiento",
+     "resumen": "Un plan dice qué mantenimiento se le hace a un equipo y cada cuánto. Es la regla que genera las programaciones. Un equipo puede tener varios planes (cambio de aceite, revisión de frenos, calibración...).",
+     "secciones": [
+      {
+       "titulo": "Campos de un plan",
+       "items": [
+        "Equipo y nombre del mantenimiento, con una descripción opcional.",
+        "Tipo: Preventivo, Rutinario, Correctivo, Predictivo, Adecuación u Otro.",
+        "Cada: el número y la unidad. La unidad puede ser días, meses, horas de uso, horas de horómetro o kilómetros.",
+        "Último mantenimiento a los (solo km y horas): la lectura del equipo desde la que se empieza a contar. Si lo dejas vacío, se usa la lectura actual del equipo.",
+        "Activo: un plan inactivo no genera programaciones ni avisos."
+       ]
+      },
+      {
+       "titulo": "Planes por días o meses",
+       "texto": "Al cerrar una orden de trabajo del plan, el sistema agenda sola la siguiente programación contando desde el día del cierre (por ejemplo, plan cada 3 meses → próxima en 3 meses)."
+      },
+      {
+       "titulo": "Planes por kilómetros u horas",
+       "items": [
+        "Dependen de las lecturas que registra el conductor (Equipos → icono del tablero, o la app móvil).",
+        "Próximo mantenimiento = lectura del último mantenimiento + el intervalo. Ejemplo: último a los 45.200 km, plan cada 5.000 km → toca a los 50.200 km. La columna «Próximo mantenimiento» te muestra a cuántos faltan.",
+        "Próximo: faltan 10 % o menos del intervalo (500 km en el ejemplo). Vencido: ya se pasó.",
+        "En cuanto pasa a próximo o vencido, el sistema crea una programación (si no hay una abierta) y envía un correo, una sola vez por estado, a los destinatarios configurados en Programaciones → tuerca.",
+        "Al cerrar la orden de trabajo, el conteo vuelve a empezar desde la lectura actual del equipo.",
+        "Al crear un plan por km u horas se usa como base la lectura actual del equipo (o la que escribas). Los planes antiguos sin base la toman del primer registro de lectura.",
+        "Las unidades «horas de uso» y «horas de horómetro» cuentan sobre el horómetro del equipo."
+       ]
+      },
+      {
+       "titulo": "Plantilla de checklist",
+       "items": [
+        "Una plantilla es la lista de ítems que se revisan en cada mantenimiento, ordenada por secciones. En el plan eliges la plantilla; todas las órdenes de ese plan nacen con una copia de sus ítems.",
+        "El botón «Plantillas de checklist» (arriba) abre el editor: una línea que empieza con ## abre una sección y cada línea siguiente es un ítem. Puedes crear, editar y eliminar plantillas.",
+        "Ya viene cargada la plantilla «Mantenimiento 100 h – DJI Agras T100», con las 7 secciones y los 46 ítems del formato de servicio. Úsala o cópiala a tu gusto para otros drones.",
+        "Cambiar una plantilla después no modifica las órdenes ya creadas: cada orden conserva su copia."
+       ]
+      },
+      {
+       "titulo": "Botón del calendario",
+       "texto": "Programa ese mantenimiento a mano: te lleva a Programaciones con el equipo y el plan ya elegidos."
+      },
+      {
+       "titulo": "El recorrido completo de un mantenimiento",
+       "items": [
+        "1. Equipos: registras el equipo (vehículo, dron, tractor, bomba...) y, al usarlo, su lectura de kilometraje u horas.",
+        "2. Planes: defines qué mantenimiento necesita y cada cuánto (por días, meses, kilómetros u horas).",
+        "3. Programaciones: el calendario de lo que toca hacer. Las crea el sistema al cumplirse un plan, o tú a mano.",
+        "4. Órdenes: desde una programación abres la orden de trabajo con los repuestos, la mano de obra y los servicios. Si el plan tiene plantilla, la orden trae un checklist para calificar ítem por ítem; lo que sale mal se vuelve hallazgo. Al cerrarla, los repuestos salen del inventario y el ciclo vuelve a empezar.",
+        "5. Hallazgos: cada hallazgo se puede convertir en una programación de corrección y se sigue hasta resolverlo, aunque la orden ya esté cerrada.",
+        "6. Informe: de cada orden se descarga el informe del servicio en PDF (Formato de ejecución y Anexo técnico)."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/inventarios/programaciones-mantenimiento",
+     "titulo": "Programaciones de mantenimiento",
+     "resumen": "Es el calendario de mantenimientos por equipo: lo que toca hacer y cuándo. De aquí se abre la orden de trabajo; el sistema también las crea solo cuando un plan se cumple.",
+     "secciones": [
+      {
+       "titulo": "De dónde salen las programaciones",
+       "items": [
+        "A mano: con «Nueva programación» eliges equipo, plan, fecha, tipo, prioridad y responsable.",
+        "Automáticas por tiempo: al cerrar una orden de un plan por días o meses, se agenda la siguiente.",
+        "Desde un hallazgo: en la pestaña Hallazgos de una orden, «Programar corrección» crea una programación con el hallazgo, el repuesto pendiente y la recomendación, para la fecha que elijas.",
+        "Automáticas por kilometraje u horas: cuando un plan queda próximo o vencido tras registrar una lectura, se crea una programación para hoy, con una observación como «Por kilometraje: faltan 500 km (próxima a 50.200 km, lectura actual 49.700 km)». Solo se crea una mientras haya otra abierta del mismo plan."
+       ]
+      },
+      {
+       "titulo": "Estados",
+       "items": [
+        "Pendiente y Programada: falta hacerla. En curso: ya se está trabajando.",
+        "Completada: se cierra sola cuando se cierra la orden de trabajo que la originó.",
+        "Cancelada y Vencida: se marcan a mano al editar.",
+        "Por defecto la lista muestra solo las abiertas; desmarca el filtro o elige un estado para ver el resto."
+       ]
+      },
+      {
+       "titulo": "Prioridad",
+       "texto": "Baja, Media, Alta o Crítica. Las automáticas por kilometraje u horas nacen Media cuando está próximo y Alta cuando está vencido."
+      },
+      {
+       "titulo": "Abrir la orden de trabajo",
+       "texto": "El botón de la fila abre una orden nueva con el equipo, el plan y la programación ya cargados. Al cerrar esa orden, la programación queda Completada."
+      },
+      {
+       "titulo": "Avisos por correo (tuerca, solo Administrador)",
+       "texto": "Eliges los roles, usuarios o correos que reciben el aviso cuando un plan por kilómetros u horas queda próximo o vencido. Llega un correo una sola vez por cada estado y plan. Si no configuras a nadie, no se envía ningún correo (la programación sí se crea)."
+      },
+      {
+       "titulo": "El recorrido completo de un mantenimiento",
+       "items": [
+        "1. Equipos: registras el equipo (vehículo, dron, tractor, bomba...) y, al usarlo, su lectura de kilometraje u horas.",
+        "2. Planes: defines qué mantenimiento necesita y cada cuánto (por días, meses, kilómetros u horas).",
+        "3. Programaciones: el calendario de lo que toca hacer. Las crea el sistema al cumplirse un plan, o tú a mano.",
+        "4. Órdenes: desde una programación abres la orden de trabajo con los repuestos, la mano de obra y los servicios. Si el plan tiene plantilla, la orden trae un checklist para calificar ítem por ítem; lo que sale mal se vuelve hallazgo. Al cerrarla, los repuestos salen del inventario y el ciclo vuelve a empezar.",
+        "5. Hallazgos: cada hallazgo se puede convertir en una programación de corrección y se sigue hasta resolverlo, aunque la orden ya esté cerrada.",
+        "6. Informe: de cada orden se descarga el informe del servicio en PDF (Formato de ejecución y Anexo técnico)."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/inventarios/ordenes-mantenimiento",
+     "titulo": "Órdenes de mantenimiento",
+     "resumen": "La orden de trabajo es el registro de un mantenimiento realizado sobre un equipo: qué repuestos se usaron, cuánta mano de obra y qué servicios externos hubo, con su costo total. Cada orden recibe un número consecutivo con prefijo OM.",
+     "secciones": [
+      {
+       "titulo": "Cómo se crea",
+       "items": [
+        "Desde una programación, con el botón «Abrir orden de trabajo»: ya trae el equipo, el plan y la programación.",
+        "O con «Nueva orden», eligiendo el equipo y describiendo el trabajo (por ejemplo, un mantenimiento correctivo sin programación).",
+        "Defines tipo, prioridad, responsable y el almacén de donde saldrán los repuestos."
+       ]
+      },
+      {
+       "titulo": "Qué lleva la orden",
+       "items": [
+        "Repuestos: artículo y cantidad, con su costo.",
+        "Mano de obra: quién trabajó, horas y costo por hora (costo = horas × costo por hora).",
+        "Servicios externos: proveedor, descripción y costo.",
+        "El total de la orden suma repuestos, mano de obra y servicios."
+       ]
+      },
+      {
+       "titulo": "Estados",
+       "texto": "Abierta → En proceso → Cerrada. También puede quedar Cancelada. Mientras no esté cerrada puedes editarla; una orden cerrada ya no se puede editar ni eliminar (el seguimiento de hallazgos, el servicio y las evidencias sí se pueden completar después)."
+      },
+      {
+       "titulo": "Pestañas de una orden",
+       "items": [
+        "General: el formulario con equipo, fechas, repuestos, mano de obra y servicios.",
+        "Checklist: si el plan tiene plantilla, la orden trae su lista de ítems. Califica cada uno (Satisfactorio, Observación, Insatisfactorio, N/A, Pendiente) y escribe lo encontrado. «Pendientes → satisfactorio» marca de una vez lo que sigue pendiente en una sección. Sin plantilla en el plan, puedes elegir una con «Generar checklist». Con la orden cerrada, el checklist queda de solo lectura.",
+        "Hallazgos: cada ítem en Observación o Insatisfactorio crea solo un hallazgo con prioridad. Completa la acción ejecutada, el repuesto pendiente y la recomendación, y cámbialo a En seguimiento o Resuelto. «Programar corrección» lo convierte en una programación. Los hallazgos siguen abiertos aunque la orden se cierre; en Equipos se ven los pendientes.",
+        "Servicio y evidencias: si lo hace un proveedor externo, registra el proveedor, el técnico responsable, las fechas, quién recibió y los participantes (por ejemplo, colaboradores en entrenamiento). Aquí también subes fotos, la carta de autorización y los informes: se guardan en Google Drive y se abren desde el sistema."
+       ]
+      },
+      {
+       "titulo": "Informe del servicio (PDF)",
+       "texto": "El botón «Informe del servicio (PDF)» descarga dos documentos en uno: el Formato de ejecución (identificación del equipo, checklist por secciones con su calificación, observaciones y firmas) y el Anexo técnico (hallazgos con acción ejecutada, repuesto pendiente y recomendación, partes registradas, repuestos y costos, y evidencias)."
+      },
+      {
+       "titulo": "Qué pasa al cerrarla",
+       "items": [
+        "Los repuestos salen del inventario del almacén elegido: se genera una salida por cada uno en el kárdex y baja la existencia. Si algún repuesto no tiene stock suficiente, el cierre se rechaza y no se descuenta nada.",
+        "La programación de origen queda Completada.",
+        "Plan por días o meses: se agenda sola la siguiente programación contando desde hoy.",
+        "Plan por kilómetros u horas: el conteo vuelve a empezar desde la lectura actual del equipo, y se limpia el aviso para que avise de nuevo en el siguiente ciclo.",
+        "Si el equipo estaba «En mantenimiento», vuelve a «Operativo»."
+       ]
+      },
+      {
+       "titulo": "Permiso",
+       "texto": "Cerrar una orden requiere un permiso propio («cerrar»), distinto del de crear o editar."
+      },
+      {
+       "titulo": "El recorrido completo de un mantenimiento",
+       "items": [
+        "1. Equipos: registras el equipo (vehículo, dron, tractor, bomba...) y, al usarlo, su lectura de kilometraje u horas.",
+        "2. Planes: defines qué mantenimiento necesita y cada cuánto (por días, meses, kilómetros u horas).",
+        "3. Programaciones: el calendario de lo que toca hacer. Las crea el sistema al cumplirse un plan, o tú a mano.",
+        "4. Órdenes: desde una programación abres la orden de trabajo con los repuestos, la mano de obra y los servicios. Si el plan tiene plantilla, la orden trae un checklist para calificar ítem por ítem; lo que sale mal se vuelve hallazgo. Al cerrarla, los repuestos salen del inventario y el ciclo vuelve a empezar.",
+        "5. Hallazgos: cada hallazgo se puede convertir en una programación de corrección y se sigue hasta resolverlo, aunque la orden ya esté cerrada.",
+        "6. Informe: de cada orden se descarga el informe del servicio en PDF (Formato de ejecución y Anexo técnico)."
+       ]
+      }
+     ]
+    }
+   ]
+  },
+  {
+   "modulo": "Configuración (Administrador)",
+   "paginas": [
+    {
+     "ruta": "/configuracion/logistica",
+     "titulo": "Conexión con Logística",
+     "resumen": "Enlace y API key del sistema de Logística.",
+     "secciones": [
+      {
+       "titulo": "Uso",
+       "texto": "Se usa para sincronizar fincas, productos y programación de corte. Solo Administrador."
+      }
+     ]
+    },
+    {
+     "ruta": "/configuracion/version-app",
+     "titulo": "Versión de las apps",
+     "resumen": "Controla el aviso de actualización de la app móvil.",
+     "secciones": [
+      {
+       "titulo": "Datos",
+       "items": [
+        "Última versión publicada y versión mínima soportada (por debajo, la app se bloquea hasta actualizar).",
+        "Enlace de descarga del APK y notas de la versión."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/configuracion/cargue",
+     "titulo": "Cargue masivo",
+     "resumen": "Carga de fincas, lotes, movimientos de racimos y otros datos desde Excel o CSV.",
+     "secciones": [
+      {
+       "titulo": "Pasos",
+       "items": [
+        "Elige el tipo de cargue y descarga la plantilla (.xlsx).",
+        "Llénala, elige el archivo (máximo 10 MB) e inicia la carga.",
+        "Al final verás lo creado, actualizado y omitido; los errores se descargan en Excel."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/configuracion/importar-pendientes",
+     "titulo": "Importar pendientes de la app móvil",
+     "resumen": "Sube los pendientes que un celular no pudo sincronizar.",
+     "secciones": [
+      {
+       "titulo": "Pasos",
+       "items": [
+        "En el celular: Pendientes → «Exportar pendientes» genera un archivo .sql.",
+        "Súbelo aquí: se procesan los mismos pasos que haría el celular y ves el resultado de cada fila."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/configuracion/comunicados",
+     "titulo": "Comunicados",
+     "resumen": "Envía correos a roles, usuarios o direcciones, con adjuntos.",
+     "secciones": [
+      {
+       "titulo": "Pasos",
+       "texto": "Escribe asunto y mensaje, elige destinatarios (roles, usuarios o correos) y adjunta archivos. El historial guarda cada envío."
+      }
+     ]
+    },
+    {
+     "ruta": "/configuracion/backup",
+     "titulo": "Base de datos",
+     "resumen": "Exporta o restaura un respaldo completo de la base de datos.",
+     "secciones": [
+      {
+       "titulo": "Cuidado",
+       "texto": "Importar reemplaza TODA la base de datos. Exige escribir la frase de confirmación."
+      }
+     ]
+    },
+    {
+     "ruta": "/configuracion/conversion",
+     "titulo": "Tasa de conversión",
+     "resumen": "Peso de referencia para convertir cajas de Programación de corte a cajas de 20 kg.",
+     "secciones": []
+    },
+    {
+     "ruta": "/configuracion/mezcla-parametros",
+     "titulo": "Parámetros de mezclas",
+     "resumen": "Rango de pH, CE máxima, ACONDICIONADOR y roles que aprueban mezclas.",
+     "secciones": [
+      {
+       "titulo": "Uso",
+       "items": [
+        "Una prueba queda ÓPTIMA si el pH final está en el rango y la CE no supera el máximo.",
+        "El ACONDICIONADOR se dosifica en gramos por litro de agua.",
+        "Las pruebas ya finalizadas conservan los parámetros con que se aprobaron."
+       ]
+      }
+     ]
+    },
+    {
+     "ruta": "/configuracion/marca",
+     "titulo": "Marca de la app",
+     "resumen": "Nombre y logo que se muestran en toda la aplicación.",
+     "secciones": []
+    }
+   ]
+  }
+ ],
+ "appMovil": [
+  {
+   "titulo": "Funcionamiento sin señal",
+   "items": [
+    "La app guarda en el celular lo necesario para trabajar sin señal (listas, catálogos y fotos).",
+    "Lo que haces sin señal queda en «Pendientes» y se sube solo cuando vuelve la conexión, con la hora real en que se hizo.",
+    "Si algo no logra subir, en Pendientes se ve el error. Desde ahí puedes reintentar o exportar el archivo para importarlo en la web."
+   ]
+  },
+  {
+   "titulo": "Aspersión con dron",
+   "items": [
+    "Preparar: registra la mezcla con el serial del sello y las fotos del sello puesto.",
+    "Verificar: compara el sello con las fotos de quien preparó; si no coincide se reporta la novedad.",
+    "Ejecutar: confirma la aplicación. Todo funciona sin señal.",
+    "Si no hay saldo suficiente al subir la preparación, en Pendientes toca «Preparar de todas formas»."
+   ]
+  },
+  {
+   "titulo": "Apertura de almacén",
+   "items": [
+    "En Inicio → «Apertura de almacén» ves los almacenes con precinto y su estado (sellado, abierto, con novedad).",
+    "Cerrar: serial, fotos y firma. Abrir: verás el serial y las fotos del cierre para comparar; escribe el serial encontrado.",
+    "Si no coincide o el precinto está roto, escribe la observación: se avisa a los supervisores."
+   ]
+  },
+  {
+   "titulo": "Conteo de inventario",
+   "items": [
+    "En Inicio → «Conteo de inventario». «Nuevo conteo» necesita señal porque trae los saldos del sistema.",
+    "Digita lo contado (también sin señal) y pulsa «Enviar a aprobación».",
+    "Quien aprueba recibe una notificación; al tocarla se abre el conteo con solo los artículos con diferencia.",
+    "En la lista, quien aprueba ve primero «Por aprobar» (solo conteos con ajustes); «Todos» muestra el resto.",
+    "Aprobar o devolver necesita señal."
+   ]
+  },
+  {
+   "titulo": "Notificaciones",
+   "items": [
+    "Para recibir avisos, abre la app con tu sesión iniciada; el celular se registra solo.",
+    "Al tocar una notificación se abre directamente lo que la generó."
+   ]
+  }
+ ]
+}

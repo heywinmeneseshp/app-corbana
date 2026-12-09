@@ -7,6 +7,7 @@ import PrecipitacionDiariaModal from "@/components/PrecipitacionDiariaModal";
 import AreaLoteModal from "@/components/AreaLoteModal";
 import PreviewRolBanner from "@/components/PreviewRolBanner";
 import EvaluacionesPorRevisar from "@/components/EvaluacionesPorRevisar";
+import AyudaPagina from "@/components/AyudaPagina";
 
 export default function AppLayout({ children }) {
   const router = useRouter();
@@ -47,6 +48,7 @@ export default function AppLayout({ children }) {
       <PrecipitacionDiariaModal onEstado={setLluvia} />
       <AreaLoteModal bloqueado={lluvia !== false} onEstado={setAreas} />
       <EvaluacionesPorRevisar bloqueado={lluvia !== false || areas !== false} />
+      <AyudaPagina />
     </div>
   );
 }
