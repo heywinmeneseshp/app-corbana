@@ -355,6 +355,13 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
   // Cajas de las fincas externas por semana (de su estimación, pestaña Fincas externas): se suman si se marca «Incluir fincas externas».
   const externasPorSemana = useMemo(() => new Map((resultado.porSemana || []).filter((s) => s.cajasExternas > 0).map((s) => [s.semanaCodigo, Number(s.cajasExternas)])), [resultado]);
   const [conExternas, setConExternas] = useState(false);
+  // Unidad de las columnas de producto: cajas (una a una) o contenedores (cajas ÷ cajas por contenedor, con decimales).
+  const [unidadVista, setUnidadVista] = useState("cajas");
+  const enUnidad = (p, v) => {
+    if (v === null || v === undefined) return null;
+    if (unidadVista !== "contenedores") return fmt(v);
+    return Number(p.cajasPorContenedor) > 0 ? fmt(v / Number(p.cajasPorContenedor), 1) : "—";
+  };
 
   // Cajas 18.6 de cada semana del escenario elegido (en semanas reales los tres valen lo mismo), sumando solo las fincas visibles.
   const semanas = useMemo(() => {
@@ -556,7 +563,10 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
     const titulosProd = prodVista.map((p) => corto(p)); // nombre (o abreviatura) del producto
     const cabeceras = [periodoNombre("semana"), `Cajas ${fmt(tasa, 1)}`, "Kilos", ...titulosProd, "Total cajas\nuna a una", "Total\ncontenedores", `Asignado ${fmt(tasa, 1)}\nconvertido`, `Diferencia ${fmt(tasa, 1)}\nasignado − proyectado`, ...(verProd ? [`${nombreVersion}\ntotal cajas`, "Dif.\nvs. versión"] : [])];
     const idxTotalCajas = 3 + prodVista.length + 1; // columna (1-based) de «Total cajas»
-    const idxDif186 = idxTotalCajas + 3; // «Diferencia 18,6» (con un decimal)
+    const idxDif186 = idxTotalCajas + 3;
+    const enCont = unidadVista === "contenedores";
+    const valorExcel = (p, v) => (enCont ? (Number(p.cajasPorContenedor) > 0 ? Math.round((v / Number(p.cajasPorContenedor)) * 10) / 10 : null) : Math.round(v));
+    const esColProd = (i) => i >= 3 && i < 3 + prodVista.length; // «Diferencia 18,6» (con un decimal)
 
     const hoja = (nombre, per) => {
       const ws = wb.addWorksheet(nombre, { views: [{ state: "frozen", xSplit: 1, ySplit: 4 }] });
@@ -584,7 +594,7 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
         const r = ws.getRow(fila++);
         const asign = asignado18(f.productos);
         const verFila = verProd ? totalVersionFila(f) : null;
-        const valores = [f.titulo, Math.round(f.cajas), Math.round(f.kg), ...prodVista.map((p) => (f.productos[p.uuid] === null || f.productos[p.uuid] === undefined ? null : Math.round(f.productos[p.uuid]))), Math.round(sumaCajas(f.productos)), Math.round(sumaCont(f.productos) * 10) / 10, Math.round(asign), Math.round((asign - f.cajas) * 10) / 10, ...(verProd ? [verFila === null ? null : Math.round(verFila), verFila === null ? null : Math.round(sumaCajas(f.productos) - verFila)] : [])];
+        const valores = [f.titulo, Math.round(f.cajas), Math.round(f.kg), ...prodVista.map((p) => (f.productos[p.uuid] === null || f.productos[p.uuid] === undefined ? null : valorExcel(p, f.productos[p.uuid]))), Math.round(sumaCajas(f.productos)), Math.round(sumaCont(f.productos) * 10) / 10, Math.round(asign), Math.round((asign - f.cajas) * 10) / 10, ...(verProd ? [verFila === null ? null : Math.round(verFila), verFila === null ? null : Math.round(sumaCajas(f.productos) - verFila)] : [])];
         const colorFila = f.esSemestre ? "FFA8CDB5" : f.esSubtotal ? "FFCFE5D6" : f.faltante ? "FFFFF4E5" : null;
         valores.forEach((v, i) => {
           const c = r.getCell(i + 1);
@@ -595,7 +605,7 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
             c.font = { bold: true, color: { argb: "FF14532D" } };
             c.fill = relleno(f.esSemestre ? "FF8FBFA0" : f.esSubtotal ? "FFB7D8C2" : "FFE8F6EE");
           } else {
-            c.numFmt = i + 1 === idxDif186 || i === idxTotalCajas ? "#,##0.0" : "#,##0";
+            c.numFmt = i + 1 === idxDif186 || i === idxTotalCajas || (enCont && esColProd(i)) ? "#,##0.0" : "#,##0";
             if (f.esSubtotal) c.font = { bold: true };
             if (colorFila) c.fill = relleno(colorFila);
           }
@@ -607,7 +617,7 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
       // Total del año
       const rt = ws.getRow(fila);
       const asignT = asignado18(totales.productos);
-      const valoresT = ["Total año", Math.round(totales.cajas), Math.round(totales.kg), ...prodVista.map((p) => Math.round(totales.productos[p.uuid])), Math.round(totalCajasReales), Math.round(sumaCont(totales.productos) * 10) / 10, Math.round(asignT), Math.round((asignT - totales.cajas) * 10) / 10, ...(verProd ? [Math.round(totalVersionAnio), Math.round(totalCajasReales - totalVersionAnio)] : [])];
+      const valoresT = ["Total año", Math.round(totales.cajas), Math.round(totales.kg), ...prodVista.map((p) => valorExcel(p, totales.productos[p.uuid])), Math.round(totalCajasReales), Math.round(sumaCont(totales.productos) * 10) / 10, Math.round(asignT), Math.round((asignT - totales.cajas) * 10) / 10, ...(verProd ? [Math.round(totalVersionAnio), Math.round(totalCajasReales - totalVersionAnio)] : [])];
       valoresT.forEach((v, i) => {
         const c = rt.getCell(i + 1);
         c.value = v;
@@ -615,7 +625,7 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
         c.font = { bold: true, color: { argb: "FFFFFFFF" } };
         c.fill = relleno(verde);
         c.border = todosFinos;
-        if (i > 0) c.numFmt = i + 1 === idxDif186 || i === idxTotalCajas ? "#,##0.0" : "#,##0";
+        if (i > 0) c.numFmt = i + 1 === idxDif186 || i === idxTotalCajas || (enCont && esColProd(i)) ? "#,##0.0" : "#,##0";
       });
       ws.columns = cabeceras.map((_, i) => ({ width: i === 0 ? (per === "mes" ? 26 : 24) : i >= 3 && i < 3 + productos.length ? 22 : 16 }));
       ws.getCell(fila + 2, 1).value = `* Un mes suma las semanas con la mayoría de sus días en él. Fincas incluidas: ${resultado.aprovechamiento.length - ocultas.size} de ${resultado.aprovechamiento.length}.`;
@@ -917,6 +927,14 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
               Totalizar meses
             </label>
           )}
+          <div className="btn-group btn-group-sm" role="group" title="Ver las columnas de producto en cajas o en contenedores">
+            <button type="button" className={`btn btn-sm ${unidadVista === "cajas" ? "btn-success" : "btn-outline-secondary"}`} onClick={() => setUnidadVista("cajas")}>
+              Cajas
+            </button>
+            <button type="button" className={`btn btn-sm ${unidadVista === "contenedores" ? "btn-success" : "btn-outline-secondary"}`} onClick={() => setUnidadVista("contenedores")}>
+              Contenedores
+            </button>
+          </div>
           {abreviaturas && Object.keys(abreviaturas).length > 0 && (
             <select
               className="form-select form-select-sm"
@@ -1100,7 +1118,7 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
                             setEditCelda({ semanaCodigo: f.semanaCodigo, uuid: p.uuid, cajasAntes: Math.round(actual * 100) / 100, unidad: tieneCont ? "contenedores" : "cajas", valor: tieneCont ? String(Math.round((actual / p.cajasPorContenedor) * 100) / 100) : String(Math.round(actual)) });
                           }}
                         >
-                          {fmt(f.productos[p.uuid])}
+                          {f.productos[p.uuid] === null || f.productos[p.uuid] === undefined ? "—" : enUnidad(p, f.productos[p.uuid])}
                           {ajustada && " ✎"}
                           {abierta && (
                             <div className="card shadow position-absolute p-2 text-start fw-normal" style={{ zIndex: 20, top: "100%", left: "50%", transform: "translateX(-50%)", minWidth: 220, cursor: "default", color: "#212529" }} onClick={(e) => e.stopPropagation()}>
@@ -1246,7 +1264,7 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
                   {!compacta && <td className="text-center" style={{ background: pie }}>{fmt(totales.kg)}</td>}
                   {prodVista.map((p) => (
                     <td key={p.uuid} className="text-center" style={{ background: pie }}>
-                      {fmt(totales.productos[p.uuid])}
+                      {enUnidad(p, totales.productos[p.uuid])}
                     </td>
                   ))}
                   <td className="text-center" style={{ ...encabezado }}>
