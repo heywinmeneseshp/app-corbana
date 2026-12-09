@@ -34,7 +34,7 @@ const MODOS = [
   { id: "FINCA", label: "Toda la fruta de fincas" },
 ];
 // Cajas por contenedor: palets completos (cajas por palet × palets) más minipalets (cajas por minipalet × cantidad).
-const cajasContenedor = (p) => Number(p.cajasPorPalet || 0) * Number(p.cantidadPalets || 0) + Number(p.cajasPorMinipalet || 0) * Number(p.cantidadMinipalets || 0);
+export const cajasContenedor = (p) => Number(p.cajasPorPalet || 0) * Number(p.cantidadPalets || 0) + Number(p.cajasPorMinipalet || 0) * Number(p.cantidadMinipalets || 0);
 
 // Mismo reparto que el backend (proyeccion.service.js#repartirKilos): primero los contenedores fijos, luego los porcentajes (sobre los
 // kilos totales) y el producto «resto» se queda con lo que sobra. Si los kilos no alcanzan, se asigna en ese orden y la semana
@@ -50,7 +50,7 @@ const aplicaEnSemana = (p, numeroSemana) => {
 // FINCA (primero): el producto llena solo los contenedores completos que alcanza con la fruta de sus fincas (`kgPorFinca`); lo que
 // sobra de esas fincas entra al reparto general con las demás. Nunca toma fruta de otras fincas.
 // `fijos` ({ productoUuid: cajas }): celdas ajustadas a mano; se asignan primero y esos productos no entran al reparto de la semana.
-function repartirKilos(kg, listaCompleta, numeroSemana, kgPorFinca = {}, fijos = null) {
+export function repartirKilos(kg, listaCompleta, numeroSemana, kgPorFinca = {}, fijos = null) {
   let restante = kg;
   const cajas = {};
   let faltante = false;

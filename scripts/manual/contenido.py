@@ -6,6 +6,12 @@
 NOVEDADES = {
     "fecha": "Diciembre de 2026",
     "secciones": [
+        ("Contenedores por transportadora (Proyección)", [
+            "Nuevo maestro Maestros → Transportadoras, sincronizado desde Logística con «Sincronizar con Logística».",
+            "En Proyección semanal, la sección «Contenedores por transportadora» estima los contenedores de cada semana por transportadora.",
+            "Cada finca se asigna a una transportadora en «Fincas y transportadoras».",
+            "El sistema aprende de Programación de corte qué productos hace cada finca y en qué proporción; el total cuadra con Cajas por producto.",
+        ]),
         ("Apertura de almacén (precinto de seguridad)", [
             "Nueva opción «Apertura de almacén» en Inventarios (web) y en la app móvil.",
             "Al cerrar la bodega o almacén se registra el serial del precinto, con fotos, firma, fecha y hora.",
@@ -84,6 +90,12 @@ MODULOS = [
                 "Crea el grupo aquí con «Nuevo grupo».",
                 "Luego asigna cada finca a su grupo en Maestros → Fincas (al editar la finca).",
                 "Los grupos eliminados se pueden ver y restaurar con «Mostrar grupos eliminados».",
+            ]),
+        ]),
+        ("/maestros/transportadoras", "Transportadoras", "Transportadoras que llevan la fruta de las fincas. Vienen de Logística; no se crean a mano.", [
+            ("Cómo usarlo", [
+                "Usa «Sincronizar con Logística» para traer las transportadoras nuevas o actualizar las existentes. Las bloqueadas en Logística quedan como «Bloqueada».",
+                "La transportadora de cada finca se asigna en Proyección → Contenedores por transportadora → «Fincas y transportadoras».",
             ]),
         ]),
         ("/maestros/zonas", "Zonas", "Agrupa fincas en zonas geográficas u operativas.", [
@@ -236,6 +248,14 @@ MODULOS = [
             ("Cómo usarlo", [
                 "Elige fincas y semana inicial. Puedes repartir las cajas proyectadas y usar el patrón de corte o el promedio.",
                 "Guarda versiones con nombre, exporta a Excel o envíala por correo a los destinatarios.",
+            ]),
+            ("Contenedores por transportadora", [
+                "Abre la sección debajo de «Cajas por producto». Muestra por semana los contenedores estimados de cada transportadora, con decimales.",
+                "En «Fincas y transportadoras» elige la transportadora de cada finca; se guarda al instante.",
+                "Con «Productos» marcas o desmarcas los productos que puede hacer la finca. Por defecto son los que ha programado en los últimos 12 meses.",
+                "Los contenedores de cada producto se reparten entre las fincas que pueden hacerlo según su historial en Programación de corte; el total cuadra con Cajas por producto.",
+                "«Acierto del modelo» indica qué tan bien estimó las últimas semanas frente a lo programado real.",
+                "Pasa el mouse por una celda para ver el detalle por finca. Descarga la tabla con «Excel».",
             ]),
         ]),
         ("/estacion-meteorologica", "Estación meteorológica", "Datos de la estación meteorológica y del pronóstico Open-Meteo.", [

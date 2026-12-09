@@ -10,6 +10,7 @@ import GraficoRatio from "@/components/precalibracion/GraficoRatio";
 import GraficasSemanalModal from "@/components/proyeccion/GraficasSemanalModal";
 import ModalShell from "@/components/ModalShell";
 import PorProducto from "@/components/proyeccion/PorProducto";
+import PorTransportadora from "@/components/proyeccion/PorTransportadora";
 import { getCurrentUser, hasPermission } from "@/lib/auth";
 import { calcularColorSemana, COLOR_HEX, COLOR_TEXT } from "@/lib/semanaColor";
 
@@ -238,6 +239,7 @@ function ProductosSemanal({ data, puedeEditar, onEnviar, onResumen }) {
           )}
         </div>
       )}
+      {cfg && productos.length > 0 && <PorTransportadora resultado={resultado} productos={productos} ajustes={ajustes} puedeEditar={puedeEditar} />}
     </div>
   );
 }
