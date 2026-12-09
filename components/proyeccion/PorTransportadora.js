@@ -389,7 +389,9 @@ export default function PorTransportadora({ resultado, productos, ajustes, puede
 
 // Envío por correo: a cada transportadora su Excel (a sus correos, que se pueden editar aquí) y copia a usuarios o correos.
 function EnviarModal({ transportadoras, onGuardarCorreos, onEnviar, onClose }) {
-  const [elegidas, setElegidas] = useState(() => new Set(transportadoras.filter((t) => t.correos.length).map((t) => t.uuid)));
+  // Desmarcadas (se recuerdan): las demás con correo van marcadas.
+  const [excluidas, setExcluidas] = useState(new Set());
+  const [listo, setListo] = useState(false);
   const [editando, setEditando] = useState({}); // uuid → texto de correos
   const [copia, setCopia] = useState([]);
   const [usuarios, setUsuarios] = useState([]);
@@ -402,9 +404,23 @@ function EnviarModal({ transportadoras, onGuardarCorreos, onEnviar, onClose }) {
       .then((r) => {
         setCopia(r.copia || []);
         setUsuarios(r.usuarios || []);
+        setExcluidas(new Set(r.excluidas || []));
+        setMensaje(r.mensaje || "");
       })
-      .catch(() => {});
+      .catch(() => {})
+      .finally(() => setListo(true));
   }, []);
+  // Cada cambio (marcas, copia, mensaje) se guarda solo; el mensaje espera a que dejes de escribir.
+  const guardarConfig = useCallback((cambios) => {
+    apiFetch("/pronostico/transportadoras/envio", { method: "PUT", body: JSON.stringify(cambios) }).catch((e) => setError(e.message));
+  }, []);
+  const config = useMemo(() => ({ copia, excluidas: [...excluidas], mensaje }), [copia, excluidas, mensaje]);
+  useEffect(() => {
+    if (!listo) return undefined;
+    const t = setTimeout(() => guardarConfig(config), 600);
+    return () => clearTimeout(t);
+  }, [config, listo, guardarConfig]);
+  const elegidas = new Set(transportadoras.filter((t) => t.correos.length && !excluidas.has(t.uuid)).map((t) => t.uuid));
   const separar = (txt) =>
     txt
       .split(/[\s,;]+/)
@@ -457,10 +473,10 @@ function EnviarModal({ transportadoras, onGuardarCorreos, onEnviar, onClose }) {
               checked={elegidas.has(t.uuid)}
               disabled={!t.correos.length}
               onChange={(e) =>
-                setElegidas((prev) => {
+                setExcluidas((prev) => {
                   const n = new Set(prev);
-                  if (e.target.checked) n.add(t.uuid);
-                  else n.delete(t.uuid);
+                  if (e.target.checked) n.delete(t.uuid);
+                  else n.add(t.uuid);
                   return n;
                 })
               }
