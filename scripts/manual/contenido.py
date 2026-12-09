@@ -256,6 +256,8 @@ MODULOS = [
                 "Los contenedores de cada producto se reparten entre las fincas que pueden hacerlo según su historial en Programación de corte; el total cuadra con Cajas por producto.",
                 "«Acierto del modelo» indica qué tan bien estimó las últimas semanas frente a lo programado real.",
                 "Pasa el mouse por una celda para ver el detalle por finca. Descarga la tabla con «Excel».",
+                "Con «Transportadora» ves todas o solo una; al elegir una, las columnas son sus fincas.",
+                "«Enviar» manda a cada transportadora su Excel a sus correos (editables en «Editar correos»), con copia a los usuarios o correos que elijas.",
             ]),
         ]),
         ("/estacion-meteorologica", "Estación meteorológica", "Datos de la estación meteorológica y del pronóstico Open-Meteo.", [

@@ -5,7 +5,8 @@
 // según las cajas proyectadas de cada finca × el % de ese producto en su mezcla aprendida de Programación de corte; luego se
 // suman por la transportadora de cada finca. Así el total cuadra con Cajas por producto. Contenedores con decimales.
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import { FiChevronDown, FiChevronRight, FiDownload } from "react-icons/fi";
+import { FiChevronDown, FiChevronRight, FiDownload, FiSend } from "react-icons/fi";
+import ModalShell from "@/components/ModalShell";
 import { apiFetch } from "@/lib/api";
 import { repartirKilos } from "@/components/proyeccion/PorProducto";
 
@@ -19,6 +20,9 @@ export default function PorTransportadora({ resultado, productos, ajustes, puede
   const [error, setError] = useState("");
   const [verAsignacion, setVerAsignacion] = useState(false);
   const [productosDe, setProductosDe] = useState(null); // fincaUuid con el panel de productos abierto
+  const [filtro, setFiltro] = useState(""); // "" = todas las transportadoras; uuid = solo esa (columnas por finca)
+  const [enviarAbierto, setEnviarAbierto] = useState(false);
+  const [aviso, setAviso] = useState("");
 
   const cargar = useCallback(() => {
     apiFetch("/pronostico/transportadoras")
@@ -110,21 +114,63 @@ export default function PorTransportadora({ resultado, productos, ajustes, puede
 
   const titulo = (col) => (col === SIN_TRANSP ? "Sin transportadora" : col === SIN_FINCA ? "Sin finca que lo haga" : nombreTransp.get(col) || "—");
 
-  const descargar = async () => {
+  // Columnas de la tabla: todas las transportadoras, o con una elegida, sus fincas.
+  const fincasDeTransp = (col) => [...new Set((calculo?.filas || []).flatMap((f) => Object.keys(f.detalle[col] || {})))].sort((a, b) => a.localeCompare(b));
+  const vista = (col) =>
+    col
+      ? { columnas: fincasDeTransp(col), valor: (f, c) => f.detalle[col]?.[c] || 0, total: (f) => f.porTransp[col] || 0, titulo: (c) => c }
+      : { columnas: calculo?.columnas || [], valor: (f, c) => f.porTransp[c] || 0, total: (f) => f.total, titulo };
+  const v = vista(filtro);
+
+  // Excel de la vista (todas o una transportadora con sus fincas). Devuelve el buffer.
+  const armarExcel = async (col) => {
+    const vx = vista(col);
     const ExcelJS = (await import("exceljs")).default;
     const wb = new ExcelJS.Workbook();
-    const ws = wb.addWorksheet("Por transportadora");
-    ws.addRow(["Semana", ...calculo.columnas.map(titulo), "Total"]).font = { bold: true };
-    for (const f of calculo.filas) ws.addRow([f.semanaCodigo, ...calculo.columnas.map((c) => Math.round((f.porTransp[c] || 0) * 10) / 10), Math.round(f.total * 10) / 10]);
-    ws.addRow(["Total", ...calculo.columnas.map((c) => Math.round(calculo.filas.reduce((a, f) => a + (f.porTransp[c] || 0), 0) * 10) / 10), Math.round(calculo.filas.reduce((a, f) => a + f.total, 0) * 10) / 10]).font = { bold: true };
-    ws.columns.forEach((c, i) => (c.width = i === 0 ? 12 : 18));
-    const buffer = await wb.xlsx.writeBuffer();
+    const ws = wb.addWorksheet("Contenedores");
+    ws.addRow([col ? `Estimación de contenedores — ${titulo(col)}` : "Estimación de contenedores por transportadora"]).font = { bold: true, size: 13 };
+    ws.addRow([]);
+    const cab = ws.addRow(["Semana", ...vx.columnas.map(vx.titulo), "Total"]);
+    cab.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    cab.eachCell((c) => (c.fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF1F7A3A" } }));
+    const r1 = (n) => Math.round(n * 10) / 10;
+    for (const f of calculo.filas) ws.addRow([f.semanaCodigo, ...vx.columnas.map((c) => r1(vx.valor(f, c))), r1(vx.total(f))]);
+    ws.addRow(["Total", ...vx.columnas.map((c) => r1(calculo.filas.reduce((a, f) => a + vx.valor(f, c), 0))), r1(calculo.filas.reduce((a, f) => a + vx.total(f), 0))]).font = { bold: true };
+    ws.columns.forEach((c, i) => {
+      c.width = i === 0 ? 12 : 18;
+      if (i > 0) c.numFmt = "#,##0.0";
+    });
+    return wb.xlsx.writeBuffer();
+  };
+  const nombreArchivo = (col) => `contenedores-${col ? titulo(col).replace(/[^a-zA-Z0-9-_]+/g, "_") : "por-transportadora"}-${calculo?.filas[0]?.semanaCodigo || ""}.xlsx`;
+  const descargar = async () => {
+    const buffer = await armarExcel(filtro);
     const url = URL.createObjectURL(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
     const a = document.createElement("a");
     a.href = url;
-    a.download = "proyeccion-contenedores-por-transportadora.xlsx";
+    a.download = nombreArchivo(filtro);
     a.click();
     URL.revokeObjectURL(url);
+  };
+  const aBase64 = (buffer) => {
+    const bytes = new Uint8Array(buffer);
+    let bin = "";
+    for (let k = 0; k < bytes.length; k += 1) bin += String.fromCharCode(bytes[k]);
+    return btoa(bin);
+  };
+  // Transportadoras a las que se puede enviar: la elegida, o todas las que tienen contenedores.
+  const destinosEnvio = (filtro ? [filtro] : calculo?.columnas || []).filter((c) => c !== SIN_TRANSP && c !== SIN_FINCA);
+  const guardarCorreos = async (transportadoraUuid, correos) => {
+    const r = await apiFetch("/pronostico/transportadoras/correos", { method: "PUT", body: JSON.stringify({ transportadoraUuid, correos }) });
+    setDatos((d) => ({ ...d, transportadoras: d.transportadoras.map((t) => (t.uuid === transportadoraUuid ? { ...t, correos: r.correos } : t)) }));
+  };
+  const enviar = async ({ uuids, copia, mensaje }) => {
+    const envios = [];
+    for (const u of uuids) envios.push({ transportadoraUuid: u, adjunto: { nombre: nombreArchivo(u), base64: aBase64(await armarExcel(u)) } });
+    const r = await apiFetch("/pronostico/transportadoras/enviar", { method: "POST", body: JSON.stringify({ envios, copia, mensaje, semana: calculo?.filas[0]?.semanaCodigo || null }) });
+    const fallas = r.resultado.filter((x) => !x.ok);
+    setAviso(`Enviado a ${r.enviados} transportadora(s).${fallas.length ? ` No se envió a: ${fallas.map((x) => `${x.transportadora || "?"} (${x.error})`).join(", ")}.` : ""}`);
+    setEnviarAbierto(false);
   };
 
   const fincasLista = datos ? Object.entries(datos.fincas).sort((a, b) => a[1].nombre.localeCompare(b[1].nombre)) : [];
@@ -152,13 +198,30 @@ export default function PorTransportadora({ resultado, productos, ajustes, puede
           {!datos && !error && <div className="small text-secondary">Cargando...</div>}
           {datos && (
             <>
-              <div className="d-flex flex-wrap gap-2 mb-2">
+              {aviso && <div className="alert alert-success py-2 small">{aviso}</div>}
+              <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
+                <div className="d-flex align-items-center gap-2">
+                  <span className="small text-secondary">Transportadora</span>
+                  <select className="form-select form-select-sm" style={{ width: "auto" }} value={filtro} onChange={(e) => setFiltro(e.target.value)} title="Con una transportadora elegida, las columnas son sus fincas">
+                    <option value="">Todas</option>
+                    {datos.transportadoras.map((t) => (
+                      <option key={t.uuid} value={t.uuid}>
+                        {t.nombre}
+                      </option>
+                    ))}
+                  </select>
+                </div>
                 <button type="button" className="btn btn-outline-secondary btn-sm rounded-3" onClick={() => setVerAsignacion((v) => !v)}>
                   {verAsignacion ? "Ocultar fincas y transportadoras" : "Fincas y transportadoras"}
                 </button>
                 {calculo?.filas.length > 0 && (
                   <button type="button" className="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-1" onClick={descargar}>
                     <FiDownload /> Excel
+                  </button>
+                )}
+                {puedeEditar && calculo?.filas.length > 0 && (
+                  <button type="button" className="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-1" onClick={() => setEnviarAbierto(true)} title="Enviar a cada transportadora su estimación por correo">
+                    <FiSend /> Enviar
                   </button>
                 )}
               </div>
@@ -239,9 +302,9 @@ export default function PorTransportadora({ resultado, productos, ajustes, puede
                     <thead style={{ position: "sticky", top: 0 }}>
                       <tr>
                         <th style={encabezado}>Semana</th>
-                        {calculo.columnas.map((c) => (
+                        {v.columnas.map((c) => (
                           <th key={c} className="text-center" style={encabezado}>
-                            {titulo(c)}
+                            {v.titulo(c)}
                           </th>
                         ))}
                         <th className="text-center" style={encabezado}>
@@ -253,35 +316,42 @@ export default function PorTransportadora({ resultado, productos, ajustes, puede
                       {calculo.filas.map((f) => (
                         <tr key={f.semanaCodigo}>
                           <td className="fw-medium">{f.semanaCodigo}</td>
-                          {calculo.columnas.map((c) => (
+                          {v.columnas.map((c) => (
                             <td
                               key={c}
                               className={`text-end ${c === SIN_FINCA && f.porTransp[c] ? "text-danger" : ""}`}
-                              title={Object.entries(f.detalle[c] || {})
-                                .sort((a, b) => b[1] - a[1])
-                                .map(([n, v]) => `${n}: ${fmt(v)}`)
-                                .join("\n")}
+                              title={
+                                filtro
+                                  ? undefined
+                                  : Object.entries(f.detalle[c] || {})
+                                      .sort((a, b) => b[1] - a[1])
+                                      .map(([n, x]) => `${n}: ${fmt(x)}`)
+                                      .join("\n")
+                              }
                             >
-                              {f.porTransp[c] ? fmt(f.porTransp[c]) : "—"}
+                              {v.valor(f, c) ? fmt(v.valor(f, c)) : "—"}
                             </td>
                           ))}
-                          <td className="text-end fw-semibold">{fmt(f.total)}</td>
+                          <td className="text-end fw-semibold">{fmt(v.total(f))}</td>
                         </tr>
                       ))}
                     </tbody>
                     <tfoot>
                       <tr className="table-light fw-semibold">
                         <td>Total</td>
-                        {calculo.columnas.map((c) => (
+                        {v.columnas.map((c) => (
                           <td key={c} className="text-end">
-                            {fmt(calculo.filas.reduce((a, f) => a + (f.porTransp[c] || 0), 0))}
+                            {fmt(calculo.filas.reduce((a, f) => a + v.valor(f, c), 0))}
                           </td>
                         ))}
-                        <td className="text-end">{fmt(calculo.filas.reduce((a, f) => a + f.total, 0))}</td>
+                        <td className="text-end">{fmt(calculo.filas.reduce((a, f) => a + v.total(f), 0))}</td>
                       </tr>
                     </tfoot>
                   </table>
                 </div>
+              )}
+              {enviarAbierto && (
+                <EnviarModal transportadoras={datos.transportadoras.filter((t) => destinosEnvio.includes(t.uuid))} onGuardarCorreos={guardarCorreos} onEnviar={enviar} onClose={() => setEnviarAbierto(false)} />
               )}
               {calculo?.columnas.includes(SIN_FINCA) && <div className="small text-danger mt-1">«Sin finca que lo haga»: productos que ninguna finca tiene marcados. Revísalos en «Fincas y transportadoras» → Productos.</div>}
             </>
@@ -289,5 +359,144 @@ export default function PorTransportadora({ resultado, productos, ajustes, puede
         </div>
       )}
     </div>
+  );
+}
+
+// Envío por correo: a cada transportadora su Excel (a sus correos, que se pueden editar aquí) y copia a usuarios o correos.
+function EnviarModal({ transportadoras, onGuardarCorreos, onEnviar, onClose }) {
+  const [elegidas, setElegidas] = useState(() => new Set(transportadoras.filter((t) => t.correos.length).map((t) => t.uuid)));
+  const [editando, setEditando] = useState({}); // uuid → texto de correos
+  const [copia, setCopia] = useState([]);
+  const [usuarios, setUsuarios] = useState([]);
+  const [nuevo, setNuevo] = useState("");
+  const [mensaje, setMensaje] = useState("");
+  const [enviando, setEnviando] = useState(false);
+  const [error, setError] = useState("");
+  useEffect(() => {
+    apiFetch("/pronostico/transportadoras/envio")
+      .then((r) => {
+        setCopia(r.copia || []);
+        setUsuarios(r.usuarios || []);
+      })
+      .catch(() => {});
+  }, []);
+  const separar = (txt) =>
+    txt
+      .split(/[\s,;]+/)
+      .map((c) => c.trim().toLowerCase())
+      .filter(Boolean);
+  const valido = (c) => /^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c);
+  const agregarCopia = (lista) => {
+    const malos = lista.filter((c) => !valido(c));
+    if (malos.length) return setError(`Correo no válido: ${malos.join(", ")}`);
+    setError("");
+    setCopia((prev) => [...new Set([...prev, ...lista])]);
+    setNuevo("");
+  };
+  const guardar = async (t) => {
+    setError("");
+    try {
+      await onGuardarCorreos(t.uuid, separar(editando[t.uuid] || ""));
+      setEditando(({ [t.uuid]: _, ...resto }) => resto);
+    } catch (e) {
+      setError(e.message);
+    }
+  };
+  const enviar = async () => {
+    const uuids = transportadoras.filter((t) => elegidas.has(t.uuid) && t.correos.length).map((t) => t.uuid);
+    if (!uuids.length) return setError("Elige al menos una transportadora con correo.");
+    const pendientes = nuevo.trim() ? separar(nuevo) : [];
+    if (pendientes.some((c) => !valido(c))) return setError("Revisa el correo escrito en copia.");
+    setEnviando(true);
+    setError("");
+    try {
+      await onEnviar({ uuids, copia: [...new Set([...copia, ...pendientes])], mensaje: mensaje.trim() || null });
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setEnviando(false);
+    }
+  };
+  return (
+    <ModalShell title="Enviar estimación a transportadoras" onClose={onClose}>
+      <div className="small text-secondary mb-2">Cada transportadora recibe su Excel con los contenedores por semana de sus fincas.</div>
+      {error && <div className="alert alert-danger py-2 small">{error}</div>}
+      <label className="form-label small fw-medium mb-1">Transportadoras</label>
+      {transportadoras.length === 0 && <div className="small text-secondary mb-2">No hay transportadoras con fincas asignadas.</div>}
+      <div className="border rounded-3 mb-3">
+        {transportadoras.map((t) => (
+          <div key={t.uuid} className="d-flex flex-wrap align-items-center gap-2 px-2 py-1 border-bottom small">
+            <input
+              type="checkbox"
+              className="form-check-input m-0"
+              checked={elegidas.has(t.uuid)}
+              disabled={!t.correos.length}
+              onChange={(e) =>
+                setElegidas((prev) => {
+                  const n = new Set(prev);
+                  if (e.target.checked) n.add(t.uuid);
+                  else n.delete(t.uuid);
+                  return n;
+                })
+              }
+            />
+            <span className="fw-medium" style={{ minWidth: 160 }}>
+              {t.nombre}
+            </span>
+            {editando[t.uuid] !== undefined ? (
+              <>
+                <input className="form-control form-control-sm flex-grow-1" style={{ width: 220 }} value={editando[t.uuid]} placeholder="correo1@..., correo2@..." onChange={(e) => setEditando((x) => ({ ...x, [t.uuid]: e.target.value }))} />
+                <button type="button" className="btn btn-link btn-sm p-0" onClick={() => guardar(t)}>
+                  Guardar
+                </button>
+              </>
+            ) : (
+              <>
+                <span className={`flex-grow-1 ${t.correos.length ? "text-secondary" : "text-danger"}`}>{t.correos.length ? t.correos.join(", ") : "Sin correos"}</span>
+                <button type="button" className="btn btn-link btn-sm p-0" onClick={() => setEditando((x) => ({ ...x, [t.uuid]: t.correos.join(", ") }))}>
+                  Editar correos
+                </button>
+              </>
+            )}
+          </div>
+        ))}
+      </div>
+      <label className="form-label small fw-medium mb-1">Con copia a</label>
+      <div className="d-flex flex-wrap gap-1 mb-2">
+        {copia.map((c) => (
+          <span key={c} className="badge bg-light text-dark border d-inline-flex align-items-center gap-1">
+            {c}
+            <button type="button" className="btn-close" style={{ fontSize: "0.5rem" }} aria-label="Quitar" onClick={() => setCopia((x) => x.filter((y) => y !== c))} />
+          </span>
+        ))}
+        {!copia.length && <span className="small text-secondary">Nadie en copia.</span>}
+      </div>
+      <div className="d-flex gap-2 mb-3">
+        <select className="form-select form-select-sm" value="" onChange={(e) => e.target.value && agregarCopia([e.target.value])}>
+          <option value="">Agregar un usuario…</option>
+          {usuarios
+            .filter((u) => !copia.includes(u.email))
+            .map((u) => (
+              <option key={u.email} value={u.email}>
+                {u.nombre} ({u.email})
+              </option>
+            ))}
+        </select>
+        <input className="form-control form-control-sm" placeholder="u otro correo" value={nuevo} onChange={(e) => setNuevo(e.target.value)} onKeyDown={(e) => e.key === "Enter" && agregarCopia(separar(nuevo))} />
+        <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => agregarCopia(separar(nuevo))}>
+          Agregar
+        </button>
+      </div>
+      <label className="form-label small fw-medium mb-1">Mensaje (opcional)</label>
+      <textarea className="form-control form-control-sm mb-3" rows={3} value={mensaje} onChange={(e) => setMensaje(e.target.value)} placeholder="Si lo dejas vacío se envía un texto estándar." />
+      <div className="d-flex justify-content-end gap-2">
+        <button type="button" className="btn btn-outline-secondary btn-sm" onClick={onClose}>
+          Cancelar
+        </button>
+        <button type="button" className="btn btn-brand btn-sm d-flex align-items-center gap-1" disabled={enviando} onClick={enviar}>
+          <FiSend /> {enviando ? "Enviando…" : "Enviar"}
+        </button>
+      </div>
+    </ModalShell>
   );
 }
