@@ -22,6 +22,7 @@ NOVEDADES = {
             "El ajuste que se registra en el kárdex es la diferencia encontrada en el conteo.",
         ]),
         ("Aspersión con dron", [
+            "Preparar y sellar la mezcla: se registra el serial del sello, la fecha, la hora y las fotos del sello puesto; la mezcla sale del inventario.",
             "Al verificar y al ejecutar se ven las fotos del sello que tomó quien preparó la mezcla.",
             "Cada aspersión tiene su botón de trazabilidad del sello; las fotos se amplían en la misma pantalla.",
             "Preparar, verificar y ejecutar funcionan sin señal en la app móvil.",
@@ -489,7 +490,7 @@ APP_MOVIL = [
         "Si algo no logra subir, en Pendientes se ve el error. Desde ahí puedes reintentar o exportar el archivo para importarlo en la web.",
     ]),
     ("Aspersión con dron", [
-        "Preparar: registra la mezcla con el serial del sello y las fotos del sello puesto.",
+        "Preparar y sellar la mezcla: serial del sello, fecha, hora y fotos del sello puesto; la mezcla sale del inventario.",
         "Verificar: compara el sello con las fotos de quien preparó; si no coincide se reporta la novedad.",
         "Ejecutar: confirma la aplicación. Todo funciona sin señal.",
         "Si no hay saldo suficiente al subir la preparación, en Pendientes toca «Preparar de todas formas».",

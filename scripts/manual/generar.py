@@ -39,10 +39,15 @@ EXISTENTES = [
 # Agregados a contenido.py para estas páginas (novedades que la ayuda del código todavía no dice).
 EXTRA = {
     "/sanidad-vegetal/aspersiones": [
-        {"titulo": "Sello de la mezcla (dron)", "items": [
-            "Al verificar y al ejecutar se ven las fotos del sello que tomó quien preparó la mezcla.",
-            "El botón del escudo en cada aspersión abre la trazabilidad del sello; las fotos se amplían en la misma pantalla.",
-            "Si no hay saldo para preparar, «Preparar de todas formas» deja el saldo en negativo.",
+        {"titulo": "Sello de la mezcla (aspersiones con dron)", "items": [
+            "1. Preparar y sellar la mezcla: en la aspersión programada con dron, pulsa el candado «Preparar y sellar la mezcla». Toda la mezcla sale del inventario. Escribe el serial del sello, la fecha y la hora, y toma de 1 a 3 fotos del sello puesto (solo con la cámara; la ubicación, la fecha y la hora quedan escritas en la foto).",
+            "Si no hay saldo suficiente, el sistema avisa y puedes «Preparar de todas formas»: el saldo queda en negativo.",
+            "2. Verificar el sello: antes de ejecutar, quien recibe la mezcla ve el serial, la fecha, la hora y las fotos de quien la preparó. Revisa que el serial coincida y que el sello no esté roto, toma una foto y marca Normal o Con novedad.",
+            "3. Con novedad: la aspersión queda bloqueada (triángulo de alerta) y no se puede ejecutar hasta que alguien con permiso resuelva la novedad.",
+            "4. Ejecutar: con el sello verificado como normal se registra la aplicación.",
+            "Revertir la preparación (con el motivo) devuelve la mezcla al inventario.",
+            "El escudo de cada aspersión abre la trazabilidad del sello: quién lo puso, verificaciones, novedades y fotos (se amplían en la misma pantalla).",
+            "En la app móvil se puede preparar, verificar y ejecutar sin señal.",
         ]},
     ],
     "/sanidad-vegetal/comprobantes-aspersion": [
