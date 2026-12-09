@@ -1,6 +1,6 @@
 "use client";
 
-// Aspersión con dron: preparar y sellar la mezcla (sale de inventario), verificar el sello antes de asperjar y resolver novedades.
+// Aspersión con dron: preparar y sellar la mezcla (salen los insumos y entra la mezcla al inventario; la ejecución la saca), verificar el sello antes de asperjar y resolver novedades.
 // modo: "preparar" | "verificar" | "resolver" | "revertir".
 // Quien verifica ve serial, fecha, hora y las fotos que tomó quien preparó, para comparar con el sello como está ahora.
 import { useEffect, useMemo, useRef, useState } from "react";
@@ -341,7 +341,7 @@ export default function SelloDronModal({ modo, aspersion: a, onClose, onListo })
         {modo === "preparar" && (
           <>
             <p className="small text-secondary">
-              Al preparar, <strong>toda la mezcla sale del inventario</strong>. Ponle el sello y registra sus datos y una foto.
+              Al preparar (preejecución) <strong>salen del inventario los insumos y entra al inventario la mezcla preparada</strong>; la mezcla sale al ejecutar. Ponle el sello y registra sus datos y una foto.
             </p>
             <div className="mb-2">
               <label className="form-label small fw-medium mb-1">Serial del sello *</label>
