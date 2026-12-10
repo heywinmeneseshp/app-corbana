@@ -38,12 +38,9 @@ export default function SelectorArea({ children = null }) {
       <div className="d-flex align-items-center px-4 text-white fw-semibold" style={{ background: "#166534", height: 60, fontSize: "1.1rem", position: "sticky", top: 0, zIndex: 5 }}>
         Banarica · Secciones
       </div>
-      <div className="mx-auto px-3 py-5" style={{ maxWidth: 1120 }}>
-        <div className="text-center mb-5">
-          <div className="fw-bold mb-2" style={{ color: "#166534", letterSpacing: "0.3em", fontSize: "0.8rem" }}>
-            BANARICA S.A.
-          </div>
-          <h1 className="fw-bold mb-2" style={{ fontSize: "2.4rem", color: "#0f172a" }}>
+      <div className="mx-auto px-3 pt-4 pb-5" style={{ maxWidth: 1120 }}>
+        <div className="text-center mb-4">
+          <h1 className="fw-bold mb-1" style={{ fontSize: "2rem", color: "#0f172a" }}>
             Banarica
           </h1>
           <p className="mb-0" style={{ color: "#475569" }}>
