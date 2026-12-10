@@ -260,9 +260,8 @@ const NAV = [
     icon: FiTruck,
     permKey: "inventariosMenu",
     ordenFijo: true,
-    pathPrefixes: ["/inventarios/proveedores", "/inventarios/proformas"],
+    pathPrefixes: ["/inventarios/proformas"],
     items: [
-      { key: "inventariosProveedores", label: "Proveedores", icon: FiTruck, permKey: "inventariosProveedores", href: "/inventarios/proveedores" },
       { key: "inventariosProformas", label: "Proformas", icon: FiClipboard, permKey: "inventariosProformas", href: "/inventarios/proformas" },
     ],
   },
@@ -304,12 +303,13 @@ const NAV = [
     icon: FiFolder,
     permKey: "inventariosMenu",
     ordenFijo: true,
-    pathPrefixes: ["/inventarios/articulos", "/inventarios/categorias", "/inventarios/unidades", "/inventarios/motivos"],
+    pathPrefixes: ["/inventarios/articulos", "/inventarios/categorias", "/inventarios/unidades", "/inventarios/motivos", "/inventarios/proveedores"],
     items: [
       { key: "inventariosArticulos", label: "Artículos", icon: FiPackage, permKey: "inventariosArticulos", href: "/inventarios/articulos" },
       { key: "inventariosCategorias", label: "Categorías", icon: FiFolder, permKey: "inventariosCategorias", href: "/inventarios/categorias" },
       { key: "inventariosUnidades", label: "Unidades", icon: FiSettings, permKey: "inventariosUnidades", href: "/inventarios/unidades" },
       { key: "inventariosMotivos", label: "Motivos", icon: FiClipboard, permKey: "inventariosMotivos", href: "/inventarios/motivos" },
+      { key: "inventariosProveedores", label: "Proveedores", icon: FiTruck, permKey: "inventariosProveedores", href: "/inventarios/proveedores" },
     ],
   },
   {
