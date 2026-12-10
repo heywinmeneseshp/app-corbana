@@ -462,3 +462,8 @@ body {
 .table td .btn-sm.btn-outline-primary { color: #0d6efd; }
 .table td .btn-sm.btn-outline-success { color: #15803d; }
 .table td .btn-sm.btn-outline-secondary { color: #6b7280; }
+
+/* Tablas compactas en toda la app: menos alto por fila y encabezado más pequeño. */
+.table > :not(caption) > * > * { padding: 0.35rem 0.55rem; }
+.table > thead th { font-size: 0.8rem; }
+.table > tbody td { font-size: 0.85rem; }
