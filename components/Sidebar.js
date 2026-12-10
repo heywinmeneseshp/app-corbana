@@ -234,20 +234,10 @@ const NAV = [
     ],
   },
   { type: "link", key: "reportesResumenSemanal", label: "Resumen semanal", icon: FiAlertTriangle, permKey: "reportes", href: "/reportes/resumen-semanal" },
-  // Opciones directas de la sección Inventarios y Equipos (el submenú Inventarios lleva solo las vistas de stock).
-  { type: "link", key: "inventariosArticulos", label: "Artículos", icon: FiPackage, permKey: "inventariosArticulos", href: "/inventarios/articulos" },
-  { type: "link", key: "inventariosCategorias", label: "Categorías", icon: FiFolder, permKey: "inventariosCategorias", href: "/inventarios/categorias" },
-  { type: "link", key: "inventariosUnidades", label: "Unidades", icon: FiSettings, permKey: "inventariosUnidades", href: "/inventarios/unidades" },
-  { type: "link", key: "inventariosAlmacenes", label: "Almacenes", icon: FiDatabase, permKey: "inventariosAlmacenes", href: "/inventarios/almacenes" },
-  { type: "link", key: "inventariosMotivos", label: "Motivos", icon: FiClipboard, permKey: "inventariosMotivos", href: "/inventarios/motivos" },
-  { type: "link", key: "inventariosProformas", label: "Proformas", icon: FiClipboard, permKey: "inventariosProformas", href: "/inventarios/proformas" },
-  { type: "link", key: "inventariosProveedores", label: "Proveedores", icon: FiTruck, permKey: "inventariosProveedores", href: "/inventarios/proveedores" },
-  // Apertura de almacén: opción directa del menú (no dentro del submenú Inventarios).
-  { type: "link", key: "inventariosPrecintos", label: "Apertura de almacén", icon: FiLock, permKey: "inventariosPrecintos", href: "/inventarios/precintos" },
   {
     type: "section",
     key: "inventarios",
-    label: "Inventarios",
+    label: "Stock",
     icon: FiBox,
     permKey: "inventariosMenu",
     pathPrefix: "/inventarios",
@@ -260,6 +250,33 @@ const NAV = [
       { key: "inventariosKardex", label: "Kárdex", icon: FiList, permKey: "inventariosMovimientos", href: "/inventarios/kardex" },
       { key: "inventariosMovimientosMenu", label: "Movimientos", icon: FiShare2, permKey: "inventariosMovimientos", href: "/inventarios/movimientos" },
       { key: "inventariosConteosMenu", label: "Conteo", icon: FiCheckSquare, permKey: "inventariosConteos", href: "/inventarios/conteos" },
+    ],
+  },
+  // Inventarios y Equipos: Stock, Abastecimiento, Almacenes, Equipos y Catálogo (orden de trabajo, no alfabético).
+  {
+    type: "section",
+    key: "invAbastecimiento",
+    label: "Abastecimiento",
+    icon: FiTruck,
+    permKey: "inventariosMenu",
+    ordenFijo: true,
+    pathPrefixes: ["/inventarios/proveedores", "/inventarios/proformas"],
+    items: [
+      { key: "inventariosProveedores", label: "Proveedores", icon: FiTruck, permKey: "inventariosProveedores", href: "/inventarios/proveedores" },
+      { key: "inventariosProformas", label: "Proformas", icon: FiClipboard, permKey: "inventariosProformas", href: "/inventarios/proformas" },
+    ],
+  },
+  {
+    type: "section",
+    key: "invAlmacenes",
+    label: "Almacenes",
+    icon: FiDatabase,
+    permKey: "inventariosMenu",
+    ordenFijo: true,
+    pathPrefixes: ["/inventarios/almacenes", "/inventarios/precintos"],
+    items: [
+      { key: "inventariosAlmacenes", label: "Almacenes", icon: FiDatabase, permKey: "inventariosAlmacenes", href: "/inventarios/almacenes" },
+      { key: "inventariosPrecintos", label: "Apertura de almacén", icon: FiLock, permKey: "inventariosPrecintos", href: "/inventarios/precintos" },
     ],
   },
   {
@@ -278,6 +295,21 @@ const NAV = [
       { key: "inventariosPlanes", label: "Planes de mantenimiento", icon: FiSettings, permKey: "inventariosPlanes", href: "/inventarios/planes-mantenimiento" },
       { key: "inventariosProgramaciones", label: "Programaciones", icon: FiCalendar, permKey: "inventariosProgramaciones", href: "/inventarios/programaciones-mantenimiento" },
       { key: "inventariosOrdenes", label: "Órdenes de mantenimiento", icon: FiList, permKey: "inventariosOrdenes", href: "/inventarios/ordenes-mantenimiento" },
+    ],
+  },
+  {
+    type: "section",
+    key: "invCatalogo",
+    label: "Catálogo",
+    icon: FiFolder,
+    permKey: "inventariosMenu",
+    ordenFijo: true,
+    pathPrefixes: ["/inventarios/articulos", "/inventarios/categorias", "/inventarios/unidades", "/inventarios/motivos"],
+    items: [
+      { key: "inventariosArticulos", label: "Artículos", icon: FiPackage, permKey: "inventariosArticulos", href: "/inventarios/articulos" },
+      { key: "inventariosCategorias", label: "Categorías", icon: FiFolder, permKey: "inventariosCategorias", href: "/inventarios/categorias" },
+      { key: "inventariosUnidades", label: "Unidades", icon: FiSettings, permKey: "inventariosUnidades", href: "/inventarios/unidades" },
+      { key: "inventariosMotivos", label: "Motivos", icon: FiClipboard, permKey: "inventariosMotivos", href: "/inventarios/motivos" },
     ],
   },
   {
