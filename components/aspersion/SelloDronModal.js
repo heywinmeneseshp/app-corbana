@@ -348,7 +348,7 @@ export default function SelloDronModal({ modo, aspersion: a, onClose, onListo })
   }
 
   return (
-    <ModalShell title={TITULOS[modo]} onClose={onClose} width="34rem" height="auto">
+    <ModalShell title={modo === "preparar" && a.insumosDescontados ? "Sellar de nuevo el tanque" : TITULOS[modo]} onClose={onClose} width="34rem" height="auto">
       <form
         onSubmit={(e) => {
           e.preventDefault();
@@ -361,9 +361,15 @@ export default function SelloDronModal({ modo, aspersion: a, onClose, onListo })
 
         {modo === "preparar" && (
           <>
+            {a.insumosDescontados ? (
+            <p className="small text-secondary">
+              Parte restante de una aspersión parcial: <strong>la mezcla ya salió del inventario</strong>, no se descuenta otra vez. Sella de nuevo el tanque con lo que quedó y registra el sello nuevo; antes de ejecutar se verifica.
+            </p>
+            ) : (
             <p className="small text-secondary">
               Al preparar (preejecución) <strong>salen del inventario los insumos y entra al inventario la mezcla preparada</strong>; la mezcla sale al ejecutar. Ponle el sello y registra sus datos y una foto.
             </p>
+            )}
             <div className="mb-2">
               <label className="form-label small fw-medium mb-1">Serial del sello *</label>
               <input className="form-control form-control-sm rounded-3" value={serial} maxLength={100} onChange={(e) => setSerial(e.target.value)} autoFocus />

@@ -91,7 +91,7 @@ export default function DetalleAspersionModal({
   const programada = a?.estado === "PROGRAMADA";
   const accionesSello = [];
   if (esDron && programada && onSello) {
-    if (!a.sello && hasPermission("sanidad_vegetal.aspersiones.preparar")) accionesSello.push(["preparar", "Preparar y sellar mezcla", "btn-outline-success"]);
+    if (!a.sello && hasPermission("sanidad_vegetal.aspersiones.preparar")) accionesSello.push(["preparar", a.insumosDescontados ? "Sellar de nuevo el tanque" : "Preparar y sellar mezcla", "btn-outline-success"]);
     if (a.sello && a.bloqueadaSello && hasPermission("sanidad_vegetal.aspersiones.resolver_novedad")) accionesSello.push(["resolver", "Resolver novedad del sello", "btn-outline-danger"]);
     if (a.sello && hasPermission("sanidad_vegetal.aspersiones.preparar")) accionesSello.push(["revertir", "Revertir preparación", "btn-link text-danger text-decoration-none"]);
   }

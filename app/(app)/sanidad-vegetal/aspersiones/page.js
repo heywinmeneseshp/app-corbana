@@ -2502,7 +2502,7 @@ export default function AspersionesPage() {
                                 type="button"
                                 className="btn btn-sm btn-link p-1 d-inline-flex"
                                 style={{ color: "#166534" }}
-                                title="Preparar y sellar la mezcla (descuenta del inventario)"
+                                title={a.insumosDescontados ? "Sellar de nuevo el tanque (parte restante, no descuenta)" : "Preparar y sellar la mezcla (descuenta del inventario)"}
                                 onClick={() => setSelloModal({ modo: "preparar", aspersion: a })}
                               >
                                 <FiLock size={15} />
