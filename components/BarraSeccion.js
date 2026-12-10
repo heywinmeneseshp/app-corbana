@@ -8,6 +8,7 @@ import { useRouter } from "next/navigation";
 import { FiLogOut, FiRepeat, FiUser } from "react-icons/fi";
 import { EVENTO_AREA, areaPorKey, getArea, pedirArea } from "@/lib/areas";
 import { clearSession, getCurrentUser } from "@/lib/auth";
+import CampanaNotificaciones from "@/components/CampanaNotificaciones";
 
 const BOTON = "btn btn-sm d-inline-flex align-items-center gap-1 text-white border-0";
 const FONDO_BOTON = { background: "rgba(255,255,255,0.12)" };
@@ -50,6 +51,7 @@ export default function BarraSeccion() {
         </span>
       )}
       <div className="d-flex align-items-center gap-3 flex-shrink-0">
+        <CampanaNotificaciones />
         <Link href="/profile" className={`${ICONO} align-items-center gap-2`} title="Mi perfil">
           <FiUser size={19} />
           {usuario?.nombre && <span style={{ fontSize: "0.88rem" }}>{[usuario.nombre, usuario.apellido].filter(Boolean).join(" ")}</span>}

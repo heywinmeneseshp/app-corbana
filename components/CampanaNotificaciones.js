@@ -1,0 +1,133 @@
+"use client";
+
+// Campana del banner superior: las mismas notificaciones que llegan a la app móvil (bandeja del usuario en el API).
+import { useCallback, useEffect, useRef, useState } from "react";
+import { useRouter } from "next/navigation";
+import { FiBell } from "react-icons/fi";
+import { apiFetch } from "@/lib/api";
+
+// A dónde lleva cada tipo de aviso al pulsarlo.
+const DESTINO = {
+  COMPROBANTE_ASPERSION: "/sanidad-vegetal/comprobantes-aspersion",
+  COMPROBANTE_ASPERSION_KML: "/sanidad-vegetal/comprobantes-aspersion",
+  ASPERSION_SELLO_NOVEDAD: "/sanidad-vegetal/aspersiones",
+  CONTEO_POR_APROBAR: "/inventarios/conteos",
+  ALMACEN_PRECINTO_NOVEDAD: "/inventarios/precintos",
+};
+const CADA_MS = 60000;
+
+function hace(fecha) {
+  const d = new Date(String(fecha).replace(" ", "T"));
+  const min = Math.max(0, Math.round((Date.now() - d.getTime()) / 60000));
+  if (Number.isNaN(min)) return "";
+  if (min < 1) return "Ahora";
+  if (min < 60) return `Hace ${min} min`;
+  if (min < 1440) return `Hace ${Math.floor(min / 60)} h`;
+  return d.toLocaleDateString("es-CO", { day: "2-digit", month: "short", hour: "2-digit", minute: "2-digit" });
+}
+
+export default function CampanaNotificaciones() {
+  const router = useRouter();
+  const [datos, setDatos] = useState({ items: [], noLeidas: 0 });
+  const [abierta, setAbierta] = useState(false);
+  const caja = useRef(null);
+
+  const cargar = useCallback(() => {
+    apiFetch("/notificaciones")
+      .then((d) => d && setDatos(d))
+      .catch(() => {});
+  }, []);
+
+  useEffect(() => {
+    const primera = setTimeout(cargar, 0);
+    const id = setInterval(cargar, CADA_MS);
+    return () => {
+      clearTimeout(primera);
+      clearInterval(id);
+    };
+  }, [cargar]);
+
+  useEffect(() => {
+    if (!abierta) return undefined;
+    const fuera = (e) => caja.current && !caja.current.contains(e.target) && setAbierta(false);
+    document.addEventListener("mousedown", fuera);
+    return () => document.removeEventListener("mousedown", fuera);
+  }, [abierta]);
+
+  const leer = (uuids) =>
+    apiFetch("/notificaciones/leer", { method: "POST", body: JSON.stringify(uuids ? { uuids } : {}) })
+      .then((d) => d && setDatos(d))
+      .catch(() => {});
+
+  const abrir = (n) => {
+    if (!n.leida) leer([n.uuid]);
+    setAbierta(false);
+    const destino = DESTINO[n.data?.tipo];
+    if (destino) router.push(destino);
+  };
+
+  return (
+    <div className="position-relative" ref={caja}>
+      <button
+        type="button"
+        className="d-inline-flex p-0 bg-transparent border-0 text-white opacity-75 icono-barra position-relative"
+        title="Notificaciones"
+        aria-label={`Notificaciones${datos.noLeidas ? ` (${datos.noLeidas} sin leer)` : ""}`}
+        onClick={() => {
+          if (!abierta) cargar();
+          setAbierta(!abierta);
+        }}
+      >
+        <FiBell size={19} />
+        {datos.noLeidas > 0 && (
+          <span
+            className="position-absolute badge rounded-pill bg-danger"
+            style={{ top: -7, right: -9, fontSize: "0.6rem", padding: "2px 5px" }}
+          >
+            {datos.noLeidas > 99 ? "99+" : datos.noLeidas}
+          </span>
+        )}
+      </button>
+      {abierta && (
+        <div
+          className="position-absolute end-0 bg-white text-body rounded-3 shadow border"
+          style={{ top: "calc(100% + 12px)", width: 360, maxHeight: 440, zIndex: 1050, display: "flex", flexDirection: "column" }}
+        >
+          <div className="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
+            <span className="fw-semibold small">Notificaciones</span>
+            {datos.noLeidas > 0 && (
+              <button type="button" className="btn btn-sm btn-link p-0 text-decoration-none small" onClick={() => leer(null)}>
+                Marcar todas como leídas
+              </button>
+            )}
+          </div>
+          <div style={{ overflowY: "auto" }}>
+            {datos.items.length === 0 ? (
+              <p className="text-secondary small text-center my-4">No tienes notificaciones.</p>
+            ) : (
+              datos.items.map((n) => (
+                <button
+                  key={n.uuid}
+                  type="button"
+                  onClick={() => abrir(n)}
+                  className="d-flex gap-2 w-100 text-start border-0 border-bottom px-3 py-2"
+                  style={{ background: n.leida ? "#fff" : "#f0fdf4" }}
+                >
+                  <span
+                    className="rounded-circle flex-shrink-0 mt-1"
+                    style={{ width: 8, height: 8, background: n.leida ? "transparent" : "#16a34a" }}
+                  />
+                  <span className="flex-grow-1" style={{ minWidth: 0 }}>
+                    <span className={`d-block small ${n.leida ? "" : "fw-semibold"}`}>{n.titulo}</span>
+                    {n.cuerpo && <span className="d-block text-secondary" style={{ fontSize: "0.78rem" }}>{n.cuerpo}</span>}
+                    <span className="d-block text-secondary" style={{ fontSize: "0.7rem" }}>{hace(n.createdAt)}</span>
+                  </span>
+                </button>
+              ))
+            )}
+          </div>
+        </div>
+      )}
+    </div>
+  );
+}
