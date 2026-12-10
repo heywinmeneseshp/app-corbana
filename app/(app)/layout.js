@@ -10,6 +10,7 @@ import EvaluacionesPorRevisar from "@/components/EvaluacionesPorRevisar";
 import AyudaPagina from "@/components/AyudaPagina";
 import SelectorArea from "@/components/SelectorArea";
 import BarraSeccion from "@/components/BarraSeccion";
+import AvisoSinConexion from "@/components/AvisoSinConexion";
 
 export default function AppLayout({ children }) {
   const router = useRouter();
@@ -42,6 +43,7 @@ export default function AppLayout({ children }) {
         <Sidebar />
         <div className="flex-grow-1 min-w-0 d-flex flex-column" style={{ minHeight: 0 }}>
           <BarraSeccion />
+          <AvisoSinConexion />
           <main
             className="flex-grow-1 min-w-0"
             style={{ backgroundColor: "var(--brand-50)", overflowX: "hidden", overflowY: "auto", minHeight: 0 }}
