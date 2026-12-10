@@ -468,7 +468,12 @@ export default function Sidebar() {
       // Las secciones con `ordenFijo` conservan el orden en que están escritas; el resto sale alfabético.
       const items = entry.ordenFijo ? permitidos : permitidos.sort((a, b) => a.label.localeCompare(b.label, "es"));
       return { ...entry, items, visible: perms[entry.permKey] && items.length > 0 };
-    });
+    }).flatMap((entry) =>
+      // En la sección Maestros sus opciones van sueltas en el menú, sin el submenú «Maestros».
+      area?.key === "maestros" && entry.key === "maestros"
+        ? entry.items.map((item) => ({ ...item, type: "link", visible: entry.visible }))
+        : [entry],
+    );
   }, [perms, area]);
 
   // Con texto en el buscador: se filtra cada sección a solo los items que
