@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { FiDownload, FiPlus, FiRepeat, FiTruck } from "react-icons/fi";
+import { FiDownload, FiPlus, FiRepeat, FiTrash2, FiTruck } from "react-icons/fi";
 import { apiFetch, apiFetchTodos } from "@/lib/api";
 import { hasPermission } from "@/lib/auth";
 import { esAdministrador } from "@/lib/laborEstados";
@@ -38,12 +38,16 @@ function emptyTransferForm() {
     fecha: new Date().toISOString().slice(0, 10),
     almacenOrigenUuid: "",
     almacenDestinoUuid: "",
-    articuloUuid: "",
-    cantidad: "",
-    unidadUuid: "",
-    costoUnitario: "0",
+    // Varios artículos en la misma transferencia (mismo documento).
+    items: [lineaTransferencia()],
     observaciones: "",
   };
+}
+
+let _claveLinea = 0;
+function lineaTransferencia() {
+  _claveLinea += 1;
+  return { key: _claveLinea, articuloUuid: "", cantidad: "", unidadUuid: "", costoUnitario: "0" };
 }
 
 // Fecha DATEONLY mostrada tal cual (dd/mm/aaaa): `new Date("2026-10-22")` en Colombia se mostraba como el día anterior.
@@ -181,10 +185,11 @@ export default function MovimientosPage() {
     setTransferModalOpen(true);
   }
 
-  function handleArticuloChange(uuid, setter) {
+  const cambiarLinea = (key, patch) => setTransferForm((f) => ({ ...f, items: f.items.map((l) => (l.key === key ? { ...l, ...patch } : l)) }));
+  const elegirArticuloLinea = (key, uuid) => {
     const prod = articulos.find((p) => p.uuid === uuid);
-    setter((f) => ({ ...f, articuloUuid: uuid, unidadUuid: prod?.unidadMedida?.uuid || f.unidadUuid }));
-  }
+    setTransferForm((f) => ({ ...f, items: f.items.map((l) => (l.key === key ? { ...l, articuloUuid: uuid, unidadUuid: prod?.unidadMedida?.uuid || l.unidadUuid } : l)) }));
+  };
 
   async function handleSaveTransfer(e) {
     e.preventDefault();
@@ -192,10 +197,16 @@ export default function MovimientosPage() {
     setSaving(true);
     try {
       const body = {
-        ...transferForm,
-        cantidad: Number(transferForm.cantidad),
-        costoUnitario: Number(transferForm.costoUnitario),
-        unidadUuid: transferForm.unidadUuid || null,
+        documento: transferForm.documento,
+        fecha: transferForm.fecha,
+        almacenOrigenUuid: transferForm.almacenOrigenUuid,
+        almacenDestinoUuid: transferForm.almacenDestinoUuid,
+        items: transferForm.items.map((l) => ({
+          articuloUuid: l.articuloUuid,
+          cantidad: Number(l.cantidad),
+          costoUnitario: Number(l.costoUnitario || 0),
+          unidadUuid: l.unidadUuid || null,
+        })),
         observaciones: transferForm.observaciones || null,
       };
       await apiFetch("/inventarios/movimientos/transferencias", { method: "POST", body: JSON.stringify(body) });
@@ -401,7 +412,7 @@ export default function MovimientosPage() {
         )}
 
         {transferModalOpen && (
-          <ModalShell title="Nueva transferencia" onClose={() => setTransferModalOpen(false)}>
+          <ModalShell title="Nueva transferencia" onClose={() => setTransferModalOpen(false)} size="lg">
             <form onSubmit={handleSaveTransfer}>
               <div className="row g-3 mb-3">
                 <div className="col-6">
@@ -472,67 +483,65 @@ export default function MovimientosPage() {
                 </div>
               </div>
 
-              <div className="mb-3">
-                <label className="form-label small fw-medium">
-                  Artículo <span className="text-danger">*</span>
-                </label>
-                <select
-                  className="form-select rounded-3"
-                  required
-                  value={transferForm.articuloUuid}
-                  onChange={(e) => handleArticuloChange(e.target.value, setTransferForm)}
-                >
-                  <option value="">Seleccionar...</option>
-                  {articulos.map((p) => (
-                    <option key={p.uuid} value={p.uuid}>
-                      {p.nombre}
-                    </option>
-                  ))}
-                </select>
+              <div className="d-flex align-items-center justify-content-between mb-2">
+                <span className="small fw-medium">
+                  Artículos <span className="text-danger">*</span>
+                </span>
+                <span className="small text-secondary">{transferForm.items.length} artículo(s)</span>
               </div>
-
-              <div className="row g-3 mb-3">
-                <div className="col-4">
-                  <label className="form-label small fw-medium">
-                    Cantidad <span className="text-danger">*</span>
-                  </label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0.01"
-                    required
-                    className="form-control rounded-3"
-                    value={transferForm.cantidad}
-                    onChange={(e) => setTransferForm((f) => ({ ...f, cantidad: e.target.value }))}
-                  />
+              {transferForm.items.map((l, idx) => (
+                <div key={l.key} className="border rounded-3 p-2 mb-2" style={{ background: "#f8fafc" }}>
+                  <div className="d-flex align-items-center gap-2 mb-2">
+                    <span className="small text-secondary flex-shrink-0">{idx + 1}.</span>
+                    <select className="form-select form-select-sm rounded-3" required value={l.articuloUuid} onChange={(e) => elegirArticuloLinea(l.key, e.target.value)}>
+                      <option value="">Seleccionar artículo...</option>
+                      {articulos.map((p) => (
+                        <option key={p.uuid} value={p.uuid}>
+                          {p.nombre}
+                        </option>
+                      ))}
+                    </select>
+                    {transferForm.items.length > 1 && (
+                      <button
+                        type="button"
+                        className="btn btn-sm btn-link p-1 d-inline-flex text-danger flex-shrink-0"
+                        title="Quitar artículo"
+                        onClick={() => setTransferForm((f) => ({ ...f, items: f.items.filter((x) => x.key !== l.key) }))}
+                      >
+                        <FiTrash2 size={15} />
+                      </button>
+                    )}
+                  </div>
+                  <div className="row g-2">
+                    <div className="col-4">
+                      <label className="form-label small mb-1">Cantidad *</label>
+                      <input type="number" step="0.01" min="0.01" required className="form-control form-control-sm rounded-3" value={l.cantidad} onChange={(e) => cambiarLinea(l.key, { cantidad: e.target.value })} />
+                    </div>
+                    <div className="col-4">
+                      <label className="form-label small mb-1">Unidad</label>
+                      <select className="form-select form-select-sm rounded-3" value={l.unidadUuid} onChange={(e) => cambiarLinea(l.key, { unidadUuid: e.target.value })}>
+                        <option value="">Base del artículo</option>
+                        {unidades.map((u) => (
+                          <option key={u.uuid} value={u.uuid}>
+                            {u.simbolo}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="col-4">
+                      <label className="form-label small mb-1">Costo unit.</label>
+                      <input type="number" step="0.01" min="0" className="form-control form-control-sm rounded-3" value={l.costoUnitario} onChange={(e) => cambiarLinea(l.key, { costoUnitario: e.target.value })} />
+                    </div>
+                  </div>
                 </div>
-                <div className="col-4">
-                  <label className="form-label small fw-medium">Unidad</label>
-                  <select
-                    className="form-select rounded-3"
-                    value={transferForm.unidadUuid}
-                    onChange={(e) => setTransferForm((f) => ({ ...f, unidadUuid: e.target.value }))}
-                  >
-                    <option value="">Base del artículo</option>
-                    {unidades.map((u) => (
-                      <option key={u.uuid} value={u.uuid}>
-                        {u.simbolo}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="col-4">
-                  <label className="form-label small fw-medium">Costo unitario</label>
-                  <input
-                    type="number"
-                    step="0.01"
-                    min="0"
-                    className="form-control rounded-3"
-                    value={transferForm.costoUnitario}
-                    onChange={(e) => setTransferForm((f) => ({ ...f, costoUnitario: e.target.value }))}
-                  />
-                </div>
-              </div>
+              ))}
+              <button
+                type="button"
+                className="btn btn-link btn-sm text-decoration-none d-inline-flex align-items-center gap-1 px-0 mb-3"
+                onClick={() => setTransferForm((f) => ({ ...f, items: [...f.items, lineaTransferencia()] }))}
+              >
+                <FiPlus /> Agregar artículo
+              </button>
 
               <div className="mb-3">
                 <label className="form-label small fw-medium">Observaciones</label>
