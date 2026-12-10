@@ -4,7 +4,7 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FiDroplet, FiPackage, FiMap, FiTruck, FiBarChart2, FiCloud, FiUsers } from "react-icons/fi";
-import { AREAS, EVENTO_AREA, getArea, getUltimaArea, setArea } from "@/lib/areas";
+import { AREAS, EVENTO_AREA, areaPorKey, conInicio, getArea, getUltimaArea, setArea } from "@/lib/areas";
 import { getCurrentUser } from "@/lib/auth";
 import { useMarca } from "@/lib/marca";
 import AppLogo from "@/components/AppLogo";
@@ -31,7 +31,8 @@ export default function SelectorArea() {
   const usuario = getCurrentUser();
   const elegir = (key) => {
     setArea(key);
-    router.push("/");
+    const area = areaPorKey(key);
+    router.push(conInicio(area) ? "/" : area.entrada || "/");
   };
 
   return (

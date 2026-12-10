@@ -19,6 +19,8 @@ import { getCurrentUser } from "@/lib/auth";
 import SemanaAutocomplete from "@/components/SemanaAutocomplete";
 import GraficosInicio from "@/components/dashboard/GraficosInicio";
 import { COLOR_HEX, COLOR_TEXT } from "@/lib/semanaColor";
+import { useRouter } from "next/navigation";
+import { EVENTO_AREA, areaPorKey, conInicio, getArea } from "@/lib/areas";
 
 const FILAS_CONCEPTO = [
   { key: "totalEmbolsado", label: "Total Embolsado", sign: 1, color: "#16a34a", Icon: FiPlusCircle },
@@ -36,6 +38,17 @@ function claveFincasStorage() {
 }
 
 export default function InicioPage() {
+  // El tablero de Inicio solo es de Fincas y Comercializadora: en otra sección se pasa a su página de entrada.
+  const router = useRouter();
+  useEffect(() => {
+    const revisar = () => {
+      const area = areaPorKey(getArea());
+      if (area && !conInicio(area)) router.replace(area.entrada || "/");
+    };
+    revisar();
+    window.addEventListener(EVENTO_AREA, revisar);
+    return () => window.removeEventListener(EVENTO_AREA, revisar);
+  }, [router]);
   const [data, setData] = useState(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");

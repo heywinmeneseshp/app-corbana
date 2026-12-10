@@ -53,7 +53,7 @@ import { clearSession, hasPermission } from "@/lib/auth";
 import { esAdministrador } from "@/lib/laborEstados";
 import { useMarca } from "@/lib/marca";
 import AppLogo from "@/components/AppLogo";
-import { EVENTO_AREA, NAV_COMUNES, areaPorKey, getArea, pedirArea } from "@/lib/areas";
+import { EVENTO_AREA, NAV_COMUNES, areaPorKey, conInicio, getArea, pedirArea } from "@/lib/areas";
 
 // Estructura del menú como datos, no JSX repetido — permite ordenar los
 // submenús alfabéticamente y filtrarlos por el buscador con la misma lógica
@@ -585,7 +585,7 @@ export default function Sidebar() {
       )}
 
       <nav className="flex-grow-1 px-3 d-flex flex-column gap-1 mt-2 overflow-y-auto sidebar-scroll">
-        {(!buscando || normalizar("Inicio").includes(query)) && (
+        {conInicio(area) && (!buscando || normalizar("Inicio").includes(query)) && (
           <Link href="/" className={navLinkClass(pathname === "/")} title="Inicio">
             <FiHome size={18} />
             {label("Inicio")}
