@@ -20,6 +20,25 @@ function emptyDatosForm() {
 
 export default function ObjetivosEvaluacionPage() {
   const [items, setItems] = useState([]);
+  // Interruptor general: apagado, la app móvil carga y sube sin restricción de estaciones.
+  const [activos, setActivos] = useState(null);
+  const [cambiandoActivos, setCambiandoActivos] = useState(false);
+  useEffect(() => {
+    apiFetch("/evaluaciones/objetivos/activos").then((d) => setActivos(d?.activos !== false)).catch(() => setActivos(true));
+  }, []);
+  async function alternarActivos() {
+    const nuevo = !activos;
+    if (!nuevo && !window.confirm("¿Desactivar los objetivos? La app móvil dejará de exigir estaciones completas: se podrá cargar y subir sin restricciones, no se mostrará el avance y no se enviará el correo semanal de incumplimiento.")) return;
+    setCambiandoActivos(true);
+    try {
+      const d = await apiFetch("/evaluaciones/objetivos/activos", { method: "PUT", body: JSON.stringify({ activos: nuevo }) });
+      setActivos(d?.activos !== false);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setCambiandoActivos(false);
+    }
+  }
   const [tipos, setTipos] = useState([]);
   const [fincas, setFincas] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -145,12 +164,30 @@ export default function ObjetivosEvaluacionPage() {
             <h1 className="fw-medium h4 mb-1">Objetivos de Evaluación <InfoModulo titulo={"Objetivos de Evaluación"} secciones={[{"titulo": "Qué son", "texto": "La meta semanal de cantidad de evaluaciones por finca o por lote."}, {"titulo": "Conteo de hojas", "texto": "Además se define un rango de edad de la planta (semanas desde su embolse). La cantidad se exige por cada edad del rango, no como un total combinado."}, {"titulo": "Dónde se ve el avance", "texto": "En la app móvil, arriba de cada evaluación (llevas X de Y, faltan Z), y al subir pendientes."}]} /></h1>
             <p className="text-secondary small mb-0">Meta semanal de evaluaciones por finca o lote.</p>
           </div>
+          <div className="d-flex flex-wrap align-items-center gap-2">
+          {esAdministrador() && activos !== null && (
+            <button
+              type="button"
+              className={`btn btn-sm d-flex align-items-center gap-2 ${activos ? "btn-outline-danger" : "btn-success"}`}
+              disabled={cambiandoActivos}
+              onClick={alternarActivos}
+              title={activos ? "Desactivar: la app móvil carga y sube sin restricciones" : "Activar: vuelve a exigir estaciones completas"}
+            >
+              {activos ? "Desactivar objetivos" : "Activar objetivos"}
+            </button>
+          )}
           {hasPermission("objetivo_evaluacion.crear") && (
             <button type="button" className="btn btn-brand btn-sm rounded-3 d-flex align-items-center gap-2" onClick={() => setCreando(true)}>
               <FiPlus size={15} /> Nuevo objetivo
             </button>
           )}
+          </div>
         </div>
+        {activos === false && (
+          <div className="alert alert-warning py-2 small border-0">
+            Objetivos <strong>desactivados</strong>: la app móvil carga y sube las evaluaciones sin restricciones, sin avance ni correo semanal.
+          </div>
+        )}
 
         {error && <div className="alert alert-danger py-2 small border-0 rounded-3">{error}</div>}
         <ul className="nav nav-tabs mb-3">
