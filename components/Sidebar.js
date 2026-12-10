@@ -149,30 +149,20 @@ const NAV = [
     icon: FiDroplet,
     permKey: "sanidadVegetalMenu",
     ordenFijo: true,
-    pathPrefixes: ["/sanidad-vegetal/aspersiones", "/sanidad-vegetal/comprobantes-aspersion", "/sanidad-vegetal/proformas", "/sanidad-vegetal/pistas", "/sanidad-vegetal/colaboradores"],
+    pathPrefixes: ["/sanidad-vegetal/aspersiones", "/sanidad-vegetal/comprobantes-aspersion", "/sanidad-vegetal/proformas", "/sanidad-vegetal/mezclas", "/sanidad-vegetal/ingredientes-activos", "/sanidad-vegetal/frac", "/inventarios/mezclas"],
     items: [
       { key: "sanidadAspersiones", label: "Programación de aspersiones", icon: FiDroplet, permKey: "sanidadAspersiones", href: "/sanidad-vegetal/aspersiones" },
       { key: "sanidadComprobantesAspersion", label: "Comprobantes de aspersión", icon: FiFileText, permKey: "sanidadComprobantesAspersion", href: "/sanidad-vegetal/comprobantes-aspersion" },
       { key: "sanidadProformas", label: "Proformas", icon: FiFileText, permKey: "sanidadComprobantesAspersion", href: "/sanidad-vegetal/proformas" },
-      { key: "sanidadPistas", label: "Pistas", icon: FiSend, permKey: "sanidadPistas", href: "/sanidad-vegetal/pistas" },
-      { key: "sanidadColaboradores", label: "Colaboradores", icon: FiUsers, permKey: "sanidadColaboradores", href: "/sanidad-vegetal/colaboradores" },
-    ],
-  },
-  {
-    type: "section",
-    key: "sanidadMezclasMenu",
-    label: "Mezclas",
-    icon: FiBox,
-    permKey: "sanidadVegetalMenu",
-    ordenFijo: true,
-    pathPrefixes: ["/sanidad-vegetal/mezclas", "/sanidad-vegetal/insumos", "/sanidad-vegetal/ingredientes-activos", "/sanidad-vegetal/frac", "/inventarios/mezclas"],
-    items: [
       // Mezclas, Insumos e Ingredientes activos comparten la barra de pestañas; entra por Mezclas.
       { key: "sanidadInsumos", label: "Mezclas e insumos", icon: FiBox, permKey: "inventariosElaboraciones", href: "/sanidad-vegetal/mezclas" },
       // Ruta y permiso de menú siguen siendo los de Inventarios (/inventarios/mezclas, menu.inventarios.mezclas).
       { key: "inventariosMezclas", label: "Pruebas de laboratorio", icon: FiLayers, permKey: "inventariosMezclas", href: "/inventarios/mezclas" },
     ],
   },
+  // Sueltos (sin grupo) dentro de Sanidad Vegetal.
+  { type: "link", key: "sanidadPistas", label: "Pistas", icon: FiSend, permKey: "sanidadPistas", href: "/sanidad-vegetal/pistas" },
+  { type: "link", key: "sanidadColaboradores", label: "Colaboradores", icon: FiUsers, permKey: "sanidadColaboradores", href: "/sanidad-vegetal/colaboradores" },
   {
     type: "section",
     key: "sanidadInformes",
