@@ -290,3 +290,30 @@ body {
     width: 100%;
   }
 }
+
+/* Modales (ModalShell) en el celular: casi a pantalla completa, título más pequeño (hasta 2 líneas) y menos relleno. */
+@media (max-width: 767.98px) {
+  .modal-shell-fondo {
+    padding: 0.5rem !important;
+  }
+  .modal-shell {
+    max-width: 100% !important;
+    max-height: 94dvh !important;
+  }
+  .modal-shell-cabecera {
+    padding: 0.85rem 0.9rem 0 !important;
+  }
+  .modal-shell-titulo {
+    font-size: 0.98rem !important;
+    line-height: 1.3;
+    display: -webkit-box;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+  }
+  .modal-shell-cuerpo {
+    padding: 0.85rem 0.9rem !important;
+    max-height: calc(94dvh - 3.5rem) !important;
+    font-size: 0.88rem;
+  }
+}
