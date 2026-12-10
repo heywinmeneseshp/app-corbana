@@ -604,7 +604,7 @@ Se abrirá la edición para completarlo.`);
                           {c.aspersion?.fecha ? new Date(`${String(c.aspersion.fecha).slice(0, 10)}T12:00:00-05:00`).toLocaleDateString("es-CO", { timeZone: "America/Bogota", dateStyle: "medium" }) : fmtFecha(c.ejecutadoEn)}
                         </td>
                         <td data-label="Finca">{c.aspersion?.finca?.nombre || "—"}</td>
-                        <td data-label="Mezcla" className="text-secondary" style={{ lineHeight: 1.25 }}>{c.aspersion?.mezcla?.nombre || c.aspersion?.mezcla?.codigo || "—"}</td>
+                        <td data-label="Mezcla" className="text-secondary text-start" style={{ lineHeight: 1.2, whiteSpace: "normal", minWidth: 200, maxWidth: 300 }}>{c.aspersion?.mezcla?.nombre || c.aspersion?.mezcla?.codigo || "—"}</td>
                         <td data-label="Vehículo" className="text-secondary text-nowrap">{MEDIO_LABEL[c.medio] || "—"}</td>
                         <td data-label="Ha aplicadas" className="text-secondary">{c.hectareasAplicadas != null ? Number(c.hectareasAplicadas).toFixed(2) : "—"}</td>
                         <td data-label="Estado">
