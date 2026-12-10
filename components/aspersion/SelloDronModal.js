@@ -207,11 +207,11 @@ export function SelectorFoto({ fotos, onFotos, permitirAdjuntar = false }) {
             <div className="small text-secondary">Máximo {MAX_FOTOS_SELLO} fotos.</div>
           ) : (
             <div className="d-flex gap-2 align-items-center">
-              <button type="button" className="btn btn-sm btn-outline-success rounded-3 d-flex align-items-center gap-1" onClick={abrirCamara}>
+              <button type="button" className="btn btn-sm btn-outline-success rounded-3 btn-compacto-movil d-flex align-items-center gap-1" onClick={abrirCamara}>
                 <FiCamera /> {fotos.length ? "Tomar otra" : "Tomar foto"}
               </button>
               {permitirAdjuntar && (
-                <button type="button" className="btn btn-sm btn-outline-secondary rounded-3 d-flex align-items-center gap-1" onClick={() => inputAdjRef.current?.click()}>
+                <button type="button" className="btn btn-sm btn-outline-secondary rounded-3 btn-compacto-movil d-flex align-items-center gap-1" onClick={() => inputAdjRef.current?.click()}>
                   <FiPaperclip /> Adjuntar
                 </button>
               )}
@@ -447,10 +447,10 @@ export default function SelloDronModal({ modo, aspersion: a, onClose, onListo })
 
         {error && <div className="alert alert-danger py-2 small mb-2">{error}</div>}
         <div className="d-flex justify-content-end gap-2 mt-3">
-          <button type="button" className="btn btn-sm btn-outline-secondary rounded-3" onClick={onClose} disabled={guardando}>
+          <button type="button" className="btn btn-sm btn-outline-secondary rounded-3 btn-compacto-movil" onClick={onClose} disabled={guardando}>
             Cancelar
           </button>
-          <button type="submit" className={`btn btn-sm rounded-3 ${modo === "revertir" ? "btn-danger" : "btn-brand"}`} disabled={guardando}>
+          <button type="submit" className={`btn btn-sm rounded-3 btn-compacto-movil ${modo === "revertir" ? "btn-danger" : "btn-brand"}`} disabled={guardando}>
             {guardando
               ? "Guardando..."
               : modo === "preparar"
