@@ -4,7 +4,6 @@
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { areasVisibles, EVENTO_AREA, areaPorKey, conInicio, getArea, getUltimaArea, setArea } from "@/lib/areas";
-import { getCurrentUser } from "@/lib/auth";
 
 const TEMA = { sanidad: "green", inventarios: "blue", fincas: "green", comercializadora: "green", rrhh: "teal", clima: "amber", reportes: "blue", maestros: "slate" };
 
@@ -33,10 +32,10 @@ const ICONOS = {
   ),
   comercializadora: (
     <>
-      <path d="M14 17H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h8v12Z" />
-      <path d="M14 9h4l3 3v5h-3" />
-      <circle cx="8" cy="17" r="2" />
-      <circle cx="17" cy="17" r="2" />
+      <path d="M3 14h18l-2.5 4.5H5.5L3 14Z" />
+      <path d="M6 14V9h12v5" />
+      <path d="M9 9V6h5v3" />
+      <path d="M2 21c1.5 0 1.5-1 3-1s1.5 1 3 1 1.5-1 3-1 1.5 1 3 1 1.5-1 3-1 1.5 1 3 1" />
     </>
   ),
   rrhh: (
@@ -194,7 +193,6 @@ export default function SelectorArea({ children = null }) {
   }, []);
 
   if (!abierto) return children ?? null;
-  const usuario = getCurrentUser();
   const elegir = (key) => {
     setArea(key);
     const area = areaPorKey(key);
@@ -204,16 +202,6 @@ export default function SelectorArea({ children = null }) {
   return (
     <div className="d-flex flex-column" style={{ background: "#f4f6f5", height: "100%", minHeight: 620 }}>
       <style>{CSS}</style>
-      <div className="d-flex align-items-center px-4 text-white" style={{ background: "#166534", height: 52, fontSize: "0.9rem", fontWeight: 400, opacity: 0.95, position: "sticky", top: 0, zIndex: 5 }}>
-        <span>
-          {usuario?.nombre && (
-            <>
-              Hola, <strong>{usuario.nombre}</strong>.{" "}
-            </>
-          )}
-          Selecciona la sección con la que deseas trabajar
-        </span>
-      </div>
       <div className="px-4 py-4 flex-grow-1 d-flex flex-column" style={{ minHeight: 0 }}>
         <div className="sa-grid" aria-label="Secciones del sistema">
           {areasVisibles().map((a) => (

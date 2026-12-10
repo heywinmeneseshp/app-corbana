@@ -49,14 +49,14 @@ import {
   FiTag,
   FiLock,
 } from "react-icons/fi";
-import { GiFarmTractor, GiBananaBunch, GiCancel, GiScissors, GiFruitBowl, GiWeightScale } from "react-icons/gi";
-import { clearSession, hasPermission } from "@/lib/auth";
+import { GiFarmTractor, GiBananaBunch, GiCancel, GiScissors, GiFruitBowl, GiWeightScale, GiCargoShip } from "react-icons/gi";
+import { hasPermission } from "@/lib/auth";
 import { esAdministrador } from "@/lib/laborEstados";
 import { useMarca } from "@/lib/marca";
 import AppLogo from "@/components/AppLogo";
 import { areasVisibles, EVENTO_AREA, NAV_COMUNES, areaPorKey, conInicio, getArea, pedirArea, setArea } from "@/lib/areas";
 
-const ICONO_AREA = { sanidad: FiDroplet, inventarios: FiPackage, fincas: FiMap, comercializadora: FiTruck, rrhh: FiUsers, clima: FiCloud, reportes: FiBarChart2, maestros: FiDatabase };
+const ICONO_AREA = { sanidad: FiDroplet, inventarios: FiPackage, fincas: FiMap, comercializadora: GiCargoShip, rrhh: FiUsers, clima: FiCloud, reportes: FiBarChart2, maestros: FiDatabase };
 
 // Estructura del menú como datos, no JSX repetido — permite ordenar los
 // submenús alfabéticamente y filtrarlos por el buscador con la misma lógica
@@ -427,11 +427,6 @@ export default function Sidebar() {
     });
   }, []);
 
-  const handleLogout = () => {
-    clearSession();
-    router.push("/login");
-  };
-
   const navLinkClass = (active) =>
     `d-flex align-items-center gap-2 px-3 py-2 rounded-3 text-decoration-none small ${
       active ? "bg-white bg-opacity-10 text-white fw-medium" : "text-white-50"
@@ -456,7 +451,7 @@ export default function Sidebar() {
 
   const secciones = useMemo(() => {
     if (!perms) return [];
-    // Sin sección elegida (pantalla de secciones) el menú solo lleva las secciones y Configuración (y Mi Perfil abajo).
+    // Sin sección elegida (pantalla de secciones) el menú solo lleva las secciones y Configuración (Mi perfil y Cerrar sesión van en el banner superior).
     const enArea = (entry) => (area ? area.nav.includes(entry.key) || NAV_COMUNES.includes(entry.key) : entry.key === "configuracion");
     return NAV.filter(enArea).map((entry) => {
       if (entry.type === "link") {
@@ -651,21 +646,7 @@ export default function Sidebar() {
         })}
       </nav>
 
-      <div className="px-3 pb-4 d-flex flex-column gap-1 flex-shrink-0">
-        <Link href="/profile" className={navLinkClass(pathname === "/profile")} title="Mi Perfil">
-          <FiUser size={18} />
-          {label("Mi Perfil")}
-        </Link>
-        <button
-          type="button"
-          onClick={handleLogout}
-          className="d-flex align-items-center gap-2 px-3 py-2 rounded-3 border-0 bg-transparent text-white-50 small w-100 text-start"
-          title="Cerrar Sesión"
-        >
-          <FiLogOut size={18} />
-          {label("Cerrar Sesión")}
-        </button>
-      </div>
+      <div className="pb-3 flex-shrink-0" />
 
       <style jsx>{`
         .sidebar-search-input::placeholder {
