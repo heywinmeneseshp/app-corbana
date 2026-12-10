@@ -3,13 +3,13 @@
 // Pantalla de inicio: elige la sección con la que vas a trabajar. El menú lateral muestra solo sus módulos.
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FiDroplet, FiPackage, FiMap, FiTruck, FiBarChart2, FiCloud } from "react-icons/fi";
+import { FiDroplet, FiPackage, FiMap, FiTruck, FiBarChart2, FiCloud, FiUsers } from "react-icons/fi";
 import { AREAS, EVENTO_AREA, getArea, getUltimaArea, setArea } from "@/lib/areas";
 import { getCurrentUser } from "@/lib/auth";
 import { useMarca } from "@/lib/marca";
 import AppLogo from "@/components/AppLogo";
 
-const ICONOS = { sanidad: FiDroplet, inventarios: FiPackage, fincas: FiMap, comercializadora: FiTruck, clima: FiCloud, reportes: FiBarChart2 };
+const ICONOS = { sanidad: FiDroplet, inventarios: FiPackage, fincas: FiMap, comercializadora: FiTruck, clima: FiCloud, rrhh: FiUsers, reportes: FiBarChart2 };
 
 export default function SelectorArea() {
   const router = useRouter();
