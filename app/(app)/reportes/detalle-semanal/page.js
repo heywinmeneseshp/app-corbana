@@ -17,7 +17,6 @@ import {
 import { apiFetch } from "@/lib/api";
 import RequirePermission from "@/components/RequirePermission";
 import SemanaAutocomplete from "@/components/SemanaAutocomplete";
-import ReportesTabs from "@/components/ReportesTabs";
 import EscaleraSaldos from "@/components/reportes/EscaleraSaldos";
 import TablaMovimientosSemana, { FILAS_CONCEPTO } from "@/components/reportes/TablaMovimientosSemana";
 import { COLOR_HEX, COLOR_TEXT } from "@/lib/semanaColor";
@@ -228,7 +227,6 @@ export default function MovimientosSemanaPage() {
   return (
     <RequirePermission code="menu.racimos.movimientos_semana">
       <div className="p-4 p-md-5">
-        <ReportesTabs />
         <div className="mb-4 d-flex flex-wrap align-items-start justify-content-between gap-3">
           <div>
             <h1 className="fw-bold h3 mb-1 d-flex align-items-center gap-2">

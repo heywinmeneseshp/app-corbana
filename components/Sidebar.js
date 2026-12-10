@@ -6,6 +6,9 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   FiRepeat,
   FiCloud,
+  FiCheckCircle,
+  FiMaximize,
+  FiThermometer,
   FiHome,
   FiLayers,
   FiUploadCloud,
@@ -181,23 +184,29 @@ const NAV = [
       { key: "asistencia", label: "Asistencia", icon: FiUserCheck, permKey: "asistencia", href: "/asistencia" },
     ],
   },
+  // Reportes como opciones directas (sin submenú). Fincas lleva los tres; la sección Reportes, solo Producción.
+  { type: "link", key: "reportesDescargas", label: "Descargas", icon: FiDownload, permKey: "reportes", href: "/reportes" },
+  // Producción: las vistas que antes eran botones arriba de cada reporte ahora son opciones del submenú.
   {
     type: "section",
-    key: "reportes",
-    label: "Reportes",
+    key: "reportesProduccion",
+    label: "Producción",
     icon: FiBarChart2,
     permKey: "reportesMenu",
-    pathPrefix: "/reportes",
+    ordenFijo: true,
+    pathPrefixes: ["/reportes/detalle-semanal", "/reportes/grafico-embolses", "/reportes/grafico-repiques", "/reportes/cajas-producidas", "/reportes/ratio", "/reportes/aprovechamiento", "/reportes/hectareas", "/reportes/uc-embolse"],
     items: [
-      { key: "reportes", label: "Descargas", icon: FiDownload, permKey: "reportes", href: "/reportes" },
-      // Punto de entrada único a los reportes de racimos: Gráfico de
-      // Embolses no tiene item propio acá porque ya se llega a él con el
-      // botón de ReportesTabs dentro de esta misma página — evita duplicar
-      // el mismo destino en el sidebar y en la página.
-      { key: "racimoMovimientosSemana", label: "Producción", icon: FiBarChart2, permKey: "racimoMovimientosSemana", href: "/reportes/detalle-semanal" },
-      { key: "reportesResumenSemanal", label: "Resumen semanal", icon: FiAlertTriangle, permKey: "reportes", href: "/reportes/resumen-semanal" },
+      { key: "repSaldoMovimientos", label: "Saldo y movimientos", icon: FiBarChart2, permKey: "racimoMovimientosSemana", href: "/reportes/detalle-semanal" },
+      { key: "repGraficoEmbolses", label: "Gráfico de embolses", icon: FiTrendingUp, permKey: "racimoReporteEmbolses", href: "/reportes/grafico-embolses" },
+      { key: "repGraficoRepiques", label: "Gráfico de repiques", icon: GiCancel, permKey: "racimoReporteRepiques", href: "/reportes/grafico-repiques" },
+      { key: "repCajasProducidas", label: "Cajas producidas", icon: FiPackage, permKey: "reportes", href: "/reportes/cajas-producidas" },
+      { key: "repRatio", label: "Ratio", icon: FiActivity, permKey: "reportes", href: "/reportes/ratio" },
+      { key: "repAprovechamiento", label: "Aprovechamiento", icon: FiCheckCircle, permKey: "reportes", href: "/reportes/aprovechamiento" },
+      { key: "repHectareas", label: "Hectáreas", icon: FiMaximize, permKey: "reportes", href: "/reportes/hectareas" },
+      { key: "repUcEmbolse", label: "UC por embolse", icon: FiThermometer, permKey: "reportes", href: "/reportes/uc-embolse" },
     ],
   },
+  { type: "link", key: "reportesResumenSemanal", label: "Resumen semanal", icon: FiAlertTriangle, permKey: "reportes", href: "/reportes/resumen-semanal" },
   {
     type: "section",
     key: "inventarios",
@@ -363,6 +372,7 @@ export default function Sidebar() {
       racimoSaldosLotesCintas: hasPermission("menu.racimos.saldos_lotes_cintas"),
       racimoMovimientosSemana: hasPermission("menu.racimos.movimientos_semana"),
       racimoReporteEmbolses: hasPermission("menu.racimos.reporte_embolses"),
+      racimoReporteRepiques: hasPermission("menu.racimos.reporte_repiques"),
       racimoLiquidacion: hasPermission("menu.racimos.liquidacion"),
 
       laboresMenu: hasPermission("menu.labores"),
@@ -452,7 +462,7 @@ export default function Sidebar() {
   const secciones = useMemo(() => {
     if (!perms) return [];
     // Sin sección elegida (pantalla de secciones) el menú solo lleva las secciones y Configuración (Mi perfil y Cerrar sesión van en el banner superior).
-    const enArea = (entry) => (area ? area.nav.includes(entry.key) || NAV_COMUNES.includes(entry.key) : entry.key === "configuracion");
+    const enArea = (entry) => (area ? area.nav.includes(entry.key) || (NAV_COMUNES.includes(entry.key) && !(area.sinMaestros && entry.key === "maestros")) : entry.key === "configuracion");
     return NAV.filter(enArea).map((entry) => {
       if (entry.type === "link") {
         return { ...entry, visible: entry.permKey === null || perms[entry.permKey] };
