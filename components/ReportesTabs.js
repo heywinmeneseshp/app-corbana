@@ -30,22 +30,40 @@ export default function ReportesTabs() {
   const visibles = TABS.filter((t) => hasPermission(t.permCode));
   if (visibles.length < 2) return null;
 
+  // Pestañas con subrayado: la activa en verde; las demás en gris que se resalta al pasar el mouse.
   return (
-    <div className="d-flex flex-wrap gap-2 mb-3">
+    <div className="reportes-tabs d-flex flex-wrap mb-3" style={{ borderBottom: "1px solid #e2e8f0", gap: 2 }}>
       {visibles.map((t) => {
         const activo = pathname === t.href;
         return (
           <Link
             key={t.href}
             href={t.href}
-            className={`btn btn-sm rounded-3 d-flex align-items-center gap-2 text-decoration-none ${
-              activo ? "btn-brand text-white" : "btn-outline-secondary"
-            }`}
+            className={`reportes-tab d-inline-flex align-items-center gap-2 px-3 py-2 small text-decoration-none ${activo ? "activo" : ""}`}
+            aria-current={activo ? "page" : undefined}
           >
-            <t.icon /> {t.label}
+            <t.icon size={14} /> {t.label}
           </Link>
         );
       })}
+      <style jsx global>{`
+        .reportes-tab {
+          color: #64748b;
+          border-bottom: 2px solid transparent;
+          margin-bottom: -1px;
+          border-radius: 6px 6px 0 0;
+          transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
+        }
+        .reportes-tab:hover {
+          color: #166534;
+          background: #f0fdf4;
+        }
+        .reportes-tab.activo {
+          color: #166534;
+          font-weight: 600;
+          border-bottom-color: #16a34a;
+        }
+      `}</style>
     </div>
   );
 }
