@@ -4,7 +4,7 @@
 // modo: "preparar" | "verificar" | "resolver" | "revertir".
 // Quien verifica ve serial, fecha, hora y las fotos que tomó quien preparó, para comparar con el sello como está ahora.
 import { useEffect, useMemo, useRef, useState } from "react";
-import { FiCamera, FiX } from "react-icons/fi";
+import { FiCamera, FiPaperclip, FiX } from "react-icons/fi";
 import ModalShell from "@/components/ModalShell";
 import StockInsuficienteModal from "@/components/StockInsuficienteModal";
 import { apiFetch, apiFetchFormData, apiFetchBlob } from "@/lib/api";
@@ -96,14 +96,23 @@ function ubicacionActual() {
   });
 }
 
-// Fotos del sello (1 obligatoria, hasta 3), SOLO con la cámara del equipo (no se suben imágenes guardadas). Cada foto lleva la
-// ubicación, la fecha y la hora en que se tomó, y la API las estampa dentro de la imagen. `fotos`: [{ file, meta }].
-export function SelectorFoto({ fotos, onFotos }) {
+// Fotos del sello (1 obligatoria, hasta 3) con la cámara del equipo. Cada foto lleva la ubicación, la fecha y la hora en que se
+// tomó, y la API las estampa dentro de la imagen. `fotos`: [{ file, meta }].
+// `permitirAdjuntar`: también deja subir imágenes guardadas; van marcadas como adjuntas (meta.adjunta) y la API lo escribe en la
+// foto en vez de una ubicación y hora de captura que no son reales.
+export function SelectorFoto({ fotos, onFotos, permitirAdjuntar = false }) {
   const onFoto = async (file) => {
     const capturadaEn = new Date().toISOString();
     const ubic = await ubicacionActual();
     onFotos((prev) => [...prev, { file, meta: { ...(ubic || {}), capturadaEn } }].slice(0, MAX_FOTOS_SELLO));
   };
+  const onAdjuntar = (archivos) => {
+    const nuevas = Array.from(archivos || [])
+      .filter((f) => f.type.startsWith("image/"))
+      .map((file) => ({ file, meta: { adjunta: true, nombre: file.name } }));
+    onFotos((prev) => [...prev, ...nuevas].slice(0, MAX_FOTOS_SELLO));
+  };
+  const inputAdjRef = useRef(null);
   const lleno = fotos.length >= MAX_FOTOS_SELLO;
   const [camara, setCamara] = useState(false);
   const [errorCam, setErrorCam] = useState("");
@@ -201,6 +210,11 @@ export function SelectorFoto({ fotos, onFotos }) {
               <button type="button" className="btn btn-sm btn-outline-success rounded-3 d-flex align-items-center gap-1" onClick={abrirCamara}>
                 <FiCamera /> {fotos.length ? "Tomar otra" : "Tomar foto"}
               </button>
+              {permitirAdjuntar && (
+                <button type="button" className="btn btn-sm btn-outline-secondary rounded-3 d-flex align-items-center gap-1" onClick={() => inputAdjRef.current?.click()}>
+                  <FiPaperclip /> Adjuntar
+                </button>
+              )}
               <span className="small text-secondary">
                 {fotos.length}/{MAX_FOTOS_SELLO}
               </span>
@@ -209,7 +223,14 @@ export function SelectorFoto({ fotos, onFotos }) {
         </>
       )}
       <input ref={inputCamRef} type="file" accept="image/*" capture="environment" className="d-none" onChange={(e) => { if (e.target.files?.[0]) onFoto(e.target.files[0]); e.target.value = ""; }} />
-      <div className="form-text small">Solo con la cámara. La ubicación, la fecha y la hora quedan escritas dentro de la foto.</div>
+      {permitirAdjuntar && (
+        <input ref={inputAdjRef} type="file" accept="image/*" multiple className="d-none" onChange={(e) => { onAdjuntar(e.target.files); e.target.value = ""; }} />
+      )}
+      <div className="form-text small">
+        {permitirAdjuntar
+          ? "Con la cámara, la ubicación, la fecha y la hora quedan escritas dentro de la foto. Las adjuntadas quedan marcadas como «Foto adjuntada»."
+          : "Solo con la cámara. La ubicación, la fecha y la hora quedan escritas dentro de la foto."}
+      </div>
       {errorCam && <div className="small text-danger mt-1">{errorCam}</div>}
     </div>
   );
@@ -399,7 +420,7 @@ export default function SelloDronModal({ modo, aspersion: a, onClose, onListo })
         {(modo === "preparar" || modo === "verificar") && (
           <div className="mb-2">
             <label className="form-label small fw-medium mb-1">Fotos del sello * <span className="fw-normal text-secondary">(1 obligatoria, hasta 3)</span></label>
-            <SelectorFoto fotos={fotos} onFotos={setFotos} />
+            <SelectorFoto fotos={fotos} onFotos={setFotos} permitirAdjuntar={modo === "preparar"} />
           </div>
         )}
 
