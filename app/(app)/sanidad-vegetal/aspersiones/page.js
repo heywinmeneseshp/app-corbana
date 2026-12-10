@@ -2315,7 +2315,7 @@ export default function AspersionesPage() {
               <div className="d-flex gap-2">
                 <button
                   type="button"
-                  className="btn btn-sm btn-outline-secondary rounded-3 d-flex align-items-center gap-2"
+                  className="btn btn-sm btn-outline-secondary rounded-3 d-none d-md-flex align-items-center gap-2"
                   disabled={items.length === 0}
                   onClick={() => descargarExcelProgramador(items)}
                 >

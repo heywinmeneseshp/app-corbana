@@ -1564,7 +1564,7 @@ export default function ElaboracionesPage() {
             {!verEliminados && (
               <button
                 type="button"
-                className="btn btn-sm btn-outline-secondary rounded-3 d-flex align-items-center gap-2"
+                className="btn btn-sm btn-outline-secondary rounded-3 d-none d-md-flex align-items-center gap-2"
                 onClick={handleDescargarExcel}
                 disabled={exportando || mezclasFiltradas.length === 0}
                 title="Descargar el listado actual en Excel, con la receta de cada mezcla (un archivo que se puede volver a subir por Cargue masivo)"
@@ -1576,7 +1576,7 @@ export default function ElaboracionesPage() {
               <>
                 <button
                   type="button"
-                  className="btn btn-sm btn-outline-secondary rounded-3 d-flex align-items-center gap-2"
+                  className="btn btn-sm btn-outline-secondary rounded-3 d-none d-md-flex align-items-center gap-2"
                   onClick={openCargueModal}
                   title="Cargar varias mezclas desde un archivo Excel/CSV"
                 >
