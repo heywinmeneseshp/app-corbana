@@ -466,7 +466,7 @@ function celdaDosisRelativa(row, rows, patch, { unidades, articulos, grafoUnidad
   // Solo el Agua va sin regla (rellena el total).
   if (deshabilitado) {
     return (
-      <td>
+      <td data-label="% de otro" data-ancho>
         <span className="small text-secondary" title="El Agua completa el total y se calcula sola">
           Automático
         </span>
@@ -488,7 +488,7 @@ function celdaDosisRelativa(row, rows, patch, { unidades, articulos, grafoUnidad
   const unidadesVolumen = unidades.filter((u) => u.tipo === "VOLUMEN");
   const simboloTasa = unidades.find((u) => u.uuid === row.tasaUnidadUuid)?.simbolo || "";
   return (
-    <td>
+    <td data-label="% de otro" data-ancho>
       <select
         className="form-select form-select-sm rounded-3 mb-1"
         value={tipo}
@@ -1784,7 +1784,7 @@ export default function ElaboracionesPage() {
                 rendimiento de la receta (cuánto produce un lote).
               </p>
               <div className="row g-2 mb-2">
-                <div className="col-3">
+                <div className="col-6 col-md-3">
                   <label className="form-label small fw-medium mb-1 d-flex align-items-center gap-1">
                     Código
                     <FiInfo size={13} className="text-secondary" title="Sugerido continuando el correlativo — lo podés editar." />
@@ -1823,7 +1823,7 @@ export default function ElaboracionesPage() {
                     ))}
                   </select>
                 </div>
-                <div className="col-4">
+                <div className="col-12 col-md-4">
                   <label className="form-label small fw-medium mb-1 d-flex align-items-center gap-1">
                     Volumen / ha
                     <FiInfo
@@ -1859,7 +1859,7 @@ export default function ElaboracionesPage() {
 
 
               <div className="row g-2 mb-2">
-                <div className="col-4">
+                <div className="col-12 col-md-4">
                   <label className="form-label small fw-medium mb-1">
                     Categoría <span className="text-danger">*</span>
                   </label>
@@ -1877,7 +1877,7 @@ export default function ElaboracionesPage() {
                     ))}
                   </select>
                 </div>
-                <div className="col-3">
+                <div className="col-6 col-md-3">
                   <label className="form-label small fw-medium mb-1">Unidad</label>
                   <select
                     className="form-select form-select-sm rounded-3"
@@ -1892,7 +1892,7 @@ export default function ElaboracionesPage() {
                     ))}
                   </select>
                 </div>
-                <div className="col-3">
+                <div className="col-6 col-md-3">
                   <label className="form-label small fw-medium mb-1">Cantidad a producir</label>
                   <input
                     type="number"
@@ -1904,7 +1904,7 @@ export default function ElaboracionesPage() {
                     onChange={(e) => setForm((f) => ({ ...f, cantidadElaborada: e.target.value }))}
                   />
                 </div>
-                <div className="col-2">
+                <div className="col-6 col-md-2">
                   <label className="form-label small fw-medium mb-1 d-flex align-items-center gap-1">
                     Equivale a
                     <FiInfo
@@ -1940,7 +1940,7 @@ export default function ElaboracionesPage() {
 
               <p className="small fw-medium mb-2">Insumos de la receta</p>
               <div className="table-responsive mb-2">
-                <table className="table table-sm align-middle mb-0">
+                <table className="table table-sm align-middle mb-0 tabla-tarjetas-movil">
                   <thead>
                     <tr className="small text-secondary">
                       <th>Artículo</th>
@@ -2016,10 +2016,10 @@ export default function ElaboracionesPage() {
                         : null;
                       return (
                       <tr key={row.key}>
-                        <td>
+                        <td data-label="Artículo" data-ancho>
                           <InsumoCombo opciones={insumosOpciones} value={row.articuloUuid} onChange={(uuid) => updateInsumoRow(row.key, { articuloUuid: uuid })} />
                         </td>
-                        <td>
+                        <td data-label="Unidad">
                           <select
                             className="form-select form-select-sm rounded-3"
                             value={row.unidadUuid}
@@ -2033,7 +2033,7 @@ export default function ElaboracionesPage() {
                             ))}
                           </select>
                         </td>
-                        <td>
+                        <td data-label="Cantidad">
                           <input
                             type="number"
                             step="any"
@@ -2046,13 +2046,13 @@ export default function ElaboracionesPage() {
                           />
                         </td>
                         {celdaDosisRelativa(row, insumoRows, updateInsumoRow, { unidades, articulos, grafoUnidades, totalRef: totalRefCrear, aguaLitros: aguaLitrosCrear, deshabilitado: sinRegla })}
-                        <td className="text-center">
+                        <td data-label="Tipo de insumo" data-ancho className="text-center">
                           <RolInsumo row={row} onPrincipal={() => marcarPrincipal(row.key)} onCambio={(patch) => updateInsumoRow(row.key, patch)} />
                         </td>
-                        <td className="text-center">
+                        <td data-label="Mostrar en comprobante" className="text-center">
                           <MostrarInsumo row={row} onCambio={(patch) => updateInsumoRow(row.key, patch)} />
                         </td>
-                        <td className="small text-center text-secondary">
+                        <td data-label="Dosis informativa" className="small text-center text-secondary">
 <div className="d-flex align-items-center justify-content-center gap-1 flex-nowrap">
                           {dosis.dosisInformativa != null
                             ? `${dosis.dosisInformativa.toLocaleString("es-CO", { maximumFractionDigits: 3 })} ${dosis.dosisInformativaSimbolo}/ha`
@@ -2096,7 +2096,7 @@ export default function ElaboracionesPage() {
                           </div>
 </div>
                         </td>
-                        <td className="text-center">
+                        <td data-label="" data-ancho className="text-center">
                           {ajusteAgua != null ? (
                             <button
                               type="button"
@@ -2128,7 +2128,7 @@ export default function ElaboracionesPage() {
                             </span>
                           ) : null}
                         </td>
-                        <td className={`small text-center ${dosis.excede ? "text-danger fw-medium" : "text-secondary"}`}>
+                        <td data-label="Dosis real" className={`small text-center ${dosis.excede ? "text-danger fw-medium" : "text-secondary"}`}>
                           {dosis.dosisReal != null
                             ? `${dosis.dosisReal.toLocaleString("es-CO", { maximumFractionDigits: 3 })} ${dosis.dosisRealSimbolo}/ha`
                             : "—"}
@@ -2139,7 +2139,7 @@ export default function ElaboracionesPage() {
                             </div>
                           )}
                         </td>
-                        <td>
+                        <td data-label="" data-acciones-tarjeta>
                           <button
                             type="button"
                             className="btn btn-sm btn-link p-1 d-inline-flex text-danger"
@@ -2628,7 +2628,7 @@ export default function ElaboracionesPage() {
               ) : (
                 <>
                   <div className="table-responsive mb-2">
-                    <table className="table table-sm align-middle mb-0">
+                    <table className="table table-sm align-middle mb-0 tabla-tarjetas-movil">
                       <thead>
                         <tr className="small text-secondary">
                           <th>Artículo</th>
@@ -2710,10 +2710,10 @@ export default function ElaboracionesPage() {
                             : null;
                           return (
                           <tr key={row.key}>
-                            <td>
+                            <td data-label="Artículo" data-ancho>
                               <InsumoCombo opciones={insumosOpciones} value={row.articuloUuid} onChange={(uuid) => updateEditarInsumoRow(row.key, { articuloUuid: uuid })} />
                             </td>
-                            <td>
+                            <td data-label="Unidad">
                               <select
                                 className="form-select form-select-sm rounded-3"
                                 value={row.unidadUuid}
@@ -2727,7 +2727,7 @@ export default function ElaboracionesPage() {
                                 ))}
                               </select>
                             </td>
-                            <td>
+                            <td data-label="Cantidad">
                               <input
                                 type="number"
                                 step="any"
@@ -2740,13 +2740,13 @@ export default function ElaboracionesPage() {
                               />
                             </td>
                             {celdaDosisRelativa(row, editarInsumoRows, updateEditarInsumoRow, { unidades, articulos, grafoUnidades, totalRef: totalRefEditar, aguaLitros: aguaLitrosEditar, deshabilitado: sinRegla })}
-                            <td className="text-center">
+                            <td data-label="Tipo de insumo" data-ancho className="text-center">
                               <RolInsumo row={row} onPrincipal={() => marcarPrincipalEditar(row.key)} onCambio={(patch) => updateEditarInsumoRow(row.key, patch)} />
                             </td>
-                            <td className="text-center">
+                            <td data-label="Mostrar en comprobante" className="text-center">
                               <MostrarInsumo row={row} onCambio={(patch) => updateEditarInsumoRow(row.key, patch)} />
                             </td>
-                            <td className="small text-center text-secondary">
+                            <td data-label="Dosis informativa" className="small text-center text-secondary">
 <div className="d-flex align-items-center justify-content-center gap-1 flex-nowrap">
                               {dosis.dosisInformativa != null
                                 ? `${dosis.dosisInformativa.toLocaleString("es-CO", { maximumFractionDigits: 3 })} ${dosis.dosisInformativaSimbolo}/ha`
@@ -2790,7 +2790,7 @@ export default function ElaboracionesPage() {
                               </div>
 </div>
                             </td>
-                            <td className="text-center">
+                            <td data-label="" data-ancho className="text-center">
                               {ajusteAgua != null ? (
                                 <button
                                   type="button"
@@ -2820,7 +2820,7 @@ export default function ElaboracionesPage() {
                                 )
                               )}
                             </td>
-                            <td className={`small text-center ${dosis.excede ? "text-danger fw-medium" : "text-secondary"}`}>
+                            <td data-label="Dosis real" className={`small text-center ${dosis.excede ? "text-danger fw-medium" : "text-secondary"}`}>
                               {dosis.dosisReal != null
                                 ? `${dosis.dosisReal.toLocaleString("es-CO", { maximumFractionDigits: 3 })} ${dosis.dosisRealSimbolo}/ha`
                                 : "—"}
@@ -2831,7 +2831,7 @@ export default function ElaboracionesPage() {
                                 </div>
                               )}
                             </td>
-                            <td>
+                            <td data-label="" data-acciones-tarjeta>
                               <button
                                 type="button"
                                 className="btn btn-sm btn-link p-1 d-inline-flex text-danger"

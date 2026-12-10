@@ -269,3 +269,24 @@ body {
     text-align: left !important;
   }
 }
+
+/* Tarjetas en el celular: celdas sin título (data-label vacío) no muestran encabezado; el botón de quitar va arriba a la derecha. */
+@media (max-width: 767.98px) {
+  .tabla-tarjetas-movil td[data-label=""]::before {
+    display: none;
+  }
+  .tabla-tarjetas-movil tbody tr:has(> td[data-acciones-tarjeta]) {
+    position: relative;
+    padding-right: 2.25rem;
+  }
+  .tabla-tarjetas-movil td[data-acciones-tarjeta] {
+    position: absolute;
+    top: 0.4rem;
+    right: 0.4rem;
+    width: auto !important;
+  }
+  .tabla-tarjetas-movil td[data-label] .form-select,
+  .tabla-tarjetas-movil td[data-label] .form-control {
+    width: 100%;
+  }
+}
