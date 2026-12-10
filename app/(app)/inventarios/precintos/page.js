@@ -102,9 +102,9 @@ export default function PrecintosPage() {
         </div>
         {error && <div className="alert alert-danger py-2 small">{error}</div>}
 
-        <div className="card border-0 shadow-sm rounded-4 overflow-hidden mb-4">
+        <div className="bg-white overflow-hidden mb-3">
           <div className="table-responsive">
-            <table className="table table-hover mb-0 align-middle">
+            <table className="table table-sm table-hover mb-0 align-middle small">
               <thead className="table-light">
                 <tr>
                   <th>Almacén</th>
@@ -178,7 +178,7 @@ export default function PrecintosPage() {
             </label>
           </div>
         </div>
-        <div className="card border-0 shadow-sm rounded-4 overflow-hidden">
+        <div className="bg-white overflow-hidden">
           <div className="table-responsive">
             <table className="table table-sm table-hover mb-0 align-middle small">
               <thead className="table-light">
