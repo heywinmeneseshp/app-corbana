@@ -200,6 +200,9 @@ export default function DetalleAspersionModal({
             </Dato>
           </div>
 
+          {/* La receta solo con el permiso «Ver la receta» (configurable por rol). */}
+          {hasPermission("sanidad_vegetal.aspersiones.ver_receta") && (
+          <>
           <div className="fw-semibold small mb-2" style={{ color: "#166534" }}>
             Receta y cantidades {ejecutada ? "utilizadas" : "a utilizar"}
           </div>
@@ -277,6 +280,8 @@ export default function DetalleAspersionModal({
               ? `Cantidades definitivas: las que se descontaron del inventario al ejecutar (${num(hectareas)} ha).`
               : `Cantidades para ${num(hectareas)} ha; se descuentan del inventario al ejecutar.`}
           </p>
+          </>
+          )}
 
           {(a.historialCantidades || []).length > 0 && (
             <div className="mb-3">
