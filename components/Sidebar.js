@@ -121,44 +121,69 @@ const NAV = [
       { key: "estadosLabores", label: "Estados de Labores", icon: FiCheckSquare, permKey: "estadosLabores", href: "/labores/estados" },
     ],
   },
-  { type: "link", key: "precipitacionDiaria", label: "Precipitación Diaria", icon: FiCloudRain, permKey: "precipitacionDiaria", href: "/precipitacion-diaria" },
   { type: "link", key: "produccionSemanal", label: "Producción Semanal", icon: FiPackage, permKey: "produccionSemanal", href: "/produccion-semanal" },
   { type: "link", key: "estimaciones", label: "Estimaciones de Fincas", icon: FiTarget, permKey: "estimaciones", href: "/estimaciones" },
   { type: "link", key: "pronostico", label: "Proyección", icon: FiActivity, permKey: "pronostico", href: "/pronostico" },
   { type: "link", key: "estacionMeteorologica", label: "Estación Meteorológica", icon: FiWind, permKey: "estacionMeteorologica", href: "/estacion-meteorologica" },
+  // Sanidad Vegetal en 4 grupos, en el orden en que se trabaja (orden fijo, no alfabético).
   {
     type: "section",
-    key: "sanidadVegetal",
-    label: "Sanidad Vegetal",
+    key: "sanidadMonitoreo",
+    label: "Monitoreo",
     icon: FiTrendingUp,
     permKey: "sanidadVegetalMenu",
-    pathPrefix: "/sanidad-vegetal",
+    ordenFijo: true,
+    pathPrefixes: ["/sanidad-vegetal/evaluaciones", "/sanidad-vegetal/graficos", "/sanidad-vegetal/alertas", "/sanidad-vegetal/objetivos", "/precipitacion-diaria"],
     items: [
       { key: "sanidadVegetal", label: "Evaluaciones", icon: FiList, permKey: "sanidadVegetal", href: "/sanidad-vegetal/evaluaciones" },
       { key: "sanidadGraficos", label: "Gráficos", icon: FiBarChart2, permKey: "sanidadGraficos", href: "/sanidad-vegetal/graficos" },
-      { key: "laborEvaluacion", label: "Evaluación de Labores", icon: GiFarmTractor, permKey: "laborEvaluacion", href: "/sanidad-vegetal/labores" },
       { key: "sanidadAlertas", label: "Alertas", icon: FiAlertTriangle, permKey: "sanidadAlertas", href: "/sanidad-vegetal/alertas" },
       { key: "sanidadObjetivos", label: "Objetivos", icon: FiTarget, permKey: "sanidadObjetivos", href: "/sanidad-vegetal/objetivos" },
-      { key: "sanidadAspersiones", label: "Programación de Aspersiones", icon: FiDroplet, permKey: "sanidadAspersiones", href: "/sanidad-vegetal/aspersiones" },
-      { key: "sanidadComprobantesAspersion", label: "Comprobante de aspersiones", icon: FiFileText, permKey: "sanidadComprobantesAspersion", href: "/sanidad-vegetal/comprobantes-aspersion" },
+      { key: "precipitacionDiaria", label: "Precipitación diaria", icon: FiCloudRain, permKey: "precipitacionDiaria", href: "/precipitacion-diaria" },
+    ],
+  },
+  {
+    type: "section",
+    key: "sanidadAspersionesMenu",
+    label: "Aspersiones",
+    icon: FiDroplet,
+    permKey: "sanidadVegetalMenu",
+    ordenFijo: true,
+    pathPrefixes: ["/sanidad-vegetal/aspersiones", "/sanidad-vegetal/comprobantes-aspersion", "/sanidad-vegetal/proformas", "/sanidad-vegetal/pistas", "/sanidad-vegetal/colaboradores"],
+    items: [
+      { key: "sanidadAspersiones", label: "Programación de aspersiones", icon: FiDroplet, permKey: "sanidadAspersiones", href: "/sanidad-vegetal/aspersiones" },
+      { key: "sanidadComprobantesAspersion", label: "Comprobantes de aspersión", icon: FiFileText, permKey: "sanidadComprobantesAspersion", href: "/sanidad-vegetal/comprobantes-aspersion" },
       { key: "sanidadProformas", label: "Proformas", icon: FiFileText, permKey: "sanidadComprobantesAspersion", href: "/sanidad-vegetal/proformas" },
-      { key: "sanidadInformeIca", label: "Informe ICA", icon: FiFileText, permKey: "sanidadComprobantesAspersion", href: "/sanidad-vegetal/informe-ica" },
-      { key: "sanidadColaboradores", label: "Colaboradores", icon: FiUsers, permKey: "sanidadColaboradores", href: "/sanidad-vegetal/colaboradores" },
       { key: "sanidadPistas", label: "Pistas", icon: FiSend, permKey: "sanidadPistas", href: "/sanidad-vegetal/pistas" },
-      // Un solo ítem de menú para las 3 vistas (Mezclas/Insumos/Ingredientes
-      // Activos), que comparten la misma barra de pestañas — igual patrón
-      // que Estimaciones Fincas. Mezclas vive acá directamente (ruta
-      // /sanidad-vegetal/mezclas) — por eso este ítem entra directo por ahí
-      // por defecto, y desde sus pestañas se llega a Insumos/Ingredientes
-      // Activos. Pruebas de Laboratorio sigue aparte, con su propio ítem
-      // abajo.
-      { key: "sanidadInsumos", label: "Mezclas", icon: FiBox, permKey: "inventariosElaboraciones", href: "/sanidad-vegetal/mezclas" },
-      // Antes vivía como "Mezclas" dentro de Inventarios — se movió acá y se
-      // renombró porque conceptualmente es una prueba de laboratorio, no un
-      // artículo de inventario. El permiso de menú (menu.inventarios.mezclas)
-      // y la ruta (/inventarios/mezclas) quedan igual, solo cambia dónde
-      // aparece en el sidebar.
+      { key: "sanidadColaboradores", label: "Colaboradores", icon: FiUsers, permKey: "sanidadColaboradores", href: "/sanidad-vegetal/colaboradores" },
+    ],
+  },
+  {
+    type: "section",
+    key: "sanidadMezclasMenu",
+    label: "Mezclas",
+    icon: FiBox,
+    permKey: "sanidadVegetalMenu",
+    ordenFijo: true,
+    pathPrefixes: ["/sanidad-vegetal/mezclas", "/sanidad-vegetal/insumos", "/sanidad-vegetal/ingredientes-activos", "/sanidad-vegetal/frac", "/inventarios/mezclas"],
+    items: [
+      // Mezclas, Insumos e Ingredientes activos comparten la barra de pestañas; entra por Mezclas.
+      { key: "sanidadInsumos", label: "Mezclas e insumos", icon: FiBox, permKey: "inventariosElaboraciones", href: "/sanidad-vegetal/mezclas" },
+      // Ruta y permiso de menú siguen siendo los de Inventarios (/inventarios/mezclas, menu.inventarios.mezclas).
       { key: "inventariosMezclas", label: "Pruebas de laboratorio", icon: FiLayers, permKey: "inventariosMezclas", href: "/inventarios/mezclas" },
+    ],
+  },
+  {
+    type: "section",
+    key: "sanidadInformes",
+    label: "Labores e informes",
+    icon: FiFileText,
+    permKey: "sanidadVegetalMenu",
+    ordenFijo: true,
+    pathPrefixes: ["/sanidad-vegetal/labores", "/sanidad-vegetal/informe-ica"],
+    items: [
+      { key: "laborEvaluacion", label: "Evaluación de labores", icon: GiFarmTractor, permKey: "laborEvaluacion", href: "/sanidad-vegetal/labores" },
+      { key: "sanidadInformeIca", label: "Informe ICA", icon: FiFileText, permKey: "sanidadComprobantesAspersion", href: "/sanidad-vegetal/informe-ica" },
     ],
   },
   { type: "link", key: "programacionCorte", label: "Programación de Corte", icon: GiScissors, permKey: "programacionCorte", href: "/programacion-corte" },
