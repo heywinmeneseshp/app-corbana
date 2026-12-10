@@ -7,6 +7,7 @@ import { saveSession, marcarNuevaSesion } from "@/lib/auth";
 import { useMarca } from "@/lib/marca";
 import AppLogo from "@/components/AppLogo";
 import styles from "./login.module.css";
+import AvisoSinConexion from "@/components/AvisoSinConexion";
 
 const API_URL = process.env.NEXT_PUBLIC_API_URL || "http://localhost:3000/api/v1";
 
@@ -60,7 +61,9 @@ export default function LoginPage() {
   };
 
   return (
-    <div className="d-flex min-vh-100">
+    <div className="d-flex flex-column min-vh-100">
+    <AvisoSinConexion />
+    <div className="d-flex flex-grow-1">
       {/* Panel izquierdo: marca / features (oculto en mobile) */}
       <div className={`d-none d-lg-flex col-lg-6 position-relative text-white flex-column justify-content-between p-5 ${styles.brandBg}`}>
         <div className="d-flex align-items-center gap-2">
@@ -224,6 +227,7 @@ export default function LoginPage() {
           </div>
         </div>
       </div>
+    </div>
     </div>
   );
 }
