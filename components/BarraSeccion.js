@@ -11,6 +11,8 @@ import { clearSession, getCurrentUser } from "@/lib/auth";
 
 const BOTON = "btn btn-sm d-inline-flex align-items-center gap-1 text-white border-0";
 const FONDO_BOTON = { background: "rgba(255,255,255,0.12)" };
+// Solo el ícono, sin fondo de botón.
+const ICONO = "d-inline-flex p-0 text-white text-decoration-none opacity-75 icono-barra";
 
 export default function BarraSeccion() {
   const router = useRouter();
@@ -47,14 +49,19 @@ export default function BarraSeccion() {
           Selecciona la sección con la que deseas trabajar
         </span>
       )}
-      <div className="d-flex align-items-center gap-2 flex-shrink-0">
-        <Link href="/profile" className={`${BOTON} text-decoration-none`} style={FONDO_BOTON} title="Mi perfil">
-          <FiUser size={14} /> Mi perfil
+      <div className="d-flex align-items-center gap-3 flex-shrink-0">
+        <Link href="/profile" className={ICONO} title="Mi perfil" aria-label="Mi perfil">
+          <FiUser size={19} />
         </Link>
-        <button type="button" onClick={salir} className={BOTON} style={FONDO_BOTON} title="Cerrar sesión">
-          <FiLogOut size={14} /> Cerrar sesión
+        <button type="button" onClick={salir} className={`${ICONO} bg-transparent border-0`} title="Cerrar sesión" aria-label="Cerrar sesión">
+          <FiLogOut size={19} />
         </button>
       </div>
+      <style jsx>{`
+        :global(.icono-barra:hover) {
+          opacity: 1 !important;
+        }
+      `}</style>
     </div>
   );
 }
