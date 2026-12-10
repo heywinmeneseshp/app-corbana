@@ -56,11 +56,12 @@ export default function ComprobantesAspersionPage() {
     if (new URLSearchParams(window.location.search).get("pestana") === "ciclos") setPestana("ciclos"); // eslint-disable-line react-hooks/set-state-in-effect
   }, []);
   const [fincas, setFincas] = useState([]);
+  const [semanas, setSemanas] = useState([]);
 
   // `filtros` es lo que se escribe; `aplicados` lo que realmente se consulta
   // (se aplican con el botón Filtrar o con Enter).
-  const [filtros, setFiltros] = useState({ search: "", estado: "", fincaUuid: "" });
-  const [aplicados, setAplicados] = useState({ search: "", estado: "", fincaUuid: "" });
+  const [filtros, setFiltros] = useState({ search: "", estado: "", fincaUuid: "", semanaUuid: "" });
+  const [aplicados, setAplicados] = useState({ search: "", estado: "", fincaUuid: "", semanaUuid: "" });
   // Ver los comprobantes eliminados (borrado lógico) para restaurarlos.
   const [verEliminados, setVerEliminados] = useState(false);
 
@@ -125,6 +126,7 @@ export default function ComprobantesAspersionPage() {
       if (f.search) qs.set("search", f.search);
       if (f.estado) qs.set("estado", f.estado);
       if (f.fincaUuid) qs.set("fincaUuid", f.fincaUuid);
+      if (f.semanaUuid) qs.set("semanaUuid", f.semanaUuid);
       if (eliminados) qs.set("eliminados", "true");
       const { items: rows, meta: m } = await apiFetch(`/comprobantes-aspersion?${qs}`);
       setItems(rows);
@@ -139,6 +141,18 @@ export default function ComprobantesAspersionPage() {
   useEffect(() => {
     apiFetch("/fincas?limit=100&soloOperativas=true")
       .then((r) => setFincas(r.items || []))
+      .catch(() => {});
+    // Semanas del año actual y del anterior, la más reciente primero (sin las que aún no empiezan).
+    const anio = new Date().getFullYear();
+    const hoy = new Date().toISOString().slice(0, 10);
+    Promise.all([apiFetch(`/semanas?limit=60&anio=${anio}`), apiFetch(`/semanas?limit=60&anio=${anio - 1}`)])
+      .then(([a, b]) =>
+        setSemanas(
+          [...(a.items || []), ...(b.items || [])]
+            .filter((s) => String(s.fechaInicio).slice(0, 10) <= hoy)
+            .sort((x, y) => String(y.fechaInicio).localeCompare(String(x.fechaInicio))),
+        ),
+      )
       .catch(() => {});
   }, []);
 
@@ -155,7 +169,7 @@ export default function ComprobantesAspersionPage() {
   }
 
   function limpiarFiltros() {
-    const vacios = { search: "", estado: "", fincaUuid: "" };
+    const vacios = { search: "", estado: "", fincaUuid: "", semanaUuid: "" };
     setFiltros(vacios);
     setAplicados(vacios);
     if (page === 1) load(vacios, 1);
@@ -449,7 +463,7 @@ Se abrirá la edición para completarlo.`);
         <>
         <div className="card border-0 rounded-2 mb-3" style={{ boxShadow: "0 1px 3px rgba(0,0,0,.06)" }}>
           <form className="card-body p-3 row g-2 align-items-end" onSubmit={aplicarFiltros}>
-            <div className="col-12 col-md-4">
+            <div className="col-12 col-md-3">
               <label className="form-label small mb-1">Buscar</label>
               <div className="input-group input-group-sm">
                 <span className="input-group-text bg-white">
@@ -464,7 +478,7 @@ Se abrirá la edición para completarlo.`);
                 />
               </div>
             </div>
-            <div className="col-6 col-md-3">
+            <div className="col-6 col-md-2">
               <label className="form-label small mb-1">Finca</label>
               <select
                 className="form-select form-select-sm rounded-3"
@@ -475,6 +489,21 @@ Se abrirá la edición para completarlo.`);
                 {fincas.map((f) => (
                   <option key={f.uuid} value={f.uuid}>
                     {f.nombre}
+                  </option>
+                ))}
+              </select>
+            </div>
+            <div className="col-6 col-md-2">
+              <label className="form-label small mb-1">Semana</label>
+              <select
+                className="form-select form-select-sm rounded-3"
+                value={filtros.semanaUuid}
+                onChange={(e) => setFiltros((f) => ({ ...f, semanaUuid: e.target.value }))}
+              >
+                <option value="">Todas</option>
+                {semanas.map((s) => (
+                  <option key={s.uuid} value={s.uuid}>
+                    {s.codigo}
                   </option>
                 ))}
               </select>
@@ -507,7 +536,7 @@ Se abrirá la edición para completarlo.`);
                   {verEliminados ? "Viendo eliminados" : "Ver eliminados"}
                 </button>
               )}
-              {(aplicados.search || aplicados.estado || aplicados.fincaUuid || filtros.search || filtros.estado || filtros.fincaUuid) && (
+              {(aplicados.search || aplicados.estado || aplicados.fincaUuid || aplicados.semanaUuid || filtros.search || filtros.estado || filtros.fincaUuid || filtros.semanaUuid) && (
                 <button type="button" className="btn btn-sm btn-link text-secondary text-decoration-none" onClick={limpiarFiltros}>
                   Limpiar
                 </button>
