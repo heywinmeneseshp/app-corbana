@@ -352,7 +352,7 @@ export default function MetricaAnualChart({
 
   return (
     <RequirePermission code={permCode}>
-      <div className="p-4 p-md-5">
+      <div className="p-3 p-md-4">
         <ReportesTabs />
         <div className="mb-3">
           <h1 className="fw-bold h3 mb-1 d-flex align-items-center gap-2">

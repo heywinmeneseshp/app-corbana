@@ -227,7 +227,7 @@ export default function MovimientosSemanaPage() {
 
   return (
     <RequirePermission code="menu.racimos.movimientos_semana">
-      <div className="p-4 p-md-5">
+      <div className="p-3 p-md-4">
         <ReportesTabs />
         <div className="mb-4 d-flex flex-wrap align-items-start justify-content-between gap-3">
           <div>
