@@ -4376,14 +4376,14 @@ export default function AspersionesPage() {
           <>
             <div style={{ position: "fixed", inset: 0, zIndex: 1055 }} onClick={() => setMenuFila(null)} />
             <div
-              className="bg-white border shadow-sm py-1"
-              style={{ position: "fixed", zIndex: 1056, minWidth: 210, borderRadius: 6, right: Math.max(8, window.innerWidth - menuFila.x), ...(menuFila.arriba ? { bottom: window.innerHeight - menuFila.top + 4 } : { top: menuFila.y + 4 }) }}
+              className="bg-white border shadow-sm p-2"
+              style={{ position: "fixed", zIndex: 1056, minWidth: 240, borderRadius: 6, right: Math.max(8, window.innerWidth - menuFila.x), ...(menuFila.arriba ? { bottom: window.innerHeight - menuFila.top + 4 } : { top: menuFila.y + 4 }) }}
             >
               {menuFila.items.map((it) => (
                 <button
                   key={it.label}
                   type="button"
-                  className={`dropdown-item d-flex align-items-center gap-2 small py-1 ${it.danger ? "text-danger" : ""}`}
+                  className={`dropdown-item d-flex align-items-center gap-2 small px-3 py-2 rounded-1 ${it.danger ? "text-danger" : ""}`}
                   disabled={it.disabled}
                   title={it.title}
                   onClick={() => {
