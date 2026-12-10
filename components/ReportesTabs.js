@@ -52,6 +52,13 @@ export default function ReportesTabs() {
           border-bottom: 2px solid transparent;
           transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
         }
+        /* Centradas; con margen automático (y no justify-content) para que, si no caben, el scroll no corte las primeras. */
+        a.reportes-tab:first-of-type {
+          margin-left: auto;
+        }
+        a.reportes-tab:last-of-type {
+          margin-right: auto;
+        }
         .reportes-tab:hover {
           color: #fff;
           background: #166534;
