@@ -4,6 +4,7 @@ import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
+  FiRepeat,
   FiHome,
   FiLayers,
   FiUploadCloud,
@@ -52,6 +53,7 @@ import { clearSession, hasPermission } from "@/lib/auth";
 import { esAdministrador } from "@/lib/laborEstados";
 import { useMarca } from "@/lib/marca";
 import AppLogo from "@/components/AppLogo";
+import { EVENTO_AREA, NAV_COMUNES, areaPorKey, getArea, pedirArea } from "@/lib/areas";
 
 // Estructura del menú como datos, no JSX repetido — permite ordenar los
 // submenús alfabéticamente y filtrarlos por el buscador con la misma lógica
@@ -435,9 +437,20 @@ export default function Sidebar() {
   // tildes ordenen bien) — antes salían en el orden fijo en que se habían
   // ido agregando al código, cada vez más difícil de ubicar a simple vista
   // a medida que crecen las opciones.
+  // Sección de trabajo elegida al entrar: el menú muestra solo sus módulos (más Maestros y Configuración).
+  const [areaKey, setAreaKey] = useState(null);
+  useEffect(() => {
+    const leer = () => setAreaKey(getArea());
+    leer();
+    window.addEventListener(EVENTO_AREA, leer);
+    return () => window.removeEventListener(EVENTO_AREA, leer);
+  }, []);
+  const area = areaPorKey(areaKey);
+
   const secciones = useMemo(() => {
     if (!perms) return [];
-    return NAV.map((entry) => {
+    const enArea = (entry) => !area || area.nav.includes(entry.key) || NAV_COMUNES.includes(entry.key);
+    return NAV.filter(enArea).map((entry) => {
       if (entry.type === "link") {
         return { ...entry, visible: entry.permKey === null || perms[entry.permKey] };
       }
@@ -446,7 +459,7 @@ export default function Sidebar() {
       const items = entry.ordenFijo ? permitidos : permitidos.sort((a, b) => a.label.localeCompare(b.label, "es"));
       return { ...entry, items, visible: perms[entry.permKey] && items.length > 0 };
     });
-  }, [perms]);
+  }, [perms, area]);
 
   // Con texto en el buscador: se filtra cada sección a solo los items que
   // matchean (o, si el nombre de la SECCIÓN matchea, se muestran todos sus
@@ -511,6 +524,35 @@ export default function Sidebar() {
         </button>
       )}
 
+      {area && (
+        <div className={collapsed ? "px-2 mb-2" : "px-3 mb-2"}>
+          <button
+            type="button"
+            onClick={pedirArea}
+            className="btn btn-sm w-100 d-flex align-items-center justify-content-between gap-2 rounded-3 text-white"
+            style={{ background: "rgba(255,255,255,0.08)", border: `1px solid ${area.color}`, borderLeftWidth: 4 }}
+            title="Cambiar de sección"
+          >
+            {collapsed ? (
+              <FiRepeat size={14} className="mx-auto" />
+            ) : (
+              <>
+                <span className="text-truncate text-start">
+                  <span className="d-block text-white-50" style={{ fontSize: "0.65rem", lineHeight: 1.1 }}>
+                    Sección
+                  </span>
+                  <span className="fw-semibold" style={{ fontSize: "0.85rem" }}>
+                    {area.label}
+                  </span>
+                </span>
+                <span className="d-inline-flex align-items-center gap-1 text-white-50" style={{ fontSize: "0.72rem" }}>
+                  <FiRepeat size={12} /> Cambiar
+                </span>
+              </>
+            )}
+          </button>
+        </div>
+      )}
       {!collapsed && (
         <div className="px-3 mt-1">
           <div className="position-relative">

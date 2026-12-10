@@ -8,6 +8,7 @@ import AreaLoteModal from "@/components/AreaLoteModal";
 import PreviewRolBanner from "@/components/PreviewRolBanner";
 import EvaluacionesPorRevisar from "@/components/EvaluacionesPorRevisar";
 import AyudaPagina from "@/components/AyudaPagina";
+import SelectorArea from "@/components/SelectorArea";
 
 export default function AppLayout({ children }) {
   const router = useRouter();
@@ -49,6 +50,7 @@ export default function AppLayout({ children }) {
       <AreaLoteModal bloqueado={lluvia !== false} onEstado={setAreas} />
       <EvaluacionesPorRevisar bloqueado={lluvia !== false || areas !== false} />
       <AyudaPagina />
+      <SelectorArea />
     </div>
   );
 }

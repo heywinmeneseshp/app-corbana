@@ -1,9 +1,17 @@
 {
- "generado": "2026-12-09",
+ "generado": "2026-12-10",
  "pdf": "/manuales/manual-corbana.pdf",
  "novedades": {
   "fecha": "Diciembre de 2026",
   "secciones": [
+   {
+    "titulo": "Secciones de trabajo (web)",
+    "items": [
+     "Al entrar a la web eliges la sección con la que vas a trabajar: Sanidad Vegetal, Inventarios y Equipos, Fincas, Comercializadora o Reportes.",
+     "El menú muestra solo los módulos de esa sección; Maestros y Configuración se ven siempre.",
+     "Para cambiar de sección usa el botón «Cambiar» arriba en el menú. Cada vez que abres la web se vuelve a preguntar."
+    ]
+   },
    {
     "titulo": "Contenedores por transportadora (Proyección)",
     "items": [
@@ -66,7 +74,7 @@
     {
      "ruta": "/",
      "titulo": "Inicio",
-     "resumen": "Tablero con el resumen de producción de las fincas que tienes asignadas.",
+     "resumen": "Tablero con el resumen de producción de las fincas que tienes asignadas. Al entrar eliges la sección de trabajo y el menú muestra solo sus módulos; se cambia con «Cambiar» arriba en el menú.",
      "secciones": [
       {
        "titulo": "Qué muestra",

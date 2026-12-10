@@ -6,6 +6,11 @@
 NOVEDADES = {
     "fecha": "Diciembre de 2026",
     "secciones": [
+        ("Secciones de trabajo (web)", [
+            "Al entrar a la web eliges la sección con la que vas a trabajar: Sanidad Vegetal, Inventarios y Equipos, Fincas, Comercializadora o Reportes.",
+            "El menú muestra solo los módulos de esa sección; Maestros y Configuración se ven siempre.",
+            "Para cambiar de sección usa el botón «Cambiar» arriba en el menú. Cada vez que abres la web se vuelve a preguntar.",
+        ]),
         ("Contenedores por transportadora (Proyección)", [
             "Nuevo maestro Maestros → Transportadoras, sincronizado desde Logística con «Sincronizar con Logística».",
             "En Proyección semanal, la sección «Contenedores por transportadora» estima los contenedores de cada semana por transportadora.",
@@ -47,7 +52,7 @@ NOVEDADES = {
 # (módulo, [(ruta, título, resumen, [secciones])])
 MODULOS = [
     ("Inicio y perfil", [
-        ("/", "Inicio", "Tablero con el resumen de producción de las fincas que tienes asignadas.", [
+        ("/", "Inicio", "Tablero con el resumen de producción de las fincas que tienes asignadas. Al entrar eliges la sección de trabajo y el menú muestra solo sus módulos; se cambia con «Cambiar» arriba en el menú.", [
             ("Qué muestra", [
                 "Indicadores de la semana: cajas producidas, racimos cortados, ratio (cajas por racimo) y aprovechamiento.",
                 "Tabla por finca con embolse, repique, recusado, procesado y ratio.",
