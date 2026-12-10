@@ -164,18 +164,7 @@ const NAV = [
   },
   // Sueltos (sin grupo) dentro de Sanidad Vegetal.
   { type: "link", key: "sanidadColaboradores", label: "Colaboradores", icon: FiUsers, permKey: "sanidadColaboradores", href: "/sanidad-vegetal/colaboradores" },
-  {
-    type: "section",
-    key: "sanidadInformes",
-    label: "Informes",
-    icon: FiFileText,
-    permKey: "sanidadVegetalMenu",
-    ordenFijo: true,
-    pathPrefixes: ["/sanidad-vegetal/informe-ica"],
-    items: [
-      { key: "sanidadInformeIca", label: "Informe ICA", icon: FiFileText, permKey: "sanidadComprobantesAspersion", href: "/sanidad-vegetal/informe-ica" },
-    ],
-  },
+  { type: "link", key: "sanidadInformeIca", label: "Informe ICA", icon: FiFileText, permKey: "sanidadComprobantesAspersion", href: "/sanidad-vegetal/informe-ica" },
   { type: "link", key: "programacionCorte", label: "Programación de Corte", icon: GiScissors, permKey: "programacionCorte", href: "/programacion-corte" },
   { type: "link", key: "precalibracion", label: "Precalibración", icon: GiWeightScale, permKey: "precalibracion", href: "/precalibracion" },
   {
