@@ -185,7 +185,14 @@ export default function SelectorArea({ children = null }) {
     <div style={{ background: "#f4f6f5", minHeight: "100%" }}>
       <style>{CSS}</style>
       <div className="d-flex align-items-center px-4 text-white" style={{ background: "#166534", height: 52, fontSize: "0.9rem", fontWeight: 400, opacity: 0.95, position: "sticky", top: 0, zIndex: 5 }}>
-        {usuario?.nombre ? `Hola, ${usuario.nombre}. ` : ""}Selecciona la sección con la que deseas trabajar
+        <span>
+          {usuario?.nombre && (
+            <>
+              Hola, <strong>{usuario.nombre}</strong>.{" "}
+            </>
+          )}
+          Selecciona la sección con la que deseas trabajar
+        </span>
       </div>
       <div className="px-4 pt-4 pb-5">
         <div className="text-center mb-4">
