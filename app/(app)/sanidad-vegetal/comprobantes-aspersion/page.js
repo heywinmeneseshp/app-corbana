@@ -550,7 +550,7 @@ Se abrirá la edición para completarlo.`);
         {/* Misma vista que la tabla de Programación de Aspersiones. */}
         <div className="card border-0 rounded-2 overflow-hidden" style={{ boxShadow: "0 1px 3px rgba(0,0,0,.06)" }}>
           <div className="table-responsive">
-            <table className="table table-sm table-hover mb-0 align-middle text-nowrap text-center" style={{ fontSize: "0.72rem" }}>
+            <table className="table table-sm table-hover mb-0 align-middle text-nowrap text-center tabla-tarjetas-movil" style={{ fontSize: "0.72rem" }}>
               <thead>
                 <tr className="table-light text-secondary" style={{ borderBottom: "1px solid #e9ecef" }}>
                   <th className="fw-medium">Número</th>
@@ -591,19 +591,19 @@ Se abrirá la edición para completarlo.`);
                         title={verEliminados ? `Eliminado el ${fmtFecha(c.deletedAt)}` : "Ver el detalle de la aspersión"}
                         onClick={() => !verEliminados && abrirDetalle(c)}
                       >
-                        <td className="text-secondary">{c.numero}</td>
-                        <td className="fw-medium text-nowrap">{c.aspersion?.semana?.codigo || "—"}</td>
-                        <td className="text-nowrap" title={`Ejecución registrada: ${fmtFecha(c.ejecutadoEn)}`}>
+                        <td data-label="Número" className="text-secondary">{c.numero}</td>
+                        <td data-label="Semana" className="fw-medium text-nowrap">{c.aspersion?.semana?.codigo || "—"}</td>
+                        <td data-label="Fecha de aplicación" className="text-nowrap" title={`Ejecución registrada: ${fmtFecha(c.ejecutadoEn)}`}>
                           {c.aspersion?.fecha ? new Date(`${String(c.aspersion.fecha).slice(0, 10)}T12:00:00-05:00`).toLocaleDateString("es-CO", { timeZone: "America/Bogota", dateStyle: "medium" }) : fmtFecha(c.ejecutadoEn)}
                         </td>
-                        <td>{c.aspersion?.finca?.nombre || "—"}</td>
-                        <td className="text-secondary" style={{ lineHeight: 1.25 }}>{c.aspersion?.mezcla?.nombre || c.aspersion?.mezcla?.codigo || "—"}</td>
-                        <td className="text-secondary text-nowrap">{MEDIO_LABEL[c.medio] || "—"}</td>
-                        <td className="text-secondary">{c.hectareasAplicadas != null ? Number(c.hectareasAplicadas).toFixed(2) : "—"}</td>
-                        <td>
+                        <td data-label="Finca">{c.aspersion?.finca?.nombre || "—"}</td>
+                        <td data-label="Mezcla" className="text-secondary" style={{ lineHeight: 1.25 }}>{c.aspersion?.mezcla?.nombre || c.aspersion?.mezcla?.codigo || "—"}</td>
+                        <td data-label="Vehículo" className="text-secondary text-nowrap">{MEDIO_LABEL[c.medio] || "—"}</td>
+                        <td data-label="Ha aplicadas" className="text-secondary">{c.hectareasAplicadas != null ? Number(c.hectareasAplicadas).toFixed(2) : "—"}</td>
+                        <td data-label="Estado">
                           <EstadoBadge estado={c.estado} />
                         </td>
-                        <td onClick={(e) => e.stopPropagation()} style={{ cursor: "default" }}>
+                        <td className="celda-acciones" onClick={(e) => e.stopPropagation()} style={{ cursor: "default" }}>
                           <div className="d-flex justify-content-center gap-1 flex-nowrap">
                           {verEliminados ? (
                             <button type="button" className="btn btn-sm btn-link p-1 d-inline-flex align-items-center gap-1 text-success text-decoration-none" title="Restaurar el comprobante" disabled={ocupado} onClick={() => restaurar(c)}>
