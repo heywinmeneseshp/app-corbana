@@ -7,7 +7,7 @@ NOVEDADES = {
     "fecha": "Diciembre de 2026",
     "secciones": [
         ("Secciones de trabajo (web)", [
-            "Al entrar a la web eliges la sección con la que vas a trabajar: Sanidad Vegetal, Inventarios y Equipos, Fincas, Comercializadora o Reportes.",
+            "Al entrar a la web eliges la sección con la que vas a trabajar: Sanidad Vegetal, Inventarios y Equipos, Fincas, Comercializadora, Clima o Reportes.",
             "El menú muestra solo los módulos de esa sección; Maestros y Configuración se ven siempre.",
             "Para cambiar de sección usa el botón «Cambiar» arriba en el menú. Cada vez que abres la web se vuelve a preguntar.",
         ]),
