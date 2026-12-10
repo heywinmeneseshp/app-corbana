@@ -198,17 +198,17 @@ body {
 /* Tablas que en el celular se ven como tarjetas: cada fila es una tarjeta y cada celda muestra su título (data-label).
    Las filas sin data-label (mensajes, detalles desplegados) ocupan todo el ancho. */
 @media (max-width: 767.98px) {
-  .tabla-tarjetas-movil thead {
+  :is(.tabla-tarjetas-movil, table[data-tarjetas]) thead {
     display: none;
   }
-  .tabla-tarjetas-movil,
-  .tabla-tarjetas-movil tbody,
-  .tabla-tarjetas-movil tr,
-  .tabla-tarjetas-movil td {
+  :is(.tabla-tarjetas-movil, table[data-tarjetas]),
+  :is(.tabla-tarjetas-movil, table[data-tarjetas]) tbody,
+  :is(.tabla-tarjetas-movil, table[data-tarjetas]) tr,
+  :is(.tabla-tarjetas-movil, table[data-tarjetas]) td {
     display: block;
     width: 100%;
   }
-  .tabla-tarjetas-movil tbody tr:has(> td[data-label]) {
+  :is(.tabla-tarjetas-movil, table[data-tarjetas]) tbody tr:has(> td[data-label]) {
     display: grid;
     grid-template-columns: 1fr 1fr;
     column-gap: 0.75rem;
@@ -216,13 +216,13 @@ body {
     border-bottom: 6px solid var(--brand-50, #f3f8f4);
     font-size: 0.8rem;
   }
-  .tabla-tarjetas-movil td[data-label] {
+  :is(.tabla-tarjetas-movil, table[data-tarjetas]) td[data-label] {
     border: 0 !important;
     padding: 0.15rem 0 !important;
     white-space: normal !important;
     text-align: left !important;
   }
-  .tabla-tarjetas-movil td[data-label]::before {
+  :is(.tabla-tarjetas-movil, table[data-tarjetas]) td[data-label]::before {
     content: attr(data-label);
     display: block;
     font-size: 0.66rem;
@@ -231,62 +231,62 @@ body {
     letter-spacing: 0.03em;
   }
   /* Finca y mezcla, que son largas, a todo el ancho. */
-  .tabla-tarjetas-movil td[data-label="Finca"],
-  .tabla-tarjetas-movil td[data-label="Mezcla"] {
+  :is(.tabla-tarjetas-movil, table[data-tarjetas]) td[data-label="Finca"],
+  :is(.tabla-tarjetas-movil, table[data-tarjetas]) td[data-label="Mezcla"] {
     grid-column: 1 / -1;
   }
-  .tabla-tarjetas-movil td.celda-acciones {
+  :is(.tabla-tarjetas-movil, table[data-tarjetas]) :is(td.celda-acciones, td[data-acciones-fila]) {
     grid-column: 1 / -1;
     border: 0 !important;
     border-top: 1px solid #eef2f0 !important;
     margin-top: 0.35rem;
     padding: 0.35rem 0 0 !important;
   }
-  .tabla-tarjetas-movil td.celda-acciones > div {
+  :is(.tabla-tarjetas-movil, table[data-tarjetas]) :is(td.celda-acciones, td[data-acciones-fila]) > div {
     justify-content: flex-start !important;
     flex-wrap: wrap;
   }
   /* Íconos de acción más fáciles de tocar con el dedo. */
-  .tabla-tarjetas-movil td.celda-acciones .btn {
+  :is(.tabla-tarjetas-movil, table[data-tarjetas]) :is(td.celda-acciones, td[data-acciones-fila]) .btn {
     padding: 0.4rem !important;
   }
 }
 
 /* Programación de aspersiones en el celular: sin Número ni Intervalo. */
 @media (max-width: 767.98px) {
-  .tabla-tarjetas-movil td[data-label="Número"],
-  .tabla-tarjetas-movil td[data-label="Intervalo"] {
+  :is(.tabla-tarjetas-movil, table[data-tarjetas]) td[data-label="Número"],
+  :is(.tabla-tarjetas-movil, table[data-tarjetas]) td[data-label="Intervalo"] {
     display: none !important;
   }
 }
 
 /* Tarjetas en el celular: celdas marcadas con data-ancho a todo el ancho; acciones alineadas a la izquierda. */
 @media (max-width: 767.98px) {
-  .tabla-tarjetas-movil td[data-ancho] {
+  :is(.tabla-tarjetas-movil, table[data-tarjetas]) td[data-ancho] {
     grid-column: 1 / -1;
   }
-  .tabla-tarjetas-movil td.celda-acciones {
+  :is(.tabla-tarjetas-movil, table[data-tarjetas]) :is(td.celda-acciones, td[data-acciones-fila]) {
     text-align: left !important;
   }
 }
 
 /* Tarjetas en el celular: celdas sin título (data-label vacío) no muestran encabezado; el botón de quitar va arriba a la derecha. */
 @media (max-width: 767.98px) {
-  .tabla-tarjetas-movil td[data-label=""]::before {
+  :is(.tabla-tarjetas-movil, table[data-tarjetas]) td[data-label=""]::before {
     display: none;
   }
-  .tabla-tarjetas-movil tbody tr:has(> td[data-acciones-tarjeta]) {
+  :is(.tabla-tarjetas-movil, table[data-tarjetas]) tbody tr:has(> td[data-acciones-tarjeta]) {
     position: relative;
     padding-right: 2.25rem;
   }
-  .tabla-tarjetas-movil td[data-acciones-tarjeta] {
+  :is(.tabla-tarjetas-movil, table[data-tarjetas]) td[data-acciones-tarjeta] {
     position: absolute;
     top: 0.4rem;
     right: 0.4rem;
     width: auto !important;
   }
-  .tabla-tarjetas-movil td[data-label] .form-select,
-  .tabla-tarjetas-movil td[data-label] .form-control {
+  :is(.tabla-tarjetas-movil, table[data-tarjetas]) td[data-label] .form-select,
+  :is(.tabla-tarjetas-movil, table[data-tarjetas]) td[data-label] .form-control {
     width: 100%;
   }
 }
@@ -320,7 +320,7 @@ body {
 
 /* Tarjetas en el celular: datos que sobran en la tarjeta (p. ej. Mes y Día, ya incluidos en la fecha). */
 @media (max-width: 767.98px) {
-  .tabla-tarjetas-movil td[data-solo-escritorio] {
+  :is(.tabla-tarjetas-movil, table[data-tarjetas]) td[data-solo-escritorio] {
     display: none !important;
   }
 }
@@ -338,10 +338,31 @@ body {
 
 /* Tarjetas en el celular: ignorar anchos mínimos pensados para el computador. */
 @media (max-width: 767.98px) {
-  .tabla-tarjetas-movil {
+  :is(.tabla-tarjetas-movil, table[data-tarjetas]) {
     min-width: 0 !important;
   }
-  .tabla-tarjetas-movil td[data-label] {
+  :is(.tabla-tarjetas-movil, table[data-tarjetas]) td[data-label] {
     width: auto !important;
+  }
+}
+
+/* Celular: márgenes de página más pequeños y títulos más compactos en todas las pantallas. */
+@media (max-width: 767.98px) {
+  main .p-4,
+  main .p-md-4,
+  main .p-md-5 {
+    padding: 0.85rem !important;
+  }
+  main h1.h3,
+  main h1.h4,
+  main .h3 {
+    font-size: 1.15rem !important;
+  }
+  main .card-body {
+    padding: 0.75rem;
+  }
+  /* Grupos de botones y barras de acciones: que bajen de línea en vez de salirse. */
+  main .d-flex.gap-2:not(.flex-nowrap) {
+    flex-wrap: wrap;
   }
 }

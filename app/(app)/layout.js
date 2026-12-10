@@ -11,6 +11,7 @@ import AyudaPagina from "@/components/AyudaPagina";
 import SelectorArea from "@/components/SelectorArea";
 import BarraSeccion from "@/components/BarraSeccion";
 import AvisoSinConexion from "@/components/AvisoSinConexion";
+import TablasMovil from "@/components/TablasMovil";
 
 export default function AppLayout({ children }) {
   const router = useRouter();
@@ -56,6 +57,7 @@ export default function AppLayout({ children }) {
       <AreaLoteModal bloqueado={lluvia !== false} onEstado={setAreas} />
       <EvaluacionesPorRevisar bloqueado={lluvia !== false || areas !== false} />
       <AyudaPagina />
+      <TablasMovil />
     </div>
   );
 }
