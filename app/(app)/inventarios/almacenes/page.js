@@ -160,7 +160,7 @@ export default function AlmacenesInventarioPage() {
 
         <div className="card border-0 shadow-sm rounded-4 overflow-hidden">
           <div className="table-responsive">
-            <table className="table table-hover mb-0 align-middle">
+            <table className="table table-sm table-hover mb-0 align-middle">
               <thead className="table-light">
                 <tr>
                   <th>Código</th>
