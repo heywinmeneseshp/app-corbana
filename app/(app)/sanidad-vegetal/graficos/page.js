@@ -168,7 +168,8 @@ const TIPOS = [
   { key: "Clima", label: "Clima" },
 ];
 
-export default function SanidadGraficosPage() {
+// `tipoInicial` (desde Reportes → Sanidad vegetal) abre un gráfico fijo y oculta las pestañas.
+export default function SanidadGraficosPage({ tipoInicial = null } = {}) {
   const tabsVisibles = TIPOS;
   // Filtro de selecciones compartido por todas las pestañas.
   const sel = useSelecciones();
@@ -176,7 +177,7 @@ export default function SanidadGraficosPage() {
   // ver — antes siempre arrancaba en "Índice de infección" porque la página
   // entera exigía ese permiso; ahora alguien sin permisos de Sanidad Vegetal
   // puede entrar (por Clima) y ese tab ya no existiría para él.
-  const [tab, setTab] = useState(() => tabsVisibles[0]?.key);
+  const [tab, setTab] = useState(() => tipoInicial || tabsVisibles[0]?.key);
   // Clima: periodo (semanal/diario) y rango de días; el filtro de semana vive en la barra de filtros, después de Años.
   const [climaDiario, setClimaDiario] = useState(false);
   const [rangoDias, setRangoDias] = useState(null);
@@ -193,6 +194,7 @@ export default function SanidadGraficosPage() {
           <p className="text-secondary mb-0">Promedios semanales de infección, conteo de hojas, suma bruta y clima.</p>
         </div>
 
+        {!tipoInicial && (
         <ul className="nav nav-pills mb-4 gap-2">
           {tabsVisibles.map((t) => (
             <li className="nav-item" key={t.key}>
@@ -206,6 +208,7 @@ export default function SanidadGraficosPage() {
             </li>
           ))}
         </ul>
+        )}
 
         <BarraSelecciones sel={sel} compararTodas>
           {tab === "Clima" && climaDiario && sel.series[0]?.anio && <SelectorSemanaDias anio={sel.series[0].anio} rango={rangoDias} onChange={setRangoDias} />}

@@ -206,6 +206,22 @@ const NAV = [
       { key: "repUcEmbolse", label: "UC por embolse", icon: FiThermometer, permKey: "reportes", href: "/reportes/uc-embolse" },
     ],
   },
+  // Gráficos de Sanidad vegetal, uno por opción (misma página de Gráficos, sin pestañas).
+  {
+    type: "section",
+    key: "reportesSanidad",
+    label: "Sanidad vegetal",
+    icon: FiDroplet,
+    permKey: "sanidadGraficos",
+    ordenFijo: true,
+    pathPrefix: "/reportes/sanidad/",
+    items: [
+      { key: "repSanInfeccion", label: "Índice de infección", icon: FiTrendingUp, permKey: "sanidadGraficos", href: "/reportes/sanidad/infeccion" },
+      { key: "repSanConteo", label: "Conteo de hojas", icon: FiList, permKey: "sanidadGraficos", href: "/reportes/sanidad/conteo" },
+      { key: "repSanSumaBruta", label: "Suma bruta", icon: FiBarChart2, permKey: "sanidadGraficos", href: "/reportes/sanidad/suma-bruta" },
+      { key: "repSanClima", label: "Clima", icon: FiCloudRain, permKey: "sanidadGraficos", href: "/reportes/sanidad/clima" },
+    ],
+  },
   { type: "link", key: "reportesResumenSemanal", label: "Resumen semanal", icon: FiAlertTriangle, permKey: "reportes", href: "/reportes/resumen-semanal" },
   {
     type: "section",
