@@ -2457,10 +2457,10 @@ export default function AspersionesPage() {
                             const dron = a.medio === "DRON";
                             const puedeEjecutar = prog && (!dron || (a.sello && !a.bloqueadaSello && !requiereVerificarSello(a))) && (a.correoEnviadoEn || P("ejecutar_sin_aviso")) && P("ejecutar");
                             let paso = null;
-                            if (prog && dron && a.sello && a.bloqueadaSello && P("resolver_novedad")) paso = { label: "Resolver novedad", cls: "btn-outline-danger", onClick: () => setSelloModal({ modo: "resolver", aspersion: a }) };
+                            if (prog && dron && a.sello && a.bloqueadaSello && P("resolver_novedad")) paso = { label: "Resolver novedad", cls: "btn-danger", onClick: () => setSelloModal({ modo: "resolver", aspersion: a }) };
                             else if (prog && dron && a.sello && a.bloqueadaSello) paso = { label: "Novedad del sello", cls: "btn-outline-danger", disabled: true, title: "Esperando a que un supervisor resuelva la novedad" };
-                            else if (prog && dron && !a.sello && P("preparar")) paso = { label: a.insumosDescontados ? "Sellar de nuevo" : "Preparar", cls: "btn-outline-success", onClick: () => setSelloModal({ modo: "preparar", aspersion: a }), title: a.insumosDescontados ? "Sellar de nuevo el tanque (parte restante, no descuenta)" : "Preparar y sellar la mezcla (descuenta del inventario)" };
-                            else if (prog && dron && a.sello && requiereVerificarSello(a) && (P("verificar_sello") || P("ejecutar"))) paso = { label: "Verificar sello", cls: "btn-outline-warning", onClick: () => abrirVerificarSello(a) };
+                            else if (prog && dron && !a.sello && P("preparar")) paso = { label: a.insumosDescontados ? "Sellar de nuevo" : "Preparar", cls: "btn-primary", onClick: () => setSelloModal({ modo: "preparar", aspersion: a }), title: a.insumosDescontados ? "Sellar de nuevo el tanque (parte restante, no descuenta)" : "Preparar y sellar la mezcla (descuenta del inventario)" };
+                            else if (prog && dron && a.sello && requiereVerificarSello(a) && (P("verificar_sello") || P("ejecutar"))) paso = { label: "Verificar sello", cls: "btn-warning text-white", onClick: () => abrirVerificarSello(a) };
                             else if (puedeEjecutar) paso = { label: "Ejecutar", cls: "btn-success", onClick: () => abrirEjecutar(a), title: "Marcar como ejecutada (descuenta insumos)" };
                             else if (prog && !a.correoEnviadoEn && revisada && P("enviar_correo")) paso = { label: "Enviar aviso", cls: "btn-outline-success", onClick: () => handleEnviarCorreo(a), disabled: enviandoCorreoUuid === a.uuid };
                             const menu = [];
@@ -2481,19 +2481,22 @@ export default function AspersionesPage() {
                             if (prog && P("eliminar")) menu.push({ label: "Cancelar aspersión", icon: <FiX />, onClick: () => handleCancelar(a) });
                             if (prog && !revisada && !a.correoEnviadoEn && P("eliminar")) menu.push({ label: "Eliminar", icon: <FiTrash2 />, danger: true, onClick: () => handleEliminar(a) });
                             return (
-                              <div className="d-flex justify-content-end align-items-center gap-1 flex-nowrap">
-                                <button type="button" className="btn btn-sm btn-link p-1 d-inline-flex text-secondary" title="Ver aviso PDF" onClick={() => handleVerAviso(a)}>
+                              // Tres columnas fijas (ver · paso · más) para que todas las filas queden alineadas.
+                              <div className="d-inline-grid align-items-center" style={{ gridTemplateColumns: "28px 112px 28px", columnGap: 4 }}>
+                                <button type="button" className="btn btn-sm btn-link p-1 d-inline-flex justify-content-center text-secondary" title="Ver aviso PDF" onClick={() => handleVerAviso(a)}>
                                   <FiEye size={15} />
                                 </button>
-                                {paso && (
-                                  <button type="button" className={`btn btn-sm ${paso.cls} text-nowrap`} style={{ fontSize: "0.72rem", padding: "0.1rem 0.45rem" }} title={paso.title || paso.label} disabled={paso.disabled} onClick={paso.onClick}>
+                                {paso ? (
+                                  <button type="button" className={`btn btn-sm ${paso.cls} text-nowrap w-100`} style={{ fontSize: "0.72rem", padding: "0.15rem 0.3rem", lineHeight: 1.3 }} title={paso.title || paso.label} disabled={paso.disabled} onClick={paso.onClick}>
                                     {paso.label}
                                   </button>
+                                ) : (
+                                  <span />
                                 )}
-                                {menu.length > 0 && (
+                                {menu.length === 0 ? <span /> : (
                                   <button
                                     type="button"
-                                    className="btn btn-sm btn-link p-1 d-inline-flex text-secondary"
+                                    className="btn btn-sm btn-link p-1 d-inline-flex justify-content-center text-secondary"
                                     title="Más acciones"
                                     onClick={(e) => {
                                       const r = e.currentTarget.getBoundingClientRect();
