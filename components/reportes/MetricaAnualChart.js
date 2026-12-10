@@ -25,6 +25,7 @@ import {
 import { FiTrendingUp, FiTrendingDown, FiDownload } from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
 import RequirePermission from "@/components/RequirePermission";
+import ReportesTabs from "@/components/ReportesTabs";
 import SelectorCanastas from "@/components/reportes/SelectorCanastas";
 import { ejeAjustado } from "@/lib/dominioY";
 import CollapsibleCard from "@/components/reportes/CollapsibleCard";
@@ -352,6 +353,7 @@ export default function MetricaAnualChart({
   return (
     <RequirePermission code={permCode}>
       <div className="p-4 p-md-5">
+        <ReportesTabs />
         <div className="mb-3">
           <h1 className="fw-bold h3 mb-1 d-flex align-items-center gap-2">
             <Icon /> {titulo}

@@ -186,7 +186,17 @@ const NAV = [
   },
   // Reportes como opciones directas (sin submenú). Fincas lleva los tres; la sección Reportes, solo Producción.
   { type: "link", key: "reportesDescargas", label: "Descargas", icon: FiDownload, permKey: "reportes", href: "/reportes" },
-  // Producción: las vistas que antes eran botones arriba de cada reporte ahora son opciones del submenú.
+  // Fincas: Producción como una sola opción; sus vistas van en pestañas arriba de cada reporte (ReportesTabs).
+  {
+    type: "link",
+    key: "produccionPestanas",
+    label: "Producción",
+    icon: FiBarChart2,
+    permKey: "reportesMenu",
+    href: "/reportes/detalle-semanal",
+    activoEn: ["/reportes/detalle-semanal", "/reportes/grafico-embolses", "/reportes/grafico-repiques", "/reportes/cajas-producidas", "/reportes/ratio", "/reportes/aprovechamiento", "/reportes/hectareas", "/reportes/uc-embolse"],
+  },
+  // Reportes: Producción como submenú con cada vista que antes eran botones arriba de cada reporte ahora son opciones del submenú.
   {
     type: "section",
     key: "reportesProduccion",
@@ -622,7 +632,7 @@ export default function Sidebar() {
           if (entry.type === "link") {
             const Icon = entry.icon;
             return (
-              <Link key={entry.key} href={entry.href} className={navLinkClass(esLinkActivo(pathname, entry.href, TOP_LEVEL_LINK_HREFS))} title={entry.label}>
+              <Link key={entry.key} href={entry.href} className={navLinkClass(entry.activoEn ? entry.activoEn.includes(pathname) : esLinkActivo(pathname, entry.href, TOP_LEVEL_LINK_HREFS))} title={entry.label}>
                 <Icon size={18} />
                 {label(entry.label)}
               </Link>

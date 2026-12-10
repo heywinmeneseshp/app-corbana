@@ -8,6 +8,7 @@ import { ComposedChart, Line, Bar, Cell, XAxis, YAxis, CartesianGrid, Tooltip, R
 import { FiThermometer } from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
 import RequirePermission from "@/components/RequirePermission";
+import ReportesTabs from "@/components/ReportesTabs";
 import RangoSemanasSlider from "@/components/reportes/RangoSemanasSlider";
 import InfoModulo from "@/components/InfoModulo";
 import { COLOR_HEX } from "@/lib/semanaColor";
@@ -111,6 +112,7 @@ export default function UcAcumuladasEmbolse() {
   return (
     <RequirePermission code="menu.reportes">
       <div className="p-3 p-md-4">
+        <ReportesTabs />
         <div className="mb-3">
           <h1 className="fw-bold h3 mb-1 d-flex align-items-center gap-2">
             <FiThermometer /> UC por embolse

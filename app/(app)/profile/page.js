@@ -245,7 +245,7 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="p-4 p-md-5" style={{ maxWidth: 1100 }}>
+    <div className="p-4 p-md-5">
       <div className="mb-4">
         <h1 className="fw-bold h3 mb-1">Mi Perfil</h1>
         <p className="text-secondary mb-0">
