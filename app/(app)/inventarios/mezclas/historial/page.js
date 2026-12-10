@@ -195,7 +195,7 @@ export default function HistorialMezclasPage() {
 
         <div className="card border-0 rounded-4 overflow-hidden" style={{ boxShadow: "0 1px 3px rgba(0,0,0,.06)" }}>
           <div className="table-responsive">
-            <table className="table table-sm table-hover mb-0 align-middle">
+            <table className="table table-sm table-hover mb-0 align-middle tabla-tarjetas-movil">
               <thead>
                 <tr className="table-light small text-secondary" style={{ borderBottom: "1px solid #e9ecef" }}>
                   <th className="fw-medium">Fecha</th>
@@ -228,22 +228,22 @@ export default function HistorialMezclasPage() {
                     const info = estadoPruebaInfo(v.estadoPrueba);
                     return (
                       <tr key={v.uuid} style={{ cursor: "pointer" }} onClick={() => router.push(`/inventarios/mezclas/${v.mezcla?.uuid}`)}>
-                        <td className="small text-secondary">
+                        <td data-label="Fecha" className="small text-secondary">
                           {v.created_at ? parseFechaUTC(v.created_at).toLocaleDateString("es-CO", { timeZone: "America/Bogota" }) : "—"}
                         </td>
-                        <td className="small fw-medium">{v.mezcla?.nombre}</td>
-                        <td className="small text-secondary">{v.mezcla?.articuloElaborado?.nombre || "—"}</td>
-                        <td className="small text-secondary">{v.operador ? v.operador.nombre || v.operador.usuario : "—"}</td>
-                        <td className="small">
+                        <td data-label="Prueba" data-ancho className="small fw-medium">{v.mezcla?.nombre}</td>
+                        <td data-label="Producto objetivo" data-ancho className="small text-secondary">{v.mezcla?.articuloElaborado?.nombre || "—"}</td>
+                        <td data-label="Operador" className="small text-secondary">{v.operador ? v.operador.nombre || v.operador.usuario : "—"}</td>
+                        <td data-label="Estado" className="small">
                           <span className="badge rounded-pill small" style={{ backgroundColor: info.bg, color: info.color }}>
                             {info.label}
                           </span>
                         </td>
-                        <td className="small text-secondary">
+                        <td data-label="pH / CE final" className="small text-secondary">
                           {v.phFinal ?? "—"} / {v.ceFinal ?? "—"}
                         </td>
-                        <td className="small text-secondary">{v.elaboracionGenerada?.documento || "—"}</td>
-                        <td onClick={(e) => e.stopPropagation()}>
+                        <td data-label="Elaborado generado" className="small text-secondary">{v.elaboracionGenerada?.documento || "—"}</td>
+                        <td className="celda-acciones" onClick={(e) => e.stopPropagation()}>
                           <div className="d-flex justify-content-end">
                             <button
                               type="button"

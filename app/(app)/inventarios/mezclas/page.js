@@ -182,7 +182,7 @@ export default function MezclasPage() {
 
         <div className="card border-0 rounded-4 overflow-hidden" style={{ boxShadow: "0 1px 3px rgba(0,0,0,.06)" }}>
           <div className="table-responsive">
-            <table className="table table-sm table-hover mb-0 align-middle">
+            <table className="table table-sm table-hover mb-0 align-middle tabla-tarjetas-movil">
               <thead>
                 <tr className="table-light small text-secondary" style={{ borderBottom: "1px solid #e9ecef" }}>
                   <th className="fw-medium text-center">Código</th>
@@ -215,11 +215,11 @@ export default function MezclasPage() {
                     const optimaSinElaborar = v?.estadoPrueba === "OPTIMA" && !m.articuloElaborado;
                     return (
                       <tr key={m.uuid} style={{ cursor: "pointer" }} onClick={() => router.push(`/inventarios/mezclas/${m.uuid}`)}>
-                        <td className="small text-secondary text-center">{m.codigo || "—"}</td>
-                        <td className="small fw-medium text-center">
+                        <td data-label="Código" className="small text-secondary text-center">{m.codigo || "—"}</td>
+                        <td data-label="Nombre" data-ancho className="small fw-medium text-center">
                           {m.nombre || <span className="text-secondary fst-italic">Sin nombre asignado</span>}
                         </td>
-                        <td className="small text-secondary text-center">
+                        <td data-label="Artículo elaborado" data-ancho className="small text-secondary text-center">
                           {m.articuloElaborado?.nombre ? (
                             m.articuloElaborado.nombre
                           ) : v?.estadoPrueba === "NO_VALIDA" ? (
@@ -235,15 +235,15 @@ export default function MezclasPage() {
                             </span>
                           )}
                         </td>
-                        <td className="small text-center">
+                        <td data-label="Estado" className="small text-center">
                           <span className="badge rounded-pill small" style={{ backgroundColor: info.bg, color: info.color }}>
                             {info.label}
                           </span>
                         </td>
-                        <td className="small text-secondary text-center">
+                        <td data-label="Operador" className="small text-secondary text-center">
                           {v?.operador ? v.operador.nombre || v.operador.usuario : "—"}
                         </td>
-                        <td onClick={(e) => e.stopPropagation()}>
+                        <td className="celda-acciones" onClick={(e) => e.stopPropagation()}>
                           <div className="d-flex justify-content-center gap-1 flex-nowrap">
                             <button
                               type="button"

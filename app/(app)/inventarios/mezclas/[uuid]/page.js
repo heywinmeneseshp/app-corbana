@@ -1582,7 +1582,7 @@ export default function MezclaPruebaDetallePage() {
             {etapaError && <div className="alert alert-danger py-2 small mb-3">{etapaError}</div>}
 
             <div className="table-responsive">
-              <table className="table table-sm align-middle mb-0" style={{ minWidth: "52rem" }}>
+              <table className="table table-sm align-middle mb-0 tabla-tarjetas-movil" style={{ minWidth: "52rem" }}>
                 <thead>
                   <tr className="small" style={{ backgroundColor: "#f0fdf4" }}>
                     <th className="text-center" style={{ color: "#166534", width: "2rem" }}>#</th>
@@ -1616,8 +1616,8 @@ export default function MezclaPruebaDetallePage() {
                     const dosisSimboloEtapa = articuloEtapa?.dosisUnidad?.simbolo || "";
                     return (
                       <tr key={et.uuid}>
-                        <td className="small text-center">{et.numero}</td>
-                        <td className="small">
+                        <td data-label="#" className="small text-center">{et.numero}</td>
+                        <td data-label="Insumo" data-ancho className="small">
                           {esCorreccion ? (
                             <span
                               className="badge rounded-pill small"
@@ -1629,13 +1629,13 @@ export default function MezclaPruebaDetallePage() {
                             et.componente?.articulo?.nombre || "—"
                           )}
                         </td>
-                        <td className="small text-secondary text-center">
+                        <td data-label="Dosis/ha" className="small text-secondary text-center">
                           {!esCorreccion && dosisEtapa != null ? `${Number(dosisEtapa)} ${dosisSimboloEtapa}/ha` : "—"}
                         </td>
-                        <td className="small text-secondary text-center">
+                        <td data-label="Unidad" className="small text-secondary text-center">
                           {esCorreccion ? et.unidadCorreccion?.simbolo || "—" : et.componente?.unidad?.simbolo || "—"}
                         </td>
-                        <td className="small text-center">
+                        <td data-label="Cantidad" className="small text-center">
                           {esCorreccion
                             ? et.cantidadCorreccion != null
                               ? Number(et.cantidadCorreccion).toLocaleString("es-CO", { maximumFractionDigits: 2 })
@@ -1644,9 +1644,9 @@ export default function MezclaPruebaDetallePage() {
                               ? Number(et.componente.cantidad).toLocaleString("es-CO", { maximumFractionDigits: 2 })
                               : "—"}
                         </td>
-                        <td className="small text-center">{Number(et.ph).toFixed(2)}</td>
-                        <td className="small text-center">{Number(et.ce).toFixed(2)}</td>
-                        <td className="small text-center">
+                        <td data-label="pH" className="small text-center">{Number(et.ph).toFixed(2)}</td>
+                        <td data-label="CE" className="small text-center">{Number(et.ce).toFixed(2)}</td>
+                        <td data-label="Resultado" className="small text-center">
                           <span
                             className="badge rounded-pill small"
                             style={
@@ -1658,11 +1658,11 @@ export default function MezclaPruebaDetallePage() {
                             {et.resultado === "CUMPLE" ? "Cumple" : "No cumple"}
                           </span>
                         </td>
-                        <td className="small text-secondary text-center">
+                        <td data-label="Fecha" className="small text-secondary text-center">
                           {et.medidoEn ? parseFechaUTC(et.medidoEn).toLocaleString("es-CO", { timeZone: "America/Bogota" }) : "—"}
                         </td>
-                        <td className="small text-secondary">{et.observaciones || "—"}</td>
-                        <td className="text-center">
+                        <td data-label="Observaciones" data-ancho className="small text-secondary">{et.observaciones || "—"}</td>
+                        <td data-label="Evidencia" className="text-center">
                           {(() => {
                             const nFotos = (et.fotos || []).length;
                             const subiendo = subiendoFotoEtapa === et.uuid;
@@ -1700,7 +1700,7 @@ export default function MezclaPruebaDetallePage() {
                           })()}
                         </td>
                         {editable && puedeCrear && (
-                          <td>
+                          <td data-label="" data-acciones-tarjeta>
                             <button
                               type="button"
                               className="btn btn-sm btn-link p-1 d-inline-flex text-danger"
@@ -1762,19 +1762,19 @@ export default function MezclaPruebaDetallePage() {
                           opacity: arrastrandoUuid === c.uuid ? 0.4 : undefined,
                         }}
                       >
-                        <td
+                        <td data-label="#"
                           className="small text-center text-secondary"
                           title={arrastrable ? "Arrastra para cambiar el orden — se puede mover hasta que se mida" : "El principal va siempre primero"}
                         >
                           {arrastrable ? <FiMenu size={14} /> : "—"}
                         </td>
-                        <td className="small">
+                        <td data-label="Insumo" data-ancho className="small">
                           {articuloFila?.nombre || "—"}
                         </td>
-                        <td className="small text-secondary text-center">
+                        <td data-label="Dosis/ha" className="small text-secondary text-center">
                           {dosis != null ? `${Number(dosis)} ${dosisSimbolo}/ha` : "Sin dosis"}
                         </td>
-                        <td>
+                        <td data-label="Unidad">
                           <select
                             className="form-select form-select-sm rounded-3"
                             value={c.unidadUuid}
@@ -1789,7 +1789,7 @@ export default function MezclaPruebaDetallePage() {
                             ))}
                           </select>
                         </td>
-                        <td>
+                        <td data-label="Cantidad">
                           <input
                             type="number"
                             step="0.01"
@@ -1801,7 +1801,7 @@ export default function MezclaPruebaDetallePage() {
                             onBlur={(e) => updateComponenteYGuardar(idxComponentes, "cantidad", e.target.value)}
                           />
                         </td>
-                        <td style={{ width: "5rem" }}>
+                        <td data-label="pH" style={{ width: "5rem" }}>
                           <input
                             type="number"
                             step="0.01"
@@ -1813,7 +1813,7 @@ export default function MezclaPruebaDetallePage() {
                             onChange={(e) => updateMedicion(c.uuid, { ph: e.target.value })}
                           />
                         </td>
-                        <td style={{ width: "5rem" }}>
+                        <td data-label="CE" style={{ width: "5rem" }}>
                           <input
                             type="number"
                             step="0.01"
@@ -1824,11 +1824,11 @@ export default function MezclaPruebaDetallePage() {
                             onChange={(e) => updateMedicion(c.uuid, { ce: e.target.value })}
                           />
                         </td>
-                        <td className="small text-center">
+                        <td data-label="Resultado" className="small text-center">
                           <span className="badge rounded-pill small text-bg-secondary">Pendiente</span>
                         </td>
-                        <td className="small text-secondary text-center">—</td>
-                        <td>
+                        <td data-label="Fecha" className="small text-secondary text-center">—</td>
+                        <td data-label="Observaciones" data-ancho>
                           <input
                             type="text"
                             className="form-control form-control-sm rounded-3"
@@ -1837,7 +1837,7 @@ export default function MezclaPruebaDetallePage() {
                             onChange={(e) => updateMedicion(c.uuid, { observaciones: e.target.value })}
                           />
                         </td>
-                        <td className="text-center">
+                        <td data-label="Evidencia" className="text-center">
                           <label
                             className={`btn btn-sm btn-link p-1 d-inline-flex align-items-center gap-1 mb-0 ${!activo ? "disabled" : ""}`}
                             style={{
@@ -1869,7 +1869,7 @@ export default function MezclaPruebaDetallePage() {
                             )}
                           </label>
                         </td>
-                        <td>
+                        <td data-label="" data-acciones-tarjeta>
                           <button
                             type="button"
                             className="btn btn-sm btn-link p-1 d-inline-flex"

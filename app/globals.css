@@ -335,3 +335,13 @@ body {
     min-width: 620px;
   }
 }
+
+/* Tarjetas en el celular: ignorar anchos mínimos pensados para el computador. */
+@media (max-width: 767.98px) {
+  .tabla-tarjetas-movil {
+    min-width: 0 !important;
+  }
+  .tabla-tarjetas-movil td[data-label] {
+    width: auto !important;
+  }
+}
