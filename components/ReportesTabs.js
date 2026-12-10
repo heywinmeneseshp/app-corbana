@@ -32,7 +32,7 @@ export default function ReportesTabs() {
 
   // Pestañas con subrayado: la activa en verde; las demás en gris que se resalta al pasar el mouse.
   return (
-    <div className="reportes-tabs d-flex flex-nowrap mb-3" style={{ borderBottom: "1px solid #e2e8f0", gap: 2, overflowX: "auto", scrollbarWidth: "thin" }}>
+    <div className="reportes-tabs d-flex flex-nowrap mb-3" style={{ boxShadow: "inset 0 -1px 0 #e2e8f0", gap: 2, overflowX: "auto", overflowY: "hidden", scrollbarWidth: "thin" }}>
       {visibles.map((t) => {
         const activo = pathname === t.href;
         return (
@@ -50,7 +50,6 @@ export default function ReportesTabs() {
         .reportes-tab {
           color: #64748b;
           border-bottom: 2px solid transparent;
-          margin-bottom: -1px;
           border-radius: 6px 6px 0 0;
           transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
         }
