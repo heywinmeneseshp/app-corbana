@@ -185,16 +185,13 @@ export default function SelectorArea({ children = null }) {
     <div style={{ background: "#f4f6f5", minHeight: "100%" }}>
       <style>{CSS}</style>
       <div className="d-flex align-items-center px-4 text-white fw-semibold" style={{ background: "#166534", height: 60, fontSize: "1.1rem", position: "sticky", top: 0, zIndex: 5 }}>
-        Banarica · Secciones
+        {usuario?.nombre ? `Hola, ${usuario.nombre}. ` : ""}Selecciona la sección con la que deseas trabajar
       </div>
       <div className="px-4 pt-4 pb-5">
         <div className="text-center mb-4">
-          <h1 className="fw-bold mb-1" style={{ fontSize: "2rem", color: "#0f172a" }}>
+          <h1 className="fw-bold mb-0" style={{ fontSize: "2rem", color: "#0f172a" }}>
             Banarica
           </h1>
-          <p className="mb-0" style={{ color: "#475569" }}>
-            {usuario?.nombre ? `Hola, ${usuario.nombre}. ` : ""}Selecciona la sección con la que deseas trabajar
-          </p>
         </div>
         <div className="sa-grid" aria-label="Secciones del sistema">
           {AREAS.map((a) => (
