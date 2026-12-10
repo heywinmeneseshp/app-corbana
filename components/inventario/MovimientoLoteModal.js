@@ -268,6 +268,8 @@ export default function MovimientoLoteModal({ modo = "movimiento", almacenes, ar
             </datalist>
           </div>
           )}
+          {/* Las recepciones no llevan motivo. */}
+          {modo !== "recepcion" && (
           <div className="col-12 col-md-4">
             <label className="form-label small fw-medium mb-1">
               Motivo {esAjuste ? <span className="text-danger">*</span> : "(opcional)"}
@@ -281,7 +283,8 @@ export default function MovimientoLoteModal({ modo = "movimiento", almacenes, ar
               ))}
             </select>
           </div>
-          <div className="col-12 col-md-8">
+          )}
+          <div className={`col-12 ${modo === "recepcion" ? "" : "col-md-8"}`}>
             <label className="form-label small fw-medium mb-1">Observaciones</label>
             <input type="text" className="form-control form-control-sm rounded-3" maxLength={500} value={cabecera.observaciones} onChange={(e) => setCabecera({ ...cabecera, observaciones: e.target.value })} />
           </div>
