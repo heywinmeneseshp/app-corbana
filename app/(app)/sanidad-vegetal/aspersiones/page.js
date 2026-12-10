@@ -22,6 +22,7 @@ import { descargarExcelProgramador, descargarExcelCalendario, generarExcelCalend
 import { construirGrafoUnidades, convertirCantidad } from "@/lib/unidadConversion";
 import MezclaAutocomplete from "@/components/MezclaAutocomplete";
 import HoraAmPm from "@/components/HoraAmPm";
+import { useAbrirDesdeNotificacion } from "@/lib/abrirDesdeNotificacion";
 
 const NOMBRES_DIA = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
 const MES_ABREV = ["Ene", "Feb", "Mar", "Abr", "May", "Jun", "Jul", "Ago", "Sep", "Oct", "Nov", "Dic"];
@@ -1758,6 +1759,9 @@ export default function AspersionesPage() {
       setRevisandoUuid(null);
     }
   }
+
+  // Desde una notificación: abre el detalle de esa aspersión.
+  useAbrirDesdeNotificacion((uuid) => abrirDetalle({ uuid }));
 
   async function abrirDetalle(a) {
     setDetalleModal({ fila: a, aspersion: a, cargando: true });

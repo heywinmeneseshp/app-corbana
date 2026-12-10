@@ -10,6 +10,7 @@ import RequirePermission from "@/components/RequirePermission";
 import PrecintoModal from "@/components/almacen/PrecintoModal";
 import TrazabilidadPrecintoModal from "@/components/almacen/TrazabilidadPrecintoModal";
 import ModalShell from "@/components/ModalShell";
+import { useAbrirDesdeNotificacion } from "@/lib/abrirDesdeNotificacion";
 
 const nombre = (u) => (u ? [u.nombre, u.apellido].filter(Boolean).join(" ") || u.usuario : "—");
 const fechaHora = (v) => (v ? new Date(v).toLocaleString("es-CO", { dateStyle: "short", timeStyle: "short" }) : "—");
@@ -45,6 +46,8 @@ export default function PrecintosPage() {
   const [modal, setModal] = useState(null); // { modo, almacen }
   const [trazabilidad, setTrazabilidad] = useState(null);
   const puedeRegistrar = hasPermission("inventario.almacenes.precinto_registrar");
+  // Desde una notificación: filtra las novedades de ese almacén.
+  useAbrirDesdeNotificacion((uuid) => setFiltros((f) => ({ ...f, almacenUuid: uuid, soloNovedades: true })));
   // Elegir otro almacén para cerrarlo con precinto por primera vez (el protocolo se activa con ese cierre).
   const [elegir, setElegir] = useState(null); // null | { lista, uuid }
 

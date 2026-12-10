@@ -6,6 +6,7 @@ import InfoModulo from "@/components/InfoModulo";
 import CiclosAspersion from "@/components/aspersion/CiclosAspersion";
 import IndicadoresAspersion from "@/components/aspersion/IndicadoresAspersion";
 import { useEffect, useState } from "react";
+import { useAbrirDesdeNotificacion } from "@/lib/abrirDesdeNotificacion";
 import { FiEye, FiEdit2, FiRotateCcw, FiSearch, FiFileText, FiXCircle, FiMail, FiTrash2, FiRefreshCcw } from "react-icons/fi";
 import JSZip from "jszip";
 import { apiFetch, apiFetchBlob, apiFetchFormData } from "@/lib/api";
@@ -186,6 +187,12 @@ export default function ComprobantesAspersionPage() {
       return null;
     }
   }
+
+  // Desde una notificación: abre el detalle de ese comprobante.
+  useAbrirDesdeNotificacion(async (uuid) => {
+    const detalle = await obtenerDetalle({ uuid });
+    if (detalle) setDetalleModal({ comprobante: detalle, cargando: false });
+  });
 
   async function abrirDetalle(c) {
     setDetalleModal({ comprobante: c, cargando: true });

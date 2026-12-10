@@ -1,6 +1,7 @@
 "use client";
 
 // Campana del banner superior: las mismas notificaciones que llegan a la app móvil (bandeja del usuario en el API).
+import { avisarAbrir } from "@/lib/abrirDesdeNotificacion";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FiBell } from "react-icons/fi";
@@ -62,8 +63,14 @@ export default function CampanaNotificaciones() {
   const abrir = (n) => {
     if (!n.leida) leer([n.uuid]);
     setAbierta(false);
-    const destino = DESTINO[n.data?.tipo];
-    if (destino) router.push(destino);
+    const d = n.data || {};
+    const destino = DESTINO[d.tipo];
+    if (!destino) return;
+    // Conteo: tiene su propia página. El resto abre el elemento dentro del listado (?abrir=uuid).
+    if (d.tipo === "CONTEO_POR_APROBAR" && d.conteoUuid) return router.push(`${destino}/${d.conteoUuid}`);
+    const uuid = d.comprobanteUuid || d.aspersionUuid || d.almacenUuid || null;
+    router.push(uuid ? `${destino}?abrir=${encodeURIComponent(uuid)}` : destino);
+    avisarAbrir(uuid);
   };
 
   return (
