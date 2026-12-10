@@ -442,7 +442,7 @@ export default function IndicadoresEvaluaciones() {
 
           {/* Detalle por finca / lote + hojas por edad */}
           <div className="row g-3">
-            <div className="col-12">
+            <div className="col-12 col-lg-7">
               <div className="d-flex align-items-center justify-content-between gap-2 mb-2 flex-wrap">
                 <h3 className="h6 fw-semibold mb-0 d-flex align-items-center gap-2" style={{ color: "#0f172a" }}>
                   <span
@@ -523,7 +523,7 @@ export default function IndicadoresEvaluaciones() {
               </p>
             </div>
 
-            <div className="col-12 col-xl-6">
+            <div className="col-12 col-lg-5">
               <h3 className="h6 fw-semibold mb-2 d-flex align-items-center gap-2" style={{ color: "#0f172a" }}>
                 <span
                   className="rounded-circle d-inline-flex align-items-center justify-content-center"
@@ -723,16 +723,14 @@ function FilaNivel({ fila, tipoNivel, tipos, activa, onOpen, onToggleLote, onVer
     return fila.faltan?.[t] > 0 ? { texto: `−${fila.faltan[t]}`, title: `Faltan ${fila.faltan[t]} para cumplir el objetivo de la semana` } : null;
   };
   const columnas = tipos.map((t) => (
-    <td key={t} className="text-center text-nowrap" style={{ color: "#334155" }}>
-      <span className="d-inline-block" style={{ width: 26, marginRight: 3 }} />
+    <td key={t} className="text-center text-nowrap px-1" style={{ color: "#334155", lineHeight: 1.15 }}>
       {fila.tipos?.[t] ?? <span className="text-secondary">·</span>}
-      <span
-        className="text-danger fw-semibold d-inline-block text-start"
-        style={{ fontSize: "0.72em", width: fila.est?.estaciones ? 40 : 26, marginLeft: 3 }}
-        title={pendiente(t)?.title}
-      >
-        {pendiente(t)?.texto ?? ""}
-      </span>
+      {/* Lo pendiente va debajo del valor para que la columna sea angosta. */}
+      {pendiente(t) && (
+        <div className="text-danger fw-semibold" style={{ fontSize: "0.68em" }} title={pendiente(t).title}>
+          {pendiente(t).texto}
+        </div>
+      )}
     </td>
   ));
   const total = (
