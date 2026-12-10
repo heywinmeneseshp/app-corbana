@@ -1668,7 +1668,7 @@ export default function ElaboracionesPage() {
         ) : (
           <div className="card border-0 shadow-sm rounded-4 overflow-hidden">
             <div className="table-responsive">
-              <table className="table table-hover mb-0 align-middle" style={{ fontSize: "0.78rem" }}>
+              <table className="table table-hover mb-0 align-middle tabla-tarjetas-movil" style={{ fontSize: "0.78rem" }}>
                 <thead className="table-light">
                   <tr>
                     <th className="ps-4 text-center text-nowrap">Código</th>
@@ -1683,11 +1683,11 @@ export default function ElaboracionesPage() {
                   {!verEliminados &&
                     mezclasFiltradas.map((m) => (
                       <tr key={m.uuid} role="button" onClick={() => abrirDetalleMezcla(m)}>
-                        <td className="ps-4 text-center text-nowrap">
+                        <td data-label="Código" className="ps-4 text-center text-nowrap">
                           <span className="text-nowrap">{m.codigo}</span>
                         </td>
-                        <td>{m.nombre || <span className="text-secondary fst-italic">Sin nombre</span>}</td>
-                        <td>
+                        <td data-label="Nombre comercial" data-ancho>{m.nombre || <span className="text-secondary fst-italic">Sin nombre</span>}</td>
+                        <td data-label="Artículo elaborado" data-ancho>
                           {m.articuloElaborado?.nombre || "—"}
                           {m.versiones?.[0]?.estadoPrueba === "PENDIENTE_APROBACION" && (
                             <span className="badge rounded-pill ms-2" style={{ backgroundColor: "#fef3c7", color: "#92400e" }} title="Aún no se puede usar en Programar aspersión: falta aprobarla">
@@ -1695,7 +1695,7 @@ export default function ElaboracionesPage() {
                             </span>
                           )}
                         </td>
-                        <td className="text-center">
+                        <td data-label="Vol./ha" className="text-center">
                           {m.dosisPorHectarea != null ? (
                             <span className="badge rounded-pill text-bg-light text-secondary">
                               {`${Number(m.dosisPorHectarea).toFixed(2)} ${m.dosisPorHectareaUnidad?.simbolo || ""}/ha`}
@@ -1704,7 +1704,7 @@ export default function ElaboracionesPage() {
                             "—"
                           )}
                         </td>
-                        <td className="pe-4 text-center text-nowrap" onClick={(ev) => ev.stopPropagation()}>
+                        <td className="celda-acciones pe-4 text-center text-nowrap" onClick={(ev) => ev.stopPropagation()}>
                           {m.versiones?.[0]?.estadoPrueba === "PENDIENTE_APROBACION" && (
                             <button type="button" className="btn btn-sm btn-link p-1 me-1 text-success text-decoration-none fw-medium" title="Aprobar la receta y activar su artículo elaborado" onClick={() => aprobarMezcla(m)}>
                               Aprobar
@@ -1732,12 +1732,12 @@ export default function ElaboracionesPage() {
                   {verEliminados &&
                     eliminados.map((m) => (
                       <tr key={m.uuid}>
-                        <td className="ps-4 text-center text-nowrap">
+                        <td data-label="Código" className="ps-4 text-center text-nowrap">
                           <span className="text-nowrap">{m.codigo}</span>
                         </td>
-                        <td>{m.nombre || <span className="text-secondary fst-italic">Sin nombre</span>}</td>
-                        <td>{m.articuloElaborado?.nombre || "—"}</td>
-                        <td className="text-center">
+                        <td data-label="Nombre comercial" data-ancho>{m.nombre || <span className="text-secondary fst-italic">Sin nombre</span>}</td>
+                        <td data-label="Artículo elaborado" data-ancho>{m.articuloElaborado?.nombre || "—"}</td>
+                        <td data-label="Vol./ha" className="text-center">
                           {m.dosisPorHectarea != null ? (
                             <span className="badge rounded-pill text-bg-light text-secondary">
                               {`${Number(m.dosisPorHectarea).toFixed(2)} ${m.dosisPorHectareaUnidad?.simbolo || ""}/ha`}
@@ -1746,8 +1746,8 @@ export default function ElaboracionesPage() {
                             "—"
                           )}
                         </td>
-                        <td className="text-center text-secondary">{m.deletedAt ? new Date(m.deletedAt).toLocaleString("es-CO") : "—"}</td>
-                        <td className="pe-4 text-center">
+                        <td data-label="Eliminado" className="text-center text-secondary">{m.deletedAt ? new Date(m.deletedAt).toLocaleString("es-CO") : "—"}</td>
+                        <td className="celda-acciones pe-4 text-center">
                           <button
                             type="button"
                             className="btn btn-sm btn-link p-1"
