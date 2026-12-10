@@ -234,6 +234,8 @@ const NAV = [
     ],
   },
   { type: "link", key: "reportesResumenSemanal", label: "Resumen semanal", icon: FiAlertTriangle, permKey: "reportes", href: "/reportes/resumen-semanal" },
+  // Apertura de almacén: opción directa del menú (no dentro del submenú Inventarios).
+  { type: "link", key: "inventariosPrecintos", label: "Apertura de almacén", icon: FiLock, permKey: "inventariosPrecintos", href: "/inventarios/precintos" },
   {
     type: "section",
     key: "inventarios",
@@ -242,7 +244,7 @@ const NAV = [
     permKey: "inventariosMenu",
     pathPrefix: "/inventarios",
     // Las páginas de equipos y mantenimiento siguen bajo /inventarios/... pero pertenecen a la sección Equipos.
-    excluirPrefijos: ["/inventarios/equipos", "/inventarios/repuestos", "/inventarios/planes-mantenimiento", "/inventarios/programaciones-mantenimiento", "/inventarios/ordenes-mantenimiento"],
+    excluirPrefijos: ["/inventarios/precintos", "/inventarios/equipos", "/inventarios/repuestos", "/inventarios/planes-mantenimiento", "/inventarios/programaciones-mantenimiento", "/inventarios/ordenes-mantenimiento"],
     items: [
       // Resumen, Existencias, Kárdex, Movimientos y Conteo se navegan con los botones de arriba de cada página (InventarioTabs).
       { key: "inventariosDashboard", label: "Resumen y stock", icon: FiBarChart2, permKey: "inventariosDashboard", href: "/inventarios" },
@@ -250,7 +252,6 @@ const NAV = [
       { key: "inventariosCategorias", label: "Categorías", icon: FiFolder, permKey: "inventariosCategorias", href: "/inventarios/categorias" },
       { key: "inventariosUnidades", label: "Unidades", icon: FiSettings, permKey: "inventariosUnidades", href: "/inventarios/unidades" },
       { key: "inventariosAlmacenes", label: "Almacenes", icon: FiDatabase, permKey: "inventariosAlmacenes", href: "/inventarios/almacenes" },
-      { key: "inventariosPrecintos", label: "Apertura de almacén", icon: FiLock, permKey: "inventariosPrecintos", href: "/inventarios/precintos" },
       { key: "inventariosMotivos", label: "Motivos", icon: FiClipboard, permKey: "inventariosMotivos", href: "/inventarios/motivos" },
       { key: "inventariosProformas", label: "Proformas", icon: FiClipboard, permKey: "inventariosProformas", href: "/inventarios/proformas" },
       { key: "inventariosProveedores", label: "Proveedores", icon: FiTruck, permKey: "inventariosProveedores", href: "/inventarios/proveedores" },
