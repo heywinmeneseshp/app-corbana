@@ -5,6 +5,7 @@ import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import {
   FiRepeat,
+  FiCloud,
   FiHome,
   FiLayers,
   FiUploadCloud,
@@ -53,7 +54,9 @@ import { clearSession, hasPermission } from "@/lib/auth";
 import { esAdministrador } from "@/lib/laborEstados";
 import { useMarca } from "@/lib/marca";
 import AppLogo from "@/components/AppLogo";
-import { EVENTO_AREA, NAV_COMUNES, areaPorKey, conInicio, getArea, pedirArea } from "@/lib/areas";
+import { AREAS, EVENTO_AREA, NAV_COMUNES, areaPorKey, conInicio, getArea, pedirArea, setArea } from "@/lib/areas";
+
+const ICONO_AREA = { sanidad: FiDroplet, inventarios: FiPackage, fincas: FiMap, comercializadora: FiTruck, rrhh: FiUsers, clima: FiCloud, reportes: FiBarChart2 };
 
 // Estructura del menú como datos, no JSX repetido — permite ordenar los
 // submenús alfabéticamente y filtrarlos por el buscador con la misma lógica
@@ -449,7 +452,8 @@ export default function Sidebar() {
 
   const secciones = useMemo(() => {
     if (!perms) return [];
-    const enArea = (entry) => !area || area.nav.includes(entry.key) || NAV_COMUNES.includes(entry.key);
+    // Sin sección elegida (pantalla de secciones) el menú solo lleva las secciones y Configuración (y Mi Perfil abajo).
+    const enArea = (entry) => (area ? area.nav.includes(entry.key) || NAV_COMUNES.includes(entry.key) : entry.key === "configuracion");
     return NAV.filter(enArea).map((entry) => {
       if (entry.type === "link") {
         return { ...entry, visible: entry.permKey === null || perms[entry.permKey] };
@@ -585,7 +589,26 @@ export default function Sidebar() {
       )}
 
       <nav className="flex-grow-1 px-3 d-flex flex-column gap-1 mt-2 overflow-y-auto sidebar-scroll">
-        {conInicio(area) && (!buscando || normalizar("Inicio").includes(query)) && (
+        {!area &&
+          AREAS.filter((a) => !buscando || normalizar(a.label).includes(query)).map((a) => {
+            const Icono = ICONO_AREA[a.key];
+            return (
+              <button
+                key={a.key}
+                type="button"
+                className={`${navLinkClass(false)} border-0 bg-transparent w-100 text-start`}
+                title={a.label}
+                onClick={() => {
+                  setArea(a.key);
+                  router.push(conInicio(a) ? "/" : a.entrada || "/");
+                }}
+              >
+                <Icono size={18} />
+                {label(a.label)}
+              </button>
+            );
+          })}
+        {area && conInicio(area) && (!buscando || normalizar("Inicio").includes(query)) && (
           <Link href="/" className={navLinkClass(pathname === "/")} title="Inicio">
             <FiHome size={18} />
             {label("Inicio")}
