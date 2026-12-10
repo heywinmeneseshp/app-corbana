@@ -1978,6 +1978,21 @@ export default function AspersionesPage() {
     }
   }
 
+  // Paso aparte: solo verificar el sello (sin ejecutar). Después aparece el botón de ejecutar.
+  function abrirVerificarSello(a) {
+    abrirEjecutar(a);
+    setEjecutarModal((m) => (m ? { ...m, soloSello: true } : m));
+  }
+
+  async function confirmarSelloNormal() {
+    const m = ejecutarModal;
+    if (!m.selloFotos.length) return setEjecutarModal({ ...m, error: "Toma al menos una foto del sello." });
+    if (!(await enviarVerificacionSello(m, "NORMAL"))) return;
+    setEjecutarModal(null);
+    await load();
+    alert("Sello verificado. Ya puedes ejecutar la aspersión.");
+  }
+
   // Sello con novedad: se registra, la aspersión queda bloqueada y no se ejecuta.
   async function reportarNovedadSello() {
     const m = ejecutarModal;
@@ -2514,7 +2529,19 @@ export default function AspersionesPage() {
                                 <FiAlertTriangle size={15} />
                               </button>
                             )}
-                            {a.estado === "PROGRAMADA" && (a.medio !== "DRON" || (a.sello && !a.bloqueadaSello)) && (a.correoEnviadoEn || hasPermission("sanidad_vegetal.aspersiones.ejecutar_sin_aviso")) && hasPermission("sanidad_vegetal.aspersiones.ejecutar") && (
+                            {/* Dron: primero se verifica el sello; el botón de ejecutar aparece cuando ya está verificado. */}
+                            {a.estado === "PROGRAMADA" && a.medio === "DRON" && a.sello && !a.bloqueadaSello && requiereVerificarSello(a) && ["verificar_sello", "ejecutar"].some((p) => hasPermission(`sanidad_vegetal.aspersiones.${p}`)) && (
+                              <button
+                                type="button"
+                                className="btn btn-sm btn-link p-1 d-inline-flex"
+                                style={{ color: "#b45309" }}
+                                title="Verificar el sello (antes de ejecutar)"
+                                onClick={() => abrirVerificarSello(a)}
+                              >
+                                <FiCheckCircle size={15} />
+                              </button>
+                            )}
+                            {a.estado === "PROGRAMADA" && (a.medio !== "DRON" || (a.sello && !a.bloqueadaSello && !requiereVerificarSello(a))) && (a.correoEnviadoEn || hasPermission("sanidad_vegetal.aspersiones.ejecutar_sin_aviso")) && hasPermission("sanidad_vegetal.aspersiones.ejecutar") && (
                               <button
                                 type="button"
                                 className="btn btn-sm btn-link p-1 d-inline-flex"
@@ -4474,7 +4501,7 @@ export default function AspersionesPage() {
         )}
 
         {ejecutarModal && (
-          <ModalShell title="Ejecutar aspersión" onClose={() => setEjecutarModal(null)} width="52rem">
+          <ModalShell title={ejecutarModal.soloSello ? "Verificar sello" : "Ejecutar aspersión"} onClose={() => setEjecutarModal(null)} width="52rem">
             <form onSubmit={confirmarEjecutar}>
               <p className="small text-secondary mb-3">
                 Completa los datos de la aplicación. Se descontarán los insumos y se guardará el{" "}
@@ -4558,7 +4585,20 @@ export default function AspersionesPage() {
                   )}
                 </div>
               )}
-              {!(requiereVerificarSello(ejecutarModal.aspersion) && ejecutarModal.selloNovedad) && (
+              {ejecutarModal.soloSello && !ejecutarModal.selloNovedad && (
+                <>
+                  {ejecutarModal.error && <div className="alert alert-danger py-2 small">{ejecutarModal.error}</div>}
+                  <div className="d-flex justify-content-end gap-2">
+                    <button type="button" className="btn btn-sm btn-link text-secondary text-decoration-none" onClick={() => setEjecutarModal(null)}>
+                      Cancelar
+                    </button>
+                    <button type="button" className="btn btn-brand btn-sm" disabled={ejecutarModal.verificando} onClick={confirmarSelloNormal}>
+                      {ejecutarModal.verificando ? "Verificando..." : "Sello normal: verificar"}
+                    </button>
+                  </div>
+                </>
+              )}
+              {!ejecutarModal.soloSello && !(requiereVerificarSello(ejecutarModal.aspersion) && ejecutarModal.selloNovedad) && (
               <>
               <div className="mb-3">
                 <div className="form-check mb-2">
