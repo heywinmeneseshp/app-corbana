@@ -7,7 +7,6 @@ import { apiFetch, apiFetchTodos } from "@/lib/api";
 import { hasPermission } from "@/lib/auth";
 import { esAdministrador } from "@/lib/laborEstados";
 import RequirePermission from "@/components/RequirePermission";
-import InventarioTabs from "@/components/inventario/InventarioTabs";
 import ModalShell from "@/components/ModalShell";
 import MovimientoLoteModal from "@/components/inventario/MovimientoLoteModal";
 
@@ -222,7 +221,6 @@ export default function MovimientosPage() {
   return (
     <RequirePermission code="menu.inventarios.movimientos">
       <div className="p-4 p-md-5">
-        <InventarioTabs />
         <div className="mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
           <div>
             <h1 className="fw-bold h3 mb-1">Movimientos de Inventario</h1>

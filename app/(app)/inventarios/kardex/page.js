@@ -4,7 +4,6 @@ import { useEffect, useState } from "react";
 import { FiDownload } from "react-icons/fi";
 import { apiFetch, apiFetchTodos } from "@/lib/api";
 import RequirePermission from "@/components/RequirePermission";
-import InventarioTabs from "@/components/inventario/InventarioTabs";
 
 // La fecha del movimiento es DATEONLY ("2026-10-22"): se muestra tal cual (dd/mm/aaaa). `new Date("2026-10-22")` es medianoche UTC y en
 // Colombia (UTC-5) se mostraba como el día anterior.
@@ -132,7 +131,6 @@ export default function KardexPage() {
   return (
     <RequirePermission code="menu.inventarios.movimientos">
       <div className="p-4 p-md-5">
-        <InventarioTabs />
         <div className="mb-4">
           <h1 className="fw-bold h3 mb-1">Kárdex</h1>
           <p className="text-secondary mb-0">Historial de movimientos de un artículo con saldo acumulado.</p>

@@ -5,7 +5,6 @@ import Link from "next/link";
 import { FiAlertTriangle, FiRefreshCw } from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
 import RequirePermission from "@/components/RequirePermission";
-import InventarioTabs from "@/components/inventario/InventarioTabs";
 
 const ETIQUETA_TIPO = {
   ENTRADA: "Entrada",
@@ -69,7 +68,6 @@ export default function InventariosDashboardPage() {
   return (
     <RequirePermission code="menu.inventarios.dashboard">
       <div className="p-4 p-md-5">
-        <InventarioTabs />
         <div className="mb-4 d-flex flex-wrap align-items-start justify-content-between gap-3">
           <div>
             <h1 className="fw-bold h3 mb-1">Inventarios</h1>

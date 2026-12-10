@@ -246,8 +246,11 @@ const NAV = [
     // Las páginas de equipos y mantenimiento siguen bajo /inventarios/... pero pertenecen a la sección Equipos.
     excluirPrefijos: ["/inventarios/precintos", "/inventarios/equipos", "/inventarios/repuestos", "/inventarios/planes-mantenimiento", "/inventarios/programaciones-mantenimiento", "/inventarios/ordenes-mantenimiento"],
     items: [
-      // Resumen, Existencias, Kárdex, Movimientos y Conteo se navegan con los botones de arriba de cada página (InventarioTabs).
-      { key: "inventariosDashboard", label: "Resumen y stock", icon: FiBarChart2, permKey: "inventariosDashboard", href: "/inventarios" },
+      { key: "inventariosDashboard", label: "Resumen", icon: FiBarChart2, permKey: "inventariosDashboard", href: "/inventarios" },
+      { key: "inventariosExistencias", label: "Existencias", icon: FiBox, permKey: "inventariosMovimientos", href: "/inventarios/existencias" },
+      { key: "inventariosKardex", label: "Kárdex", icon: FiList, permKey: "inventariosMovimientos", href: "/inventarios/kardex" },
+      { key: "inventariosMovimientosMenu", label: "Movimientos", icon: FiShare2, permKey: "inventariosMovimientos", href: "/inventarios/movimientos" },
+      { key: "inventariosConteosMenu", label: "Conteo", icon: FiCheckSquare, permKey: "inventariosConteos", href: "/inventarios/conteos" },
       { key: "inventariosArticulos", label: "Artículos", icon: FiPackage, permKey: "inventariosArticulos", href: "/inventarios/articulos" },
       { key: "inventariosCategorias", label: "Categorías", icon: FiFolder, permKey: "inventariosCategorias", href: "/inventarios/categorias" },
       { key: "inventariosUnidades", label: "Unidades", icon: FiSettings, permKey: "inventariosUnidades", href: "/inventarios/unidades" },

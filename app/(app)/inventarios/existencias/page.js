@@ -7,7 +7,6 @@ import { apiFetch, apiFetchTodos } from "@/lib/api";
 import { descargarExistenciasPdf } from "@/lib/existenciasExport";
 import Link from "next/link";
 import RequirePermission from "@/components/RequirePermission";
-import InventarioTabs from "@/components/inventario/InventarioTabs";
 import { construirGrafoUnidades, convertirCantidad, unidadesAlcanzables } from "@/lib/unidadConversion";
 
 export default function ExistenciasPage() {
@@ -130,7 +129,6 @@ export default function ExistenciasPage() {
   return (
     <RequirePermission code="menu.inventarios.movimientos">
       <div className="p-4 p-md-5">
-        <InventarioTabs />
         <div className="mb-4">
           <h1 className="fw-bold h3 mb-1">Existencias</h1>
           <p className="text-secondary mb-0">{filtros.fecha ? `Saldo por almacén y artículo al ${filtros.fecha.split("-").reverse().join("/")} (reconstruido desde el kárdex).` : "Saldo actual por almacén y artículo (existencia en tiempo real)."}</p>
