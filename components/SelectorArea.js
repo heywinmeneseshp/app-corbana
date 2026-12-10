@@ -7,7 +7,6 @@ import { FiDroplet, FiPackage, FiMap, FiTruck, FiBarChart2, FiCloud, FiUsers } f
 import { AREAS, EVENTO_AREA, areaPorKey, conInicio, getArea, getUltimaArea, setArea } from "@/lib/areas";
 import { getCurrentUser } from "@/lib/auth";
 import { useMarca } from "@/lib/marca";
-import AppLogo from "@/components/AppLogo";
 
 const ICONOS = { sanidad: FiDroplet, inventarios: FiPackage, fincas: FiMap, comercializadora: FiTruck, clima: FiCloud, rrhh: FiUsers, reportes: FiBarChart2 };
 
@@ -36,40 +35,60 @@ export default function SelectorArea() {
   };
 
   return (
-    <div className="position-fixed top-0 start-0 w-100 h-100 d-flex align-items-center justify-content-center p-3" style={{ zIndex: 2000, background: "var(--brand-50, #f0f7f2)", overflowY: "auto" }}>
-      <div style={{ maxWidth: 980, width: "100%" }}>
-        <div className="text-center mb-4">
-          <div className="d-inline-flex align-items-center gap-2 mb-2" style={{ color: "var(--brand-900, #14532d)" }}>
-            <AppLogo size={34} color="currentColor" />
-            <span className="fs-3 fw-bold">{nombreApp}</span>
+    <div className="position-fixed top-0 start-0 w-100 h-100 overflow-auto" style={{ zIndex: 2000, background: "#f8fafc" }}>
+      <div className="mx-auto px-3 py-5" style={{ maxWidth: 1120 }}>
+        <div className="text-center mb-5">
+          <div className="fw-bold mb-2" style={{ color: "#166534", letterSpacing: "0.3em", fontSize: "0.8rem" }}>
+            BANARICA S.A.
           </div>
-          <h1 className="h4 fw-semibold mb-1">Hola{usuario?.nombre ? `, ${usuario.nombre}` : ""}. ¿Con qué sección vas a trabajar?</h1>
-          <p className="text-secondary small mb-0">El menú mostrará solo los módulos de esa sección. Puedes cambiarla cuando quieras desde el menú.</p>
+          <h1 className="fw-bold mb-2" style={{ fontSize: "2.4rem", color: "#0f172a" }}>
+            {nombreApp}
+          </h1>
+          <p className="mb-0" style={{ color: "#475569" }}>
+            {usuario?.nombre ? `Hola, ${usuario.nombre}. ` : ""}Selecciona la sección con la que deseas trabajar
+          </p>
         </div>
-        <div className="row g-3 justify-content-center">
+        <div className="row g-4 justify-content-center">
           {AREAS.map((a) => {
             const Icono = ICONOS[a.key];
             return (
-              <div key={a.key} className="col-12 col-sm-6 col-lg-4">
+              <div key={a.key} className="col-12 col-md-6 col-xl-4">
                 <button
                   type="button"
                   onClick={() => elegir(a.key)}
-                  className="card border-0 shadow-sm rounded-4 w-100 h-100 text-start p-4 position-relative"
-                  style={{ cursor: "pointer", borderTop: `4px solid ${a.color}`, transition: "transform .12s, box-shadow .12s" }}
-                  onMouseEnter={(e) => (e.currentTarget.style.transform = "translateY(-3px)")}
-                  onMouseLeave={(e) => (e.currentTarget.style.transform = "none")}
+                  className="w-100 h-100 bg-white text-center d-flex flex-column align-items-center position-relative"
+                  style={{ border: "1px solid #166534", borderRadius: 14, padding: "2.25rem 1.5rem", cursor: "pointer", transition: "box-shadow .15s, transform .15s" }}
+                  onMouseEnter={(e) => {
+                    e.currentTarget.style.boxShadow = "0 8px 24px rgba(22,101,52,0.15)";
+                    e.currentTarget.style.transform = "translateY(-2px)";
+                  }}
+                  onMouseLeave={(e) => {
+                    e.currentTarget.style.boxShadow = "none";
+                    e.currentTarget.style.transform = "none";
+                  }}
                 >
-                  {ultima === a.key && <span className="badge bg-light text-secondary border position-absolute" style={{ top: 12, right: 12, fontWeight: 500 }}>Última usada</span>}
-                  <span className="d-inline-flex align-items-center justify-content-center rounded-3 mb-3" style={{ width: 48, height: 48, background: `${a.color}1a`, color: a.color }}>
-                    <Icono size={24} />
+                  {ultima === a.key && (
+                    <span className="badge position-absolute" style={{ top: 12, right: 12, background: "#e7f0ea", color: "#166534", fontWeight: 500 }}>
+                      Última usada
+                    </span>
+                  )}
+                  <span className="d-inline-flex align-items-center justify-content-center rounded-circle mb-4" style={{ width: 80, height: 80, background: "#e7f0ea", color: "#166534" }}>
+                    <Icono size={32} />
                   </span>
-                  <span className="d-block fw-semibold fs-5 text-dark">{a.label}</span>
-                  <span className="d-block small text-secondary mt-1">{a.descripcion}</span>
+                  <span className="d-block fw-bold mb-3" style={{ fontSize: "1.2rem", color: "#0f172a" }}>
+                    {a.label}
+                  </span>
+                  <span className="d-block" style={{ color: "#64748b", fontSize: "0.95rem" }}>
+                    {a.descripcion}
+                  </span>
                 </button>
               </div>
             );
           })}
         </div>
+        <p className="text-center small mt-5 mb-0" style={{ color: "#64748b" }}>
+          Maestros y Configuración están disponibles en todas las secciones. Puedes cambiar de sección desde el menú.
+        </p>
       </div>
     </div>
   );
