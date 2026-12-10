@@ -59,7 +59,12 @@ export default function KardexPage() {
         setAlmacenes(a.items || []);
         // Abierto desde Existencias / Dashboard / Movimientos: ?articuloUuid=...&almacenUuid=... consulta directo.
         const params = new URLSearchParams(window.location.search);
-        const articuloUuid = params.get("articuloUuid") || "";
+        let articuloUuid = params.get("articuloUuid") || "";
+        // Sin artículo en la dirección: abre con el último artículo que tuvo movimientos.
+        if (!articuloUuid) {
+          const ultimo = await apiFetch("/inventarios/movimientos?limit=1&page=1").catch(() => null);
+          articuloUuid = ultimo?.items?.[0]?.articulo?.uuid || "";
+        }
         if (articuloUuid) {
           const inicial = { articuloUuid, almacenUuid: params.get("almacenUuid") || "", fechaDesde: "", fechaHasta: "" };
           setFiltros(inicial);
