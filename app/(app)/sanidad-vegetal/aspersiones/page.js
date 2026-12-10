@@ -3,7 +3,7 @@
 import InfoModulo from "@/components/InfoModulo";
 import { Fragment, useEffect, useId, useMemo, useState, useRef } from "react";
 import ExcelJS from "exceljs";
-import { FiPlus, FiEdit2, FiTrash2, FiX, FiCheck, FiMail, FiLink, FiDownload, FiUploadCloud, FiEye, FiChevronLeft, FiChevronRight, FiChevronDown, FiCalendar, FiClock, FiCheckCircle, FiXCircle, FiSend, FiAlertTriangle, FiInfo, FiNavigation, FiLock, FiShield } from "react-icons/fi";
+import { FiPlus, FiEdit2, FiTrash2, FiX, FiCheck, FiMail, FiLink, FiDownload, FiUploadCloud, FiEye, FiChevronLeft, FiChevronRight, FiChevronDown, FiCalendar, FiClock, FiCheckCircle, FiXCircle, FiSend, FiAlertTriangle, FiInfo, FiNavigation, FiLock, FiShield, FiMoreHorizontal } from "react-icons/fi";
 import BotonConfiguracion from "@/components/BotonConfiguracion";
 import { apiFetch, apiFetchFormData, apiUpload, apiFetchTodos } from "@/lib/api";
 import { hasPermission, getCurrentUser } from "@/lib/auth";
@@ -1629,6 +1629,18 @@ export default function AspersionesPage() {
 
   // Revertir ejecución (permiso propio): devuelve los insumos, anula el comprobante en borrador y la deja programada otra vez.
   const [revirtiendoUuid, setRevirtiendoUuid] = useState(null);
+  // Menú «⋯» de acciones de una fila (posición fija para que no lo corte el scroll de la tabla).
+  const [menuFila, setMenuFila] = useState(null);
+  useEffect(() => {
+    if (!menuFila) return;
+    const cerrar = () => setMenuFila(null);
+    window.addEventListener("scroll", cerrar, true);
+    window.addEventListener("resize", cerrar);
+    return () => {
+      window.removeEventListener("scroll", cerrar, true);
+      window.removeEventListener("resize", cerrar);
+    };
+  }, [menuFila]);
   async function revertirEjecucion(fila) {
     const motivo = window.prompt(
       `Revertir la ejecución de ${fila.numero}: los insumos vuelven al inventario y el comprobante en borrador se anula.\n\nEscribe el motivo:`,
@@ -2438,152 +2450,62 @@ export default function AspersionesPage() {
                           </span>
                         </td>
                         <td className="celda-acciones" onClick={(e) => e.stopPropagation()} style={{ cursor: "default" }}>
-                          <div className="d-flex justify-content-end gap-1 flex-nowrap">
-                            <button
-                              type="button"
-                              className="btn btn-sm btn-link p-1 d-inline-flex text-secondary"
-                              title="Ver aviso PDF"
-                              onClick={() => handleVerAviso(a)}
-                            >
-                              <FiEye size={15} />
-                            </button>
-                            {a.pista?.uuid && (
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-link p-1 d-inline-flex text-secondary"
-                                title={`Ver aviso de la pista ${a.pista.nombre}`}
-                                onClick={() => handleVerAviso(a, true)}
-                              >
-                                <FiNavigation size={15} />
-                              </button>
-                            )}
-                            {hasPermission("sanidad_vegetal.aspersiones.enviar_correo") && (
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-link p-1 d-inline-flex"
-                                style={{ color: a.correoEnviadoEn ? "#16a34a" : undefined }}
-                                title={
-                                  a.estado === "PROGRAMADA" && !revisada
-                                    ? "Primero márcala como revisada (clic en la fila) para enviar el aviso"
-                                    : a.correoEnviadoEn
-                                      ? `Aviso enviado el ${new Date(a.correoEnviadoEn).toLocaleString("es-CO")} — enviar de nuevo`
-                                      : "Enviar aviso por correo"
-                                }
-                                disabled={enviandoCorreoUuid === a.uuid || (a.estado === "PROGRAMADA" && !revisada)}
-                                onClick={() => handleEnviarCorreo(a)}
-                              >
-                                <FiMail size={15} className={a.correoEnviadoEn ? "" : "text-secondary"} />
-                              </button>
-                            )}
-                            {a.estado !== "CANCELADA" && hasPermission("sanidad_vegetal.aspersiones.editar") && (
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-link p-1 d-inline-flex text-secondary"
-                                style={{ color: a.partesCiclo > 1 ? "#166534" : undefined }}
-                                title="Ciclo: unir con otras aspersiones de la misma aplicación o separarla"
-                                onClick={() => abrirCiclo(a)}
-                              >
-                                <FiLink size={15} />
-                              </button>
-                            )}
-                            {a.estado === "PROGRAMADA" && !revisada && hasPermission("sanidad_vegetal.aspersiones.editar") && (
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-link p-1 d-inline-flex text-secondary"
-                                title="Editar"
-                                onClick={() => openEdit(a)}
-                              >
-                                <FiEdit2 size={15} />
-                              </button>
-                            )}
-                            {/* Dron: primero se prepara y sella la mezcla, luego se verifica el sello y solo entonces se ejecuta. */}
-                            {a.estado === "PROGRAMADA" && a.medio === "DRON" && !a.sello && hasPermission("sanidad_vegetal.aspersiones.preparar") && (
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-link p-1 d-inline-flex"
-                                style={{ color: "#166534" }}
-                                title={a.insumosDescontados ? "Sellar de nuevo el tanque (parte restante, no descuenta)" : "Preparar y sellar la mezcla (descuenta del inventario)"}
-                                onClick={() => setSelloModal({ modo: "preparar", aspersion: a })}
-                              >
-                                <FiLock size={15} />
-                              </button>
-                            )}
-                            {a.sello && ["resolver_novedad", "verificar_sello", "preparar", "ejecutar"].some((p) => hasPermission(`sanidad_vegetal.aspersiones.${p}`)) && (
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-link p-1 d-inline-flex text-secondary"
-                                title="Trazabilidad del sello: quién lo puso, verificaciones, novedades y fotos"
-                                onClick={() => setTrazabilidadSellos(a.sello.uuid)}
-                              >
-                                <FiShield size={15} />
-                              </button>
-                            )}
-                            {a.estado === "PROGRAMADA" && a.medio === "DRON" && a.sello && a.bloqueadaSello && (
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-link p-1 d-inline-flex text-danger"
-                                title={hasPermission("sanidad_vegetal.aspersiones.resolver_novedad") ? "Sello con novedad: resolver" : "Sello con novedad: esperando a un supervisor"}
-                                disabled={!hasPermission("sanidad_vegetal.aspersiones.resolver_novedad")}
-                                onClick={() => setSelloModal({ modo: "resolver", aspersion: a })}
-                              >
-                                <FiAlertTriangle size={15} />
-                              </button>
-                            )}
-                            {/* Dron: primero se verifica el sello; el botón de ejecutar aparece cuando ya está verificado. */}
-                            {a.estado === "PROGRAMADA" && a.medio === "DRON" && a.sello && !a.bloqueadaSello && requiereVerificarSello(a) && ["verificar_sello", "ejecutar"].some((p) => hasPermission(`sanidad_vegetal.aspersiones.${p}`)) && (
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-link p-1 d-inline-flex"
-                                style={{ color: "#b45309" }}
-                                title="Verificar el sello (antes de ejecutar)"
-                                onClick={() => abrirVerificarSello(a)}
-                              >
-                                <FiCheckCircle size={15} />
-                              </button>
-                            )}
-                            {a.estado === "PROGRAMADA" && (a.medio !== "DRON" || (a.sello && !a.bloqueadaSello && !requiereVerificarSello(a))) && (a.correoEnviadoEn || hasPermission("sanidad_vegetal.aspersiones.ejecutar_sin_aviso")) && hasPermission("sanidad_vegetal.aspersiones.ejecutar") && (
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-link p-1 d-inline-flex"
-                                style={{ color: "#166534" }}
-                                title="Marcar como ejecutada (descuenta insumos)"
-                                onClick={() => abrirEjecutar(a)}
-                              >
-                                <FiCheck size={15} />
-                              </button>
-                            )}
-                            {a.estado === "PROGRAMADA" && hasPermission("sanidad_vegetal.aspersiones.editar") && (
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-link p-1 d-inline-flex text-secondary"
-                                title="Reprogramar: cambiar la fecha y avisar por correo"
-                                onClick={() => setReprogramar({ aspersion: a, fecha: String(a.fecha).slice(0, 10), motivo: "" })}
-                              >
-                                <FiCalendar size={15} />
-                              </button>
-                            )}
-                            {a.estado === "PROGRAMADA" && hasPermission("sanidad_vegetal.aspersiones.eliminar") && (
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-link p-1 d-inline-flex text-secondary"
-                                title="Cancelar"
-                                onClick={() => handleCancelar(a)}
-                              >
-                                <FiX size={15} />
-                              </button>
-                            )}
-                            {a.estado === "PROGRAMADA" && !revisada && !a.correoEnviadoEn && hasPermission("sanidad_vegetal.aspersiones.eliminar") && (
-                              <button
-                                type="button"
-                                className="btn btn-sm btn-link p-1 d-inline-flex"
-                                style={{ color: "#dc2626" }}
-                                title="Eliminar"
-                                onClick={() => handleEliminar(a)}
-                              >
-                                <FiTrash2 size={15} />
-                              </button>
-                            )}
-                          </div>
+                          {(() => {
+                            // Fila limpia: Ver + el siguiente paso (con texto) + menú «⋯» con el resto de acciones.
+                            const P = (p) => hasPermission(`sanidad_vegetal.aspersiones.${p}`);
+                            const prog = a.estado === "PROGRAMADA";
+                            const dron = a.medio === "DRON";
+                            const puedeEjecutar = prog && (!dron || (a.sello && !a.bloqueadaSello && !requiereVerificarSello(a))) && (a.correoEnviadoEn || P("ejecutar_sin_aviso")) && P("ejecutar");
+                            let paso = null;
+                            if (prog && dron && a.sello && a.bloqueadaSello && P("resolver_novedad")) paso = { label: "Resolver novedad", cls: "btn-outline-danger", onClick: () => setSelloModal({ modo: "resolver", aspersion: a }) };
+                            else if (prog && dron && a.sello && a.bloqueadaSello) paso = { label: "Novedad del sello", cls: "btn-outline-danger", disabled: true, title: "Esperando a que un supervisor resuelva la novedad" };
+                            else if (prog && dron && !a.sello && P("preparar")) paso = { label: a.insumosDescontados ? "Sellar de nuevo" : "Preparar", cls: "btn-outline-success", onClick: () => setSelloModal({ modo: "preparar", aspersion: a }), title: a.insumosDescontados ? "Sellar de nuevo el tanque (parte restante, no descuenta)" : "Preparar y sellar la mezcla (descuenta del inventario)" };
+                            else if (prog && dron && a.sello && requiereVerificarSello(a) && (P("verificar_sello") || P("ejecutar"))) paso = { label: "Verificar sello", cls: "btn-outline-warning", onClick: () => abrirVerificarSello(a) };
+                            else if (puedeEjecutar) paso = { label: "Ejecutar", cls: "btn-success", onClick: () => abrirEjecutar(a), title: "Marcar como ejecutada (descuenta insumos)" };
+                            else if (prog && !a.correoEnviadoEn && revisada && P("enviar_correo")) paso = { label: "Enviar aviso", cls: "btn-outline-success", onClick: () => handleEnviarCorreo(a), disabled: enviandoCorreoUuid === a.uuid };
+                            const menu = [];
+                            if (a.pista?.uuid) menu.push({ label: `Aviso de la pista ${a.pista.nombre}`, icon: <FiNavigation />, onClick: () => handleVerAviso(a, true) });
+                            if (P("enviar_correo") && paso?.label !== "Enviar aviso")
+                              menu.push({
+                                label: a.correoEnviadoEn ? "Reenviar aviso por correo" : "Enviar aviso por correo",
+                                icon: <FiMail />,
+                                disabled: enviandoCorreoUuid === a.uuid || (prog && !revisada),
+                                title: prog && !revisada ? "Primero márcala como revisada (clic en la fila)" : undefined,
+                                onClick: () => handleEnviarCorreo(a),
+                              });
+                            if (a.estado !== "CANCELADA" && P("editar")) menu.push({ label: "Ciclo (unir o separar)", icon: <FiLink />, onClick: () => abrirCiclo(a) });
+                            if (prog && !revisada && P("editar")) menu.push({ label: "Editar", icon: <FiEdit2 />, onClick: () => openEdit(a) });
+                            if (a.sello && ["resolver_novedad", "verificar_sello", "preparar", "ejecutar"].some(P)) menu.push({ label: "Trazabilidad del sello", icon: <FiShield />, onClick: () => setTrazabilidadSellos(a.sello.uuid) });
+                            if (prog && dron && a.sello && !a.bloqueadaSello && P("preparar")) menu.push({ label: "Volver a sellar", icon: <FiLock />, onClick: () => setSelloModal({ modo: "resellar", aspersion: a }) });
+                            if (prog && P("editar")) menu.push({ label: "Reprogramar", icon: <FiCalendar />, onClick: () => setReprogramar({ aspersion: a, fecha: String(a.fecha).slice(0, 10), motivo: "" }) });
+                            if (prog && P("eliminar")) menu.push({ label: "Cancelar aspersión", icon: <FiX />, onClick: () => handleCancelar(a) });
+                            if (prog && !revisada && !a.correoEnviadoEn && P("eliminar")) menu.push({ label: "Eliminar", icon: <FiTrash2 />, danger: true, onClick: () => handleEliminar(a) });
+                            return (
+                              <div className="d-flex justify-content-end align-items-center gap-1 flex-nowrap">
+                                <button type="button" className="btn btn-sm btn-link p-1 d-inline-flex text-secondary" title="Ver aviso PDF" onClick={() => handleVerAviso(a)}>
+                                  <FiEye size={15} />
+                                </button>
+                                {paso && (
+                                  <button type="button" className={`btn btn-sm ${paso.cls} text-nowrap`} style={{ fontSize: "0.72rem", padding: "0.1rem 0.45rem" }} title={paso.title || paso.label} disabled={paso.disabled} onClick={paso.onClick}>
+                                    {paso.label}
+                                  </button>
+                                )}
+                                {menu.length > 0 && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-sm btn-link p-1 d-inline-flex text-secondary"
+                                    title="Más acciones"
+                                    onClick={(e) => {
+                                      const r = e.currentTarget.getBoundingClientRect();
+                                      setMenuFila((m) => (m?.uuid === a.uuid ? null : { uuid: a.uuid, x: r.right, y: r.bottom, arriba: r.bottom > window.innerHeight - 260, top: r.top, items: menu }));
+                                    }}
+                                  >
+                                    <FiMoreHorizontal size={16} />
+                                  </button>
+                                )}
+                              </div>
+                            );
+                          })()}
                         </td>
                       </tr>
                       {partesAbiertas?.uuid === a.uuid && (
@@ -4450,6 +4372,32 @@ export default function AspersionesPage() {
           />
         )}
         {trazabilidadSellos && <TrazabilidadSellosModal selloUuid={trazabilidadSellos} onClose={() => setTrazabilidadSellos(null)} />}
+        {menuFila && (
+          <>
+            <div style={{ position: "fixed", inset: 0, zIndex: 1055 }} onClick={() => setMenuFila(null)} />
+            <div
+              className="bg-white border shadow-sm py-1"
+              style={{ position: "fixed", zIndex: 1056, minWidth: 210, borderRadius: 6, right: Math.max(8, window.innerWidth - menuFila.x), ...(menuFila.arriba ? { bottom: window.innerHeight - menuFila.top + 4 } : { top: menuFila.y + 4 }) }}
+            >
+              {menuFila.items.map((it) => (
+                <button
+                  key={it.label}
+                  type="button"
+                  className={`dropdown-item d-flex align-items-center gap-2 small py-1 ${it.danger ? "text-danger" : ""}`}
+                  disabled={it.disabled}
+                  title={it.title}
+                  onClick={() => {
+                    setMenuFila(null);
+                    it.onClick();
+                  }}
+                >
+                  <span className="d-inline-flex text-secondary">{it.icon}</span>
+                  {it.label}
+                </button>
+              ))}
+            </div>
+          </>
+        )}
         {selloModal && (
           <SelloDronModal
             modo={selloModal.modo}
