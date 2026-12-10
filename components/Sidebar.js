@@ -234,6 +234,14 @@ const NAV = [
     ],
   },
   { type: "link", key: "reportesResumenSemanal", label: "Resumen semanal", icon: FiAlertTriangle, permKey: "reportes", href: "/reportes/resumen-semanal" },
+  // Opciones directas de la sección Inventarios y Equipos (el submenú Inventarios lleva solo las vistas de stock).
+  { type: "link", key: "inventariosArticulos", label: "Artículos", icon: FiPackage, permKey: "inventariosArticulos", href: "/inventarios/articulos" },
+  { type: "link", key: "inventariosCategorias", label: "Categorías", icon: FiFolder, permKey: "inventariosCategorias", href: "/inventarios/categorias" },
+  { type: "link", key: "inventariosUnidades", label: "Unidades", icon: FiSettings, permKey: "inventariosUnidades", href: "/inventarios/unidades" },
+  { type: "link", key: "inventariosAlmacenes", label: "Almacenes", icon: FiDatabase, permKey: "inventariosAlmacenes", href: "/inventarios/almacenes" },
+  { type: "link", key: "inventariosMotivos", label: "Motivos", icon: FiClipboard, permKey: "inventariosMotivos", href: "/inventarios/motivos" },
+  { type: "link", key: "inventariosProformas", label: "Proformas", icon: FiClipboard, permKey: "inventariosProformas", href: "/inventarios/proformas" },
+  { type: "link", key: "inventariosProveedores", label: "Proveedores", icon: FiTruck, permKey: "inventariosProveedores", href: "/inventarios/proveedores" },
   // Apertura de almacén: opción directa del menú (no dentro del submenú Inventarios).
   { type: "link", key: "inventariosPrecintos", label: "Apertura de almacén", icon: FiLock, permKey: "inventariosPrecintos", href: "/inventarios/precintos" },
   {
@@ -244,20 +252,14 @@ const NAV = [
     permKey: "inventariosMenu",
     pathPrefix: "/inventarios",
     // Las páginas de equipos y mantenimiento siguen bajo /inventarios/... pero pertenecen a la sección Equipos.
-    excluirPrefijos: ["/inventarios/precintos", "/inventarios/equipos", "/inventarios/repuestos", "/inventarios/planes-mantenimiento", "/inventarios/programaciones-mantenimiento", "/inventarios/ordenes-mantenimiento"],
+    ordenFijo: true,
+    excluirPrefijos: ["/inventarios/articulos", "/inventarios/categorias", "/inventarios/unidades", "/inventarios/almacenes", "/inventarios/motivos", "/inventarios/proformas", "/inventarios/proveedores", "/inventarios/precintos", "/inventarios/equipos", "/inventarios/repuestos", "/inventarios/planes-mantenimiento", "/inventarios/programaciones-mantenimiento", "/inventarios/ordenes-mantenimiento"],
     items: [
       { key: "inventariosDashboard", label: "Resumen", icon: FiBarChart2, permKey: "inventariosDashboard", href: "/inventarios" },
       { key: "inventariosExistencias", label: "Existencias", icon: FiBox, permKey: "inventariosMovimientos", href: "/inventarios/existencias" },
       { key: "inventariosKardex", label: "Kárdex", icon: FiList, permKey: "inventariosMovimientos", href: "/inventarios/kardex" },
       { key: "inventariosMovimientosMenu", label: "Movimientos", icon: FiShare2, permKey: "inventariosMovimientos", href: "/inventarios/movimientos" },
       { key: "inventariosConteosMenu", label: "Conteo", icon: FiCheckSquare, permKey: "inventariosConteos", href: "/inventarios/conteos" },
-      { key: "inventariosArticulos", label: "Artículos", icon: FiPackage, permKey: "inventariosArticulos", href: "/inventarios/articulos" },
-      { key: "inventariosCategorias", label: "Categorías", icon: FiFolder, permKey: "inventariosCategorias", href: "/inventarios/categorias" },
-      { key: "inventariosUnidades", label: "Unidades", icon: FiSettings, permKey: "inventariosUnidades", href: "/inventarios/unidades" },
-      { key: "inventariosAlmacenes", label: "Almacenes", icon: FiDatabase, permKey: "inventariosAlmacenes", href: "/inventarios/almacenes" },
-      { key: "inventariosMotivos", label: "Motivos", icon: FiClipboard, permKey: "inventariosMotivos", href: "/inventarios/motivos" },
-      { key: "inventariosProformas", label: "Proformas", icon: FiClipboard, permKey: "inventariosProformas", href: "/inventarios/proformas" },
-      { key: "inventariosProveedores", label: "Proveedores", icon: FiTruck, permKey: "inventariosProveedores", href: "/inventarios/proveedores" },
     ],
   },
   {
