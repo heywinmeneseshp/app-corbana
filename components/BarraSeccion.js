@@ -52,7 +52,7 @@ export default function BarraSeccion() {
       <div className="d-flex align-items-center gap-3 flex-shrink-0">
         <Link href="/profile" className={`${ICONO} align-items-center gap-2`} title="Mi perfil">
           <FiUser size={19} />
-          {usuario?.nombre && <span style={{ fontSize: "0.88rem" }}>{usuario.nombre}</span>}
+          {usuario?.nombre && <span style={{ fontSize: "0.88rem" }}>{[usuario.nombre, usuario.apellido].filter(Boolean).join(" ")}</span>}
         </Link>
         <button type="button" onClick={salir} className={`${ICONO} bg-transparent border-0`} title="Cerrar sesión" aria-label="Cerrar sesión">
           <FiLogOut size={19} />
