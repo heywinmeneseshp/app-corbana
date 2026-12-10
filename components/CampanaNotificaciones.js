@@ -67,10 +67,10 @@ export default function CampanaNotificaciones() {
   };
 
   return (
-    <div className="position-relative" ref={caja}>
+    <div className="position-relative d-flex align-items-center" ref={caja}>
       <button
         type="button"
-        className="d-inline-flex p-0 bg-transparent border-0 text-white opacity-75 icono-barra position-relative"
+        className="d-inline-flex align-items-center p-0 bg-transparent border-0 text-white opacity-75 icono-barra position-relative"
         title="Notificaciones"
         aria-label={`Notificaciones${datos.noLeidas ? ` (${datos.noLeidas} sin leer)` : ""}`}
         onClick={() => {

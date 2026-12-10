@@ -13,7 +13,7 @@ import CampanaNotificaciones from "@/components/CampanaNotificaciones";
 const BOTON = "btn btn-sm d-inline-flex align-items-center gap-1 text-white border-0";
 const FONDO_BOTON = { background: "rgba(255,255,255,0.12)" };
 // Solo el ícono, sin fondo de botón.
-const ICONO = "d-inline-flex p-0 text-white text-decoration-none opacity-75 icono-barra";
+const ICONO = "d-inline-flex align-items-center p-0 text-white text-decoration-none opacity-75 icono-barra";
 
 export default function BarraSeccion() {
   const router = useRouter();
@@ -50,9 +50,9 @@ export default function BarraSeccion() {
           Selecciona la sección con la que deseas trabajar
         </span>
       )}
-      <div className="d-flex align-items-center gap-3 flex-shrink-0">
+      <div className="d-flex align-items-center gap-3 flex-shrink-0" style={{ lineHeight: 1 }}>
         <CampanaNotificaciones />
-        <Link href="/profile" className={`${ICONO} align-items-center gap-2`} title="Mi perfil">
+        <Link href="/profile" className={`${ICONO} gap-2`} title="Mi perfil">
           <FiUser size={19} />
           {usuario?.nombre && <span style={{ fontSize: "0.88rem" }}>{[usuario.nombre, usuario.apellido].filter(Boolean).join(" ")}</span>}
         </Link>
