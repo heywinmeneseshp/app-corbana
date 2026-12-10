@@ -317,3 +317,10 @@ body {
     font-size: 0.88rem;
   }
 }
+
+/* Tarjetas en el celular: datos que sobran en la tarjeta (p. ej. Mes y Día, ya incluidos en la fecha). */
+@media (max-width: 767.98px) {
+  .tabla-tarjetas-movil td[data-solo-escritorio] {
+    display: none !important;
+  }
+}

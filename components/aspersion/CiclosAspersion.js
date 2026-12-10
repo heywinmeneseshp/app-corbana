@@ -132,7 +132,7 @@ export default function CiclosAspersion() {
       <div className="card border-0 rounded-2 overflow-hidden" style={caja}>
         <div className="table-responsive">
           <table
-            className="table table-sm table-hover mb-0 align-middle text-center text-nowrap"
+            className="table table-sm table-hover mb-0 align-middle text-center text-nowrap tabla-tarjetas-movil"
             style={{ fontSize: "0.72rem" }}
           >
             <thead>
@@ -182,13 +182,13 @@ export default function CiclosAspersion() {
               )}
               {visibles.map((c) => (
                 <tr key={`${c.uuid}-${c.fincaUuid}`}>
-                  <td className="fw-semibold">{c.indice}</td>
-                  <td className="text-nowrap">{c.semana || "—"}</td>
-                  <td title={c.mes}>{numeroMes(c.mes)}</td>
-                  <td className="text-nowrap">{fechaCorta(c.fecha)}</td>
-                  <td title={c.dia}>{numeroDia(c.dia)}</td>
-                  <td className="text-nowrap">{c.finca}</td>
-                  <td>
+                  <td data-label="Ciclo #" className="fw-semibold">{c.indice}</td>
+                  <td data-label="Semana" className="text-nowrap">{c.semana || "—"}</td>
+                  <td data-label="Mes" data-solo-escritorio title={c.mes}>{numeroMes(c.mes)}</td>
+                  <td data-label="Fecha" className="text-nowrap">{fechaCorta(c.fecha)}</td>
+                  <td data-label="Día" data-solo-escritorio title={c.dia}>{numeroDia(c.dia)}</td>
+                  <td data-label="Finca" className="text-nowrap">{c.finca}</td>
+                  <td data-label="Insumos" data-ancho>
                     {[c.insumoPrincipal, c.insumosSecundarios]
                       .filter(Boolean)
                       .join(", ")
@@ -196,10 +196,10 @@ export default function CiclosAspersion() {
                       .filter(Boolean)
                       .join(" + ") || "—"}
                   </td>
-                  <td className="text-nowrap">{ha(c.hectareas)}</td>
-                  <td>{c.intervalo ?? "—"}</td>
-                  <td>{MEDIO_LABEL[c.medio] || "—"}</td>
-                  <td
+                  <td data-label="Ha aplicadas" className="text-nowrap">{ha(c.hectareas)}</td>
+                  <td data-label="Intervalo (días)">{c.intervalo ?? "—"}</td>
+                  <td data-label="Medio">{MEDIO_LABEL[c.medio] || "—"}</td>
+                  <td data-label="Comprobante"
                     className="text-nowrap"
                     title={
                       c.aspersiones
