@@ -6,14 +6,12 @@ import { useRouter } from "next/navigation";
 import { FiDroplet, FiPackage, FiMap, FiTruck, FiBarChart2, FiCloud, FiUsers } from "react-icons/fi";
 import { AREAS, EVENTO_AREA, areaPorKey, conInicio, getArea, getUltimaArea, setArea } from "@/lib/areas";
 import { getCurrentUser } from "@/lib/auth";
-import { useMarca } from "@/lib/marca";
 
 const ICONOS = { sanidad: FiDroplet, inventarios: FiPackage, fincas: FiMap, comercializadora: FiTruck, clima: FiCloud, rrhh: FiUsers, reportes: FiBarChart2 };
 
 // Se muestra dentro de la app (con el menú lateral), en lugar de la página, mientras no se haya elegido sección.
 export default function SelectorArea({ children = null }) {
   const router = useRouter();
-  const { nombreApp } = useMarca();
   // El layout solo pinta en el cliente, así que se puede leer sessionStorage al iniciar.
   const [abierto, setAbierto] = useState(() => !getArea());
   const [ultima, setUltima] = useState(() => getUltimaArea());
@@ -38,7 +36,7 @@ export default function SelectorArea({ children = null }) {
   return (
     <div style={{ background: "#f8fafc", minHeight: "100%" }}>
       <div className="d-flex align-items-center px-4 text-white fw-semibold" style={{ background: "#166534", height: 60, fontSize: "1.1rem", position: "sticky", top: 0, zIndex: 5 }}>
-        {nombreApp} · Secciones
+        Banarica · Secciones
       </div>
       <div className="mx-auto px-3 py-5" style={{ maxWidth: 1120 }}>
         <div className="text-center mb-5">
@@ -46,7 +44,7 @@ export default function SelectorArea({ children = null }) {
             BANARICA S.A.
           </div>
           <h1 className="fw-bold mb-2" style={{ fontSize: "2.4rem", color: "#0f172a" }}>
-            {nombreApp}
+            Banarica
           </h1>
           <p className="mb-0" style={{ color: "#475569" }}>
             {usuario?.nombre ? `Hola, ${usuario.nombre}. ` : ""}Selecciona la sección con la que deseas trabajar
