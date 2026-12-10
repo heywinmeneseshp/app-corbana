@@ -473,7 +473,9 @@ export default function Sidebar() {
       if (entry.type === "link") {
         return { ...entry, visible: entry.permKey === null || perms[entry.permKey] };
       }
-      const permitidos = entry.items.filter((item) => perms[item.permKey]);
+      // Una sección puede limitar qué maestros se ven (area.maestros); sin eso se ven todos.
+      const limite = entry.key === "maestros" ? area?.maestros : null;
+      const permitidos = entry.items.filter((item) => perms[item.permKey] && (!limite || limite.includes(item.key)));
       // Las secciones con `ordenFijo` conservan el orden en que están escritas; el resto sale alfabético.
       const items = entry.ordenFijo ? permitidos : permitidos.sort((a, b) => a.label.localeCompare(b.label, "es"));
       return { ...entry, items, visible: perms[entry.permKey] && items.length > 0 };
