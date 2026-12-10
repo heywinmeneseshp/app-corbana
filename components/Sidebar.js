@@ -77,6 +77,7 @@ const NAV = [
       { key: "productos", label: "Productos", icon: FiBox, permKey: "productos", href: "/maestros/productos" },
       { key: "gruposFinca", label: "Grupos de Finca", icon: GiFarmTractor, permKey: "gruposFinca", href: "/maestros/grupos-finca" },
       { key: "transportadoras", label: "Transportadoras", icon: FiTruck, permKey: "transportadoras", href: "/maestros/transportadoras" },
+      { key: "sanidadPistas", label: "Pistas", icon: FiSend, permKey: "sanidadPistas", href: "/sanidad-vegetal/pistas" },
       { key: "zonas", label: "Zonas", icon: FiMapPin, permKey: "zonas", href: "/maestros/zonas" },
       { key: "areaLoteConfig", label: "Área de Lotes", icon: FiMap, permKey: "areaLoteConfig", href: "/maestros/area-lotes-config" },
       { key: "usuarios", label: "Usuarios", icon: FiUsers, permKey: "usuarios", href: "/maestros/usuarios" },
@@ -162,7 +163,6 @@ const NAV = [
     ],
   },
   // Sueltos (sin grupo) dentro de Sanidad Vegetal.
-  { type: "link", key: "sanidadPistas", label: "Pistas", icon: FiSend, permKey: "sanidadPistas", href: "/sanidad-vegetal/pistas" },
   { type: "link", key: "sanidadColaboradores", label: "Colaboradores", icon: FiUsers, permKey: "sanidadColaboradores", href: "/sanidad-vegetal/colaboradores" },
   {
     type: "section",
