@@ -442,7 +442,7 @@ export default function IndicadoresEvaluaciones() {
 
           {/* Detalle por finca / lote + hojas por edad */}
           <div className="row g-3">
-            <div className="col-12 col-lg-7">
+            <div className="col-12">
               <div className="d-flex align-items-center justify-content-between gap-2 mb-2 flex-wrap">
                 <h3 className="h6 fw-semibold mb-0 d-flex align-items-center gap-2" style={{ color: "#0f172a" }}>
                   <span
@@ -468,7 +468,7 @@ export default function IndicadoresEvaluaciones() {
                   </button>
                 )}
               </div>
-              <div className="table-responsive rounded-4 border overflow-hidden" style={{ borderColor: "#e2e8f0" }}>
+              <div className="table-responsive rounded-4 border" style={{ borderColor: "#e2e8f0" }}>
                 <table className="table table-sm table-hover mb-0 align-middle tabla-niveles" style={{ fontSize: "0.82rem" }}>
                   <thead
                     style={{
@@ -523,7 +523,7 @@ export default function IndicadoresEvaluaciones() {
               </p>
             </div>
 
-            <div className="col-12 col-lg-5">
+            <div className="col-12 col-xl-6">
               <h3 className="h6 fw-semibold mb-2 d-flex align-items-center gap-2" style={{ color: "#0f172a" }}>
                 <span
                   className="rounded-circle d-inline-flex align-items-center justify-content-center"
@@ -533,7 +533,7 @@ export default function IndicadoresEvaluaciones() {
                 </span>
                 Hojas promedio por edad de la planta
               </h3>
-              <div className="table-responsive rounded-4 border overflow-hidden" style={{ borderColor: "#e2e8f0" }}>
+              <div className="table-responsive rounded-4 border" style={{ borderColor: "#e2e8f0" }}>
                 <table className="table table-hover mb-0 align-middle">
                   <thead
                     style={{
