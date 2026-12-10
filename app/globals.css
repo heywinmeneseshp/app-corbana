@@ -366,3 +366,81 @@ body {
     flex-wrap: wrap;
   }
 }
+
+/* Bordes poco redondeados en toda la app (las clases rounded-3/4/pill de Bootstrap redondeaban mucho). */
+.rounded-3,
+.rounded-4,
+.rounded-5,
+.card,
+.modal-shell,
+.btn,
+.form-control,
+.form-select,
+.input-group-text,
+.dropdown-menu,
+.alert,
+.list-group,
+.nav-link {
+  border-radius: 6px !important;
+}
+.rounded-start-3 {
+  border-top-left-radius: 6px !important;
+  border-bottom-left-radius: 6px !important;
+}
+.rounded-end-3 {
+  border-top-right-radius: 6px !important;
+  border-bottom-right-radius: 6px !important;
+}
+.input-group > :not(:first-child) {
+  border-top-left-radius: 0 !important;
+  border-bottom-left-radius: 0 !important;
+}
+.input-group > :not(:last-child) {
+  border-top-right-radius: 0 !important;
+  border-bottom-right-radius: 0 !important;
+}
+
+/* Celular: todo más compacto (campos, botones, tarjetas y espacios). */
+@media (max-width: 767.98px) {
+  main .form-control,
+  main .form-select,
+  .modal-shell .form-control,
+  .modal-shell .form-select {
+    padding-top: 0.3rem;
+    padding-bottom: 0.3rem;
+    font-size: 0.85rem;
+    min-height: 0;
+  }
+  main .form-label,
+  .modal-shell .form-label {
+    margin-bottom: 0.2rem;
+    font-size: 0.78rem;
+  }
+  main .btn,
+  .modal-shell .btn {
+    padding: 0.25rem 0.6rem;
+    font-size: 0.8rem;
+  }
+  main .btn.btn-link,
+  .modal-shell .btn.btn-link {
+    padding: 0.25rem;
+  }
+  main .mb-4 {
+    margin-bottom: 0.85rem !important;
+  }
+  main .mb-3 {
+    margin-bottom: 0.6rem !important;
+  }
+  main .g-3,
+  main .g-4 {
+    --bs-gutter-x: 0.6rem;
+    --bs-gutter-y: 0.6rem;
+  }
+  :is(.tabla-tarjetas-movil, table[data-tarjetas]) tbody tr:has(> td[data-label]) {
+    padding: 0.45rem 0.6rem;
+    border-bottom-width: 4px;
+  }
+  main .card-body {
+    padding: 0.6rem;
+  }
+}
