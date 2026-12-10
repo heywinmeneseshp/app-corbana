@@ -57,9 +57,10 @@ export default function ReportesTabs() {
           background: #166534;
         }
         .reportes-tab.activo {
-          color: #166534;
+          color: #fff;
+          background: #166534;
           font-weight: 600;
-          border-bottom-color: #16a34a;
+          border-bottom-color: #166534;
         }
       `}</style>
     </div>
