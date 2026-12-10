@@ -51,7 +51,7 @@ function HectareasPorMedio({ historico }) {
   filas = i0 < 0 ? [] : filas.slice(i0).map((f) => ({ ...f, ...Object.fromEntries(medios.map((m) => [m, Math.round(f[m] * 100) / 100])) }));
   return (
     <div className="card border-0 shadow-sm rounded-4 p-3 h-100">
-      <div className="d-flex align-items-center gap-2 mb-2">
+      <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
         <span className="fw-semibold small">Hectáreas asperjadas por medio</span>
         <div className="btn-group btn-group-sm ms-auto">
           <button type="button" className={`btn btn-sm ${!porMes ? "btn-brand" : "btn-outline-secondary"}`} onClick={() => setPorMes(false)}>
@@ -63,7 +63,7 @@ function HectareasPorMedio({ historico }) {
         </div>
       </div>
       {filas.length ? (
-        <div style={{ height: 300 }}>
+        <div className="grafico-movil" style={{ height: 300 }}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={filas} margin={{ top: 10, right: 10, left: 0, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} />
@@ -200,7 +200,7 @@ function Tabla({
 }) {
   return (
     <div className="card border-0 shadow-sm rounded-4 p-3 h-100">
-      <div className="d-flex align-items-center gap-2 mb-2">
+      <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
         <span
           className={`fw-semibold small ${onTitulo ? "text-primary" : ""}`}
           onClick={onTitulo}
@@ -476,7 +476,7 @@ export default function ProductividadSanidad({
   const a = d?.aspersion;
   return (
     <div className="mt-3">
-      <div className="d-flex align-items-center gap-2 mb-2">
+      <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
         <FiActivity className="text-success" />
         <span className="fw-semibold">{TITULOS[vista]}</span>
         {d?.periodo && (

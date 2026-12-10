@@ -78,7 +78,7 @@ export default function AreasAsperjadasSemana({ anio, hastaSemana, fincaUuid }) 
   const serie = !datos ? null : agrupar === "mes" ? porMes(datos) : datos.map((d) => ({ ...d, etiqueta: d.semanaCodigo }));
   return (
     <div className="card border-0 shadow-sm rounded-4 p-3 mt-3">
-      <div className="d-flex align-items-center gap-2 mb-2">
+      <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
         <FiDroplet className="text-primary" />
         <span className="fw-semibold">Áreas asperjadas por {agrupar}</span>
         <FiInfo
@@ -103,7 +103,7 @@ export default function AreasAsperjadasSemana({ anio, hastaSemana, fincaUuid }) 
       {error && <div className="small text-danger">{error}</div>}
       {datos && datos.length === 0 && <div className="small text-secondary">No hay aspersiones en {anio}.</div>}
       {datos && datos.length > 0 && (
-        <div style={{ height: 260 }}>
+        <div className="grafico-movil" style={{ height: 260 }}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={serie} margin={{ top: 42, right: 8, left: -10, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} />

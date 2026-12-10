@@ -41,7 +41,7 @@ export default function CiclosPorFinca({ anio, hastaSemana, fincaUuid, onVerDeta
   const promedio = datos?.length ? datos.reduce((a, d) => a + d.ciclos, 0) / datos.length : null;
   return (
     <div className="card border-0 shadow-sm rounded-4 p-3 mt-3">
-      <div className="d-flex align-items-center gap-2 mb-2">
+      <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
         <FiRepeat className="text-primary" />
         <span className="fw-semibold">Ciclos por finca ({periodo === "52" ? "últimas 52 semanas" : `${anio}${hastaSemana ? ` hasta S${hastaSemana}` : ""}`}
           {semanasReales != null && semanasReales < 52 ? ` · datos de ${semanasReales} semana${semanasReales === 1 ? "" : "s"}` : ""})</span>
@@ -63,7 +63,7 @@ export default function CiclosPorFinca({ anio, hastaSemana, fincaUuid, onVerDeta
       {!datos && !error && <div className="small text-secondary">Cargando...</div>}
       {datos && datos.length === 0 && <div className="small text-secondary">No hay comprobantes en {periodo === "52" ? "las últimas 52 semanas" : anio}.</div>}
       {datos && datos.length > 0 && (
-        <div style={{ height: 280 }}>
+        <div className="grafico-movil" style={{ height: 280 }}>
           <ResponsiveContainer width="100%" height="100%">
             <BarChart data={datos} margin={{ top: 18, right: 8, left: -18, bottom: 0 }}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} />

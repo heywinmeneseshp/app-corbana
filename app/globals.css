@@ -324,3 +324,14 @@ body {
     display: none !important;
   }
 }
+
+/* Gráficos en el celular: conservan un ancho mínimo legible y se desplazan de lado en vez de apretar las barras. */
+@media (max-width: 767.98px) {
+  .grafico-movil {
+    overflow-x: auto;
+    overflow-y: hidden;
+  }
+  .grafico-movil > .recharts-responsive-container {
+    min-width: 620px;
+  }
+}
