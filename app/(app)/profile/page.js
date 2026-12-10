@@ -245,8 +245,8 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="p-4 p-md-5">
-      <div className="mb-4">
+    <div className="p-3 p-md-4">
+      <div className="mb-3">
         <h1 className="fw-bold h3 mb-1">Mi Perfil</h1>
         <p className="text-secondary mb-0">
           @<strong>{user?.usuario}</strong>
