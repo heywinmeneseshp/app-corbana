@@ -543,35 +543,6 @@ export default function Sidebar() {
         </button>
       )}
 
-      {area && (
-        <div className={collapsed ? "px-2 mb-2" : "px-3 mb-2"}>
-          <button
-            type="button"
-            onClick={pedirArea}
-            className="btn btn-sm w-100 d-flex align-items-center justify-content-between gap-2 rounded-3 text-white"
-            style={{ background: "rgba(255,255,255,0.08)", border: `1px solid ${area.color}`, borderLeftWidth: 4 }}
-            title="Cambiar de sección"
-          >
-            {collapsed ? (
-              <FiRepeat size={14} className="mx-auto" />
-            ) : (
-              <>
-                <span className="text-truncate text-start">
-                  <span className="d-block text-white-50" style={{ fontSize: "0.65rem", lineHeight: 1.1 }}>
-                    Sección
-                  </span>
-                  <span className="fw-semibold" style={{ fontSize: "0.85rem" }}>
-                    {area.label}
-                  </span>
-                </span>
-                <span className="d-inline-flex align-items-center gap-1 text-white-50" style={{ fontSize: "0.72rem" }}>
-                  <FiRepeat size={12} /> Cambiar
-                </span>
-              </>
-            )}
-          </button>
-        </div>
-      )}
       {!collapsed && (
         <div className="px-3 mt-1">
           <div className="position-relative">

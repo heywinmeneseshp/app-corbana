@@ -9,6 +9,7 @@ import PreviewRolBanner from "@/components/PreviewRolBanner";
 import EvaluacionesPorRevisar from "@/components/EvaluacionesPorRevisar";
 import AyudaPagina from "@/components/AyudaPagina";
 import SelectorArea from "@/components/SelectorArea";
+import BarraSeccion from "@/components/BarraSeccion";
 
 export default function AppLayout({ children }) {
   const router = useRouter();
@@ -39,12 +40,15 @@ export default function AppLayout({ children }) {
       <PreviewRolBanner />
       <div className="d-flex" style={{ flex: "1 1 auto", minHeight: 0 }}>
         <Sidebar />
-        <main
-          className="flex-grow-1 min-w-0"
-          style={{ backgroundColor: "var(--brand-50)", overflowX: "hidden", overflowY: "auto" }}
-        >
-          <SelectorArea>{children}</SelectorArea>
-        </main>
+        <div className="flex-grow-1 min-w-0 d-flex flex-column" style={{ minHeight: 0 }}>
+          <BarraSeccion />
+          <main
+            className="flex-grow-1 min-w-0"
+            style={{ backgroundColor: "var(--brand-50)", overflowX: "hidden", overflowY: "auto", minHeight: 0 }}
+          >
+            <SelectorArea>{children}</SelectorArea>
+          </main>
+        </div>
       </div>
       <PrecipitacionDiariaModal onEstado={setLluvia} />
       <AreaLoteModal bloqueado={lluvia !== false} onEstado={setAreas} />
