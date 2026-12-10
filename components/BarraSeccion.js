@@ -19,7 +19,6 @@ export default function BarraSeccion() {
   return (
     <div className="d-flex align-items-center justify-content-between px-4 text-white flex-shrink-0" style={{ background: "#166534", height: 52 }}>
       <div className="d-flex align-items-center gap-2">
-        <span style={{ width: 4, height: 26, borderRadius: 2, background: area.color === "#15803d" ? "#4ade80" : area.color }} />
         <span className="small text-white-50">Sección</span>
         <span className="fw-semibold">{area.label}</span>
       </div>
