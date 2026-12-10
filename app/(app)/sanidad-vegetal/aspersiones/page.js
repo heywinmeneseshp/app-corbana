@@ -2324,7 +2324,7 @@ export default function AspersionesPage() {
                 {hasPermission("sanidad_vegetal.aspersiones.crear") && (
                   <button
                     type="button"
-                    className="btn btn-sm btn-outline-secondary rounded-3 d-flex align-items-center gap-2"
+                    className="btn btn-sm btn-outline-secondary rounded-3 d-none d-md-flex align-items-center gap-2"
                     onClick={openCargueModal}
                     title="Programar varias aspersiones desde un archivo Excel/CSV"
                   >
