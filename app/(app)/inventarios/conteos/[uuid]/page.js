@@ -284,7 +284,7 @@ export default function ConteoDetallePage() {
 
         <div className="card border-0 shadow-sm rounded-4 overflow-hidden mb-3">
           <div className="table-responsive">
-            <table className="table table-sm table-hover mb-0 align-middle small">
+            <table className="table table-sm table-hover mb-0 align-middle small tabla-tarjetas-movil">
               <thead className="table-light">
                 <tr>
                   <th>Código</th>
@@ -292,7 +292,7 @@ export default function ConteoDetallePage() {
                   <th>Categoría</th>
                   <th className="text-center">Unidad</th>
                   {!ciego && <th className="text-end">{conteo.estado === "BORRADOR" ? "Saldo sistema" : "Saldo al cierre"}</th>}
-                  <th className="text-center" style={{ minWidth: 170 }}>
+                  <th className="text-center" >
                     Contado
                   </th>
                   {!ciego && <th className="text-end">Diferencia</th>}
@@ -313,7 +313,7 @@ export default function ConteoDetallePage() {
                           min={0}
                           step="any"
                           className="form-control form-control-sm rounded-1 text-end"
-                          style={{ minWidth: 150 }}
+                          style={{ minWidth: 0, maxWidth: 170, marginLeft: "auto" }}
                           value={valores[l.articuloUuid] ?? ""}
                           onChange={(e) => cambiar(l.articuloUuid, e.target.value)}
                         />
@@ -349,7 +349,7 @@ export default function ConteoDetallePage() {
             ) : (
               <span />
             )}
-            <div className="d-flex gap-2">
+            <div className="d-flex flex-wrap gap-2">
               {puedeCrear && (
                 <button type="button" className="btn btn-outline-success btn-sm rounded-1 d-inline-flex align-items-center gap-1" disabled={guardando || sucios.size === 0} onClick={guardar}>
                   <FiSave /> {guardando ? "Guardando..." : `Guardar${sucios.size > 0 ? ` (${sucios.size})` : ""}`}
@@ -373,7 +373,7 @@ export default function ConteoDetallePage() {
               <span />
             )}
             {puedeAprobar ? (
-              <div className="d-flex gap-2">
+              <div className="d-flex flex-wrap gap-2">
                 <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" onClick={devolver}>
                   Devolver para corregir
                 </button>

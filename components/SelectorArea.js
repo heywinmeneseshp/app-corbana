@@ -173,7 +173,19 @@ const CSS = `
 .sa-card:hover .sa-desc { color: #4b5563; }
 @media (prefers-reduced-motion: reduce) { .sa-card, .sa-card::before, .sa-icon, .sa-graf, .sa-desc { transition: none; } .sa-card:hover { transform: none; } }
 @media (max-width: 960px) { .sa-grid > .sa-card { flex-basis: calc((100% - 20px) / 2); } }
-@media (max-width: 620px) { .sa-grid > .sa-card { flex-basis: 100%; } .sa-card { min-height: 175px; padding: 24px 20px 22px; } }
+/* Celular: dos columnas compactas, alto natural (se hace scroll vertical si no caben), sin la descripción. */
+@media (max-width: 620px) {
+  .sa-grid { gap: 10px; align-content: flex-start; flex: 0 0 auto; }
+  .sa-grid > .sa-card { flex-basis: calc((100% - 10px) / 2); }
+  .sa-card { min-height: 112px; padding: 12px 12px 12px; }
+  .sa-card:hover { transform: none; }
+  .sa-icon { top: 10px; right: auto; left: 12px; width: 38px; height: 38px; border-radius: 8px; }
+  .sa-icon svg { width: 20px; height: 20px; }
+  .sa-badge { top: 10px; left: auto; right: 10px; font-size: 9px; }
+  .sa-title { font-size: 14px; padding-right: 0; margin: auto 0 0; }
+  .sa-desc { display: none; }
+  .sa-graf { width: 90px; height: 62px; opacity: .5; }
+}
 `;
 
 // Se muestra dentro de la app (con el menú lateral), en lugar de la página, mientras no se haya elegido sección.
@@ -200,9 +212,9 @@ export default function SelectorArea({ children = null }) {
   };
 
   return (
-    <div className="d-flex flex-column" style={{ background: "#f4f6f5", height: "100%", minHeight: 620 }}>
+    <div className="d-flex flex-column" style={{ background: "#f4f6f5", height: "100%", overflowY: "auto" }}>
       <style>{CSS}</style>
-      <div className="px-4 py-4 flex-grow-1 d-flex flex-column" style={{ minHeight: 0 }}>
+      <div className="px-2 py-3 px-md-4 py-md-4 flex-grow-1 d-flex flex-column" style={{ minHeight: 0 }}>
         <div className="sa-grid" aria-label="Secciones del sistema">
           {areasVisibles().map((a) => (
             <button key={a.key} type="button" className={`sa-card t-${TEMA[a.key] || "green"}`} onClick={() => elegir(a.key)} aria-label={`Abrir la sección ${a.label}`}>

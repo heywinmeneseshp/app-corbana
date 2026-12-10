@@ -159,7 +159,7 @@ export default function ConteosPage() {
             </h1>
             <p className="text-secondary mb-0">Toma de inventario físico por almacén.</p>
           </div>
-          <div className="d-flex gap-2">
+          <div className="d-flex flex-wrap gap-2">
             <button
               type="button"
               className="btn btn-outline-secondary btn-sm rounded-1 d-inline-flex align-items-center gap-1"
@@ -209,7 +209,7 @@ export default function ConteosPage() {
         {!cargando && items.length > 0 && (
           <div className="card border-0 shadow-sm rounded-4 overflow-hidden">
             <div className="table-responsive">
-              <table className="table table-sm table-hover mb-0 align-middle small text-center">
+              <table className="table table-sm table-hover mb-0 align-middle small text-center tabla-tarjetas-movil">
                 <thead className="table-light">
                   <tr>
                     <th>Conteo</th>
