@@ -194,3 +194,60 @@ body {
     line-height: 1.3 !important;
   }
 }
+
+/* Tablas que en el celular se ven como tarjetas: cada fila es una tarjeta y cada celda muestra su título (data-label).
+   Las filas sin data-label (mensajes, detalles desplegados) ocupan todo el ancho. */
+@media (max-width: 767.98px) {
+  .tabla-tarjetas-movil thead {
+    display: none;
+  }
+  .tabla-tarjetas-movil,
+  .tabla-tarjetas-movil tbody,
+  .tabla-tarjetas-movil tr,
+  .tabla-tarjetas-movil td {
+    display: block;
+    width: 100%;
+  }
+  .tabla-tarjetas-movil tbody tr:has(> td[data-label]) {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    column-gap: 0.75rem;
+    padding: 0.6rem 0.75rem;
+    border-bottom: 6px solid var(--brand-50, #f3f8f4);
+    font-size: 0.8rem;
+  }
+  .tabla-tarjetas-movil td[data-label] {
+    border: 0 !important;
+    padding: 0.15rem 0 !important;
+    white-space: normal !important;
+    text-align: left !important;
+  }
+  .tabla-tarjetas-movil td[data-label]::before {
+    content: attr(data-label);
+    display: block;
+    font-size: 0.66rem;
+    color: #94a3b8;
+    text-transform: uppercase;
+    letter-spacing: 0.03em;
+  }
+  /* Finca y mezcla, que son largas, a todo el ancho. */
+  .tabla-tarjetas-movil td[data-label="Finca"],
+  .tabla-tarjetas-movil td[data-label="Mezcla"] {
+    grid-column: 1 / -1;
+  }
+  .tabla-tarjetas-movil td.celda-acciones {
+    grid-column: 1 / -1;
+    border: 0 !important;
+    border-top: 1px solid #eef2f0 !important;
+    margin-top: 0.35rem;
+    padding: 0.35rem 0 0 !important;
+  }
+  .tabla-tarjetas-movil td.celda-acciones > div {
+    justify-content: flex-start !important;
+    flex-wrap: wrap;
+  }
+  /* Íconos de acción más fáciles de tocar con el dedo. */
+  .tabla-tarjetas-movil td.celda-acciones .btn {
+    padding: 0.4rem !important;
+  }
+}

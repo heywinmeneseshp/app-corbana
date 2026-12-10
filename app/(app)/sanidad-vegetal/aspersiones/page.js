@@ -2345,7 +2345,7 @@ export default function AspersionesPage() {
 
         <div className="card border-0 rounded-2 overflow-hidden" style={{ boxShadow: "0 1px 3px rgba(0,0,0,.06)" }}>
           <div className="table-responsive">
-            <table className="table table-sm table-hover mb-0 align-middle" style={{ fontSize: "0.72rem" }}>
+            <table className="table table-sm table-hover mb-0 align-middle tabla-tarjetas-movil" style={{ fontSize: "0.72rem" }}>
               <thead>
                 <tr className="table-light text-secondary" style={{ borderBottom: "1px solid #e9ecef" }}>
                   <th className="fw-medium text-nowrap">Semana</th>
@@ -2383,16 +2383,16 @@ export default function AspersionesPage() {
                     return (
                       <Fragment key={a.uuid}>
                       <tr style={{ cursor: "pointer" }} title="Ver el detalle de la aspersión" onClick={() => abrirDetalle(a)}>
-                        <td className="fw-medium text-nowrap">{a.semana?.codigo || "—"}</td>
-                        <td className="text-nowrap">{a.fecha}</td>
-                        <td >{a.finca?.nombre || "—"}</td>
+                        <td data-label="Semana" className="fw-medium text-nowrap">{a.semana?.codigo || "—"}</td>
+                        <td data-label="Fecha" className="text-nowrap">{a.fecha}</td>
+                        <td data-label="Finca" >{a.finca?.nombre || "—"}</td>
                         {/* En la tabla, el nombre interno; el comercial (el del PDF) al pasar el cursor. */}
-                        <td className="text-secondary" style={{ lineHeight: 1.25 }} title={a.mezcla?.nombre ? `Nombre comercial: ${a.mezcla.nombre}` : undefined}>
+                        <td data-label="Mezcla" className="text-secondary" style={{ lineHeight: 1.25 }} title={a.mezcla?.nombre ? `Nombre comercial: ${a.mezcla.nombre}` : undefined}>
                           {a.mezcla?.articuloElaborado?.nombre || a.mezcla?.nombre || a.mezcla?.codigo || "—"}
                         </td>
-                        <td className="text-secondary text-nowrap">{a.medio === "DRON" ? "Dron" : a.medio === "AVION" ? "Avión" : a.medio === "TERRESTRE" ? "Terrestre" : "—"}</td>
-                        <td className="text-secondary text-center">{a.diasDesdeUltima != null ? a.diasDesdeUltima : "—"}</td>
-                        <td className="text-secondary">
+                        <td data-label="Vehículo" className="text-secondary text-nowrap">{a.medio === "DRON" ? "Dron" : a.medio === "AVION" ? "Avión" : a.medio === "TERRESTRE" ? "Terrestre" : "—"}</td>
+                        <td data-label="Intervalo" className="text-secondary text-center">{a.diasDesdeUltima != null ? a.diasDesdeUltima : "—"}</td>
+                        <td data-label="Número" className="text-secondary">
                           {a.numero}
                           {a.partesCiclo > 1 && (
                             <button
@@ -2409,16 +2409,16 @@ export default function AspersionesPage() {
                             </button>
                           )}
                         </td>
-                        <td className="text-secondary">{Number(a.hectareas).toFixed(2)}</td>
-                        <td className="text-secondary text-nowrap">
+                        <td data-label="Hectáreas" className="text-secondary">{Number(a.hectareas).toFixed(2)}</td>
+                        <td data-label="Cantidad" className="text-secondary text-nowrap">
                           {Math.round(Number(a.cantidadCalculada)).toLocaleString("es-CO")} {a.mezcla?.unidadRendimiento?.simbolo || ""}
                         </td>
-                        <td >
+                        <td data-label="Estado" >
                           <span className="badge rounded-pill small" style={{ backgroundColor: info.bg, color: info.color }}>
                             {info.label}
                           </span>
                         </td>
-                        <td onClick={(e) => e.stopPropagation()} style={{ cursor: "default" }}>
+                        <td className="celda-acciones" onClick={(e) => e.stopPropagation()} style={{ cursor: "default" }}>
                           <div className="d-flex justify-content-end gap-1 flex-nowrap">
                             <button
                               type="button"
