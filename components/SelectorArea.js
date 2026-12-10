@@ -127,10 +127,11 @@ const GRAFICOS = {
 };
 
 const CSS = `
-.sa-grid { width: 100%; max-width: 1180px; margin: 0 auto; display: flex; flex-wrap: wrap; justify-content: center; gap: 24px; }
-.sa-grid > .sa-card { flex: 0 0 calc((100% - 48px) / 3); }
+/* Las filas se reparten el alto disponible (align-content: stretch) para que las tarjetas llenen la pantalla. */
+.sa-grid { width: 100%; max-width: 1180px; margin: 0 auto; flex: 1 1 auto; min-height: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: stretch; gap: 20px; }
+.sa-grid > .sa-card { flex: 0 0 calc((100% - 40px) / 3); }
 .sa-card { --ac: #16a34a; --ac2: #4ade80; --acbg: rgba(22,163,74,.09); position: relative; background: #fff; border: 1px solid #e5e7eb; border-radius: 8px;
-  box-shadow: 0 2px 6px rgba(15,23,42,.06); padding: 28px 22px 24px; min-height: 200px; display: flex; flex-direction: column; align-items: flex-start;
+  box-shadow: 0 2px 6px rgba(15,23,42,.06); padding: 28px 22px 24px; min-height: 150px; display: flex; flex-direction: column; align-items: flex-start;
   text-align: left; cursor: pointer; overflow: hidden; width: 100%;
   transition: transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s cubic-bezier(.22,1,.36,1), border-color .25s ease; }
 .sa-card.t-blue { --ac: #0284c7; --ac2: #38bdf8; --acbg: rgba(2,132,199,.09); }
@@ -154,7 +155,7 @@ const CSS = `
 .sa-desc { font-size: 13px; color: #6b7280; line-height: 1.5; margin: 0; position: relative; z-index: 2; padding-right: 60px; transition: color .2s ease; }
 .sa-card:hover .sa-desc { color: #4b5563; }
 @media (prefers-reduced-motion: reduce) { .sa-card, .sa-card::before, .sa-icon, .sa-graf, .sa-desc { transition: none; } .sa-card:hover { transform: none; } }
-@media (max-width: 960px) { .sa-grid > .sa-card { flex-basis: calc((100% - 24px) / 2); } }
+@media (max-width: 960px) { .sa-grid > .sa-card { flex-basis: calc((100% - 20px) / 2); } }
 @media (max-width: 620px) { .sa-grid > .sa-card { flex-basis: 100%; } .sa-card { min-height: 175px; padding: 24px 20px 22px; } }
 `;
 
@@ -183,7 +184,7 @@ export default function SelectorArea({ children = null }) {
   };
 
   return (
-    <div className="d-flex flex-column" style={{ background: "#f4f6f5", minHeight: "100%" }}>
+    <div className="d-flex flex-column" style={{ background: "#f4f6f5", height: "100%", minHeight: 620 }}>
       <style>{CSS}</style>
       <div className="d-flex align-items-center px-4 text-white" style={{ background: "#166534", height: 52, fontSize: "0.9rem", fontWeight: 400, opacity: 0.95, position: "sticky", top: 0, zIndex: 5 }}>
         <span>
@@ -195,7 +196,7 @@ export default function SelectorArea({ children = null }) {
           Selecciona la sección con la que deseas trabajar
         </span>
       </div>
-      <div className="px-4 py-4 flex-grow-1 d-flex flex-column justify-content-center">
+      <div className="px-4 py-4 flex-grow-1 d-flex flex-column" style={{ minHeight: 0 }}>
         <div className="sa-grid" aria-label="Secciones del sistema">
           {AREAS.map((a) => (
             <button key={a.key} type="button" className={`sa-card t-${TEMA[a.key] || "green"}`} onClick={() => elegir(a.key)} aria-label={`Abrir la sección ${a.label}`}>
@@ -213,7 +214,7 @@ export default function SelectorArea({ children = null }) {
             </button>
           ))}
         </div>
-        <p className="text-center small mt-4 mb-0" style={{ color: "#64748b" }}>
+        <p className="text-center small mt-3 mb-0" style={{ color: "#64748b" }}>
           Maestros y Configuración están disponibles en todas las secciones. Puedes cambiar de sección desde el menú.
         </p>
       </div>
