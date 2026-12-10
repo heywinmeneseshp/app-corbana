@@ -57,6 +57,7 @@ import { hasPermission } from "@/lib/auth";
 import { esAdministrador } from "@/lib/laborEstados";
 import { useMarca } from "@/lib/marca";
 import AppLogo from "@/components/AppLogo";
+import { EVENTO_MENU_MOVIL, useEsMovil } from "@/lib/menuMovil";
 import { areasVisibles, EVENTO_AREA, NAV_COMUNES, areaPorKey, conInicio, getArea, pedirArea, setArea } from "@/lib/areas";
 
 const ICONO_AREA = { sanidad: FiDroplet, inventarios: FiPackage, fincas: FiMap, comercializadora: GiCargoShip, rrhh: FiUsers, clima: FiCloud, reportes: FiBarChart2, maestros: FiDatabase };
@@ -341,7 +342,22 @@ export default function Sidebar() {
     }
     return inicial;
   });
-  const [collapsed, setCollapsed] = useState(false);
+  const [collapsedGuardado, setCollapsed] = useState(false);
+  // Celular: el menú es un panel que se abre con el botón ☰ del banner; nunca va contraído.
+  const esMovil = useEsMovil();
+  const [abiertoMovil, setAbiertoMovil] = useState(false);
+  const collapsed = esMovil ? false : collapsedGuardado;
+  useEffect(() => {
+    const abrir = (e) => setAbiertoMovil(Boolean(e.detail));
+    window.addEventListener(EVENTO_MENU_MOVIL, abrir);
+    return () => window.removeEventListener(EVENTO_MENU_MOVIL, abrir);
+  }, []);
+  // Al cambiar de página se cierra.
+  const [rutaAnterior, setRutaAnterior] = useState(pathname);
+  if (rutaAnterior !== pathname) {
+    setRutaAnterior(pathname);
+    setAbiertoMovil(false);
+  }
   const [perms, setPerms] = useState(null); // null hasta montar en cliente, evita parpadeo/mismatch
   const [busqueda, setBusqueda] = useState("");
 
@@ -531,7 +547,10 @@ export default function Sidebar() {
       .filter((entry) => entry.visible);
   }, [secciones, query]);
 
-  if (!perms) return <aside className="flex-shrink-0" style={{ width, backgroundColor: "var(--brand-900)" }} />;
+  if (!perms) return esMovil ? null : <aside className="flex-shrink-0" style={{ width, backgroundColor: "var(--brand-900)" }} />;
+  const estiloMovil = esMovil
+    ? { position: "fixed", left: 0, top: 0, bottom: 0, height: "100dvh", width: "min(18rem, 85vw)", zIndex: 1060, transform: abiertoMovil ? "none" : "translateX(-100%)", transition: "transform .2s ease", boxShadow: abiertoMovil ? "0 0 24px rgba(0,0,0,.35)" : "none" }
+    : {};
 
   const label = (text) => (!collapsed ? text : null);
   const buscando = query.length > 0;
@@ -539,9 +558,13 @@ export default function Sidebar() {
   const toggleSection = (key) => setOpenSections((prev) => ({ ...prev, [key]: !prev[key] }));
 
   return (
+    <>
+    {esMovil && abiertoMovil && (
+      <div onClick={() => setAbiertoMovil(false)} style={{ position: "fixed", inset: 0, background: "rgba(15,23,42,.45)", zIndex: 1055 }} aria-hidden="true" />
+    )}
     <aside
       className="d-flex flex-column flex-shrink-0"
-      style={{ width, backgroundColor: "var(--brand-900)", transition: "width .15s", height: "100%", position: "sticky", top: 0 }}
+      style={{ width, backgroundColor: "var(--brand-900)", transition: "width .15s", height: "100%", position: "sticky", top: 0, ...estiloMovil }}
     >
       <div className={`d-flex align-items-center text-white py-4 ${collapsed ? "justify-content-center px-2" : "justify-content-between px-4"}`}>
         <div className="d-flex align-items-center gap-2">
@@ -551,9 +574,9 @@ export default function Sidebar() {
         {!collapsed && (
           <button
             type="button"
-            onClick={toggleCollapsed}
+            onClick={esMovil ? () => setAbiertoMovil(false) : toggleCollapsed}
             className="btn btn-sm btn-link text-white-50 p-0"
-            title="Ocultar menú"
+            title={esMovil ? "Cerrar menú" : "Ocultar menú"}
           >
             <FiChevronLeft size={18} />
           </button>
@@ -613,6 +636,7 @@ export default function Sidebar() {
                 title={a.label}
                 onClick={() => {
                   setArea(a.key);
+                  setAbiertoMovil(false);
                   router.push(conInicio(a) ? "/" : a.entrada || "/");
                 }}
               >
@@ -696,5 +720,6 @@ export default function Sidebar() {
         }
       `}</style>
     </aside>
+    </>
   );
 }

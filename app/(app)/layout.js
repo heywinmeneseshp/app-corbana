@@ -36,7 +36,7 @@ export default function AppLayout({ children }) {
   // nivel, "main" es el único que scrollea (overflowY auto), Sidebar y el
   // banner quedan fijos arriba sin necesidad de position:sticky.
   return (
-    <div className="d-flex flex-column" style={{ height: "100vh" }}>
+    <div className="d-flex flex-column" style={{ height: "100dvh" }}>
       <PreviewRolBanner />
       <div className="d-flex" style={{ flex: "1 1 auto", minHeight: 0 }}>
         <Sidebar />
