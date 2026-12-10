@@ -54,8 +54,8 @@ export default function ReportesTabs() {
           transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
         }
         .reportes-tab:hover {
-          color: #166534;
-          background: #f0fdf4;
+          color: #fff;
+          background: #166534;
         }
         .reportes-tab.activo {
           color: #166534;
