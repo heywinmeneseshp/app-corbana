@@ -14,15 +14,15 @@ const ICONOS = { sanidad: FiDroplet, inventarios: FiPackage, fincas: FiMap, come
 export default function SelectorArea({ children = null }) {
   const router = useRouter();
   const { nombreApp } = useMarca();
-  const [abierto, setAbierto] = useState(false);
-  const [ultima, setUltima] = useState(null);
+  // El layout solo pinta en el cliente, así que se puede leer sessionStorage al iniciar.
+  const [abierto, setAbierto] = useState(() => !getArea());
+  const [ultima, setUltima] = useState(() => getUltimaArea());
 
   useEffect(() => {
     const revisar = () => {
       setAbierto(!getArea());
       setUltima(getUltimaArea());
     };
-    revisar();
     window.addEventListener(EVENTO_AREA, revisar);
     return () => window.removeEventListener(EVENTO_AREA, revisar);
   }, []);
