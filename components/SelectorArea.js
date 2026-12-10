@@ -195,11 +195,6 @@ export default function SelectorArea({ children = null }) {
         </span>
       </div>
       <div className="px-4 pt-4 pb-5">
-        <div className="text-center mb-4">
-          <h1 className="fw-bold mb-0" style={{ fontSize: "2rem", color: "#0f172a" }}>
-            Banarica
-          </h1>
-        </div>
         <div className="sa-grid" aria-label="Secciones del sistema">
           {AREAS.map((a) => (
             <button key={a.key} type="button" className={`sa-card t-${TEMA[a.key] || "green"}`} onClick={() => elegir(a.key)} aria-label={`Abrir la sección ${a.label}`}>
