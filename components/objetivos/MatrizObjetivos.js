@@ -325,7 +325,7 @@ export default function MatrizObjetivos({ alGuardar }) {
                 <th className="text-center text-nowrap" title="Hectáreas de fumigación de la finca (suma de sus lotes).">
                   Ha fumigación
                 </th>
-                <th className="text-center text-nowrap" title="Estaciones de evaluación: 1 por cada 50 ha de fumigación (redondeado hacia arriba). La cantidad de los objetivos de la finca es por estación.">
+                <th className="text-center text-nowrap" title="Estaciones de evaluación: 1 por cada 50 ha de fumigación (si el decimal es mayor a 0,4 sube, si no baja). La cantidad de los objetivos de la finca es por estación.">
                   Estaciones
                   <div className="fw-normal text-secondary" style={{ fontSize: "0.68rem" }}>1 por 50 ha</div>
                 </th>
