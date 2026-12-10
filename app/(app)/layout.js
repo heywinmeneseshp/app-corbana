@@ -43,14 +43,13 @@ export default function AppLayout({ children }) {
           className="flex-grow-1 min-w-0"
           style={{ backgroundColor: "var(--brand-50)", overflowX: "hidden", overflowY: "auto" }}
         >
-          {children}
+          <SelectorArea>{children}</SelectorArea>
         </main>
       </div>
       <PrecipitacionDiariaModal onEstado={setLluvia} />
       <AreaLoteModal bloqueado={lluvia !== false} onEstado={setAreas} />
       <EvaluacionesPorRevisar bloqueado={lluvia !== false || areas !== false} />
       <AyudaPagina />
-      <SelectorArea />
     </div>
   );
 }

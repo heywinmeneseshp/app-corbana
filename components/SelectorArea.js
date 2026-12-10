@@ -10,7 +10,8 @@ import { useMarca } from "@/lib/marca";
 
 const ICONOS = { sanidad: FiDroplet, inventarios: FiPackage, fincas: FiMap, comercializadora: FiTruck, clima: FiCloud, rrhh: FiUsers, reportes: FiBarChart2 };
 
-export default function SelectorArea() {
+// Se muestra dentro de la app (con el menú lateral), en lugar de la página, mientras no se haya elegido sección.
+export default function SelectorArea({ children = null }) {
   const router = useRouter();
   const { nombreApp } = useMarca();
   const [abierto, setAbierto] = useState(false);
@@ -26,7 +27,7 @@ export default function SelectorArea() {
     return () => window.removeEventListener(EVENTO_AREA, revisar);
   }, []);
 
-  if (!abierto) return null;
+  if (!abierto) return children ?? null;
   const usuario = getCurrentUser();
   const elegir = (key) => {
     setArea(key);
@@ -35,7 +36,10 @@ export default function SelectorArea() {
   };
 
   return (
-    <div className="position-fixed top-0 start-0 w-100 h-100 overflow-auto" style={{ zIndex: 2000, background: "#f8fafc" }}>
+    <div style={{ background: "#f8fafc", minHeight: "100%" }}>
+      <div className="d-flex align-items-center px-4 text-white fw-semibold" style={{ background: "#166534", height: 60, fontSize: "1.1rem", position: "sticky", top: 0, zIndex: 5 }}>
+        {nombreApp} · Secciones
+      </div>
       <div className="mx-auto px-3 py-5" style={{ maxWidth: 1120 }}>
         <div className="text-center mb-5">
           <div className="fw-bold mb-2" style={{ color: "#166534", letterSpacing: "0.3em", fontSize: "0.8rem" }}>
