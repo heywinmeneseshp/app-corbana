@@ -3,11 +3,159 @@
 // Pantalla de inicio: elige la sección con la que vas a trabajar. El menú lateral muestra solo sus módulos.
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FiDroplet, FiPackage, FiMap, FiTruck, FiBarChart2, FiCloud, FiUsers } from "react-icons/fi";
 import { AREAS, EVENTO_AREA, areaPorKey, conInicio, getArea, getUltimaArea, setArea } from "@/lib/areas";
 import { getCurrentUser } from "@/lib/auth";
 
-const ICONOS = { sanidad: FiDroplet, inventarios: FiPackage, fincas: FiMap, comercializadora: FiTruck, clima: FiCloud, rrhh: FiUsers, reportes: FiBarChart2 };
+const TEMA = { sanidad: "green", inventarios: "blue", fincas: "green", comercializadora: "green", rrhh: "teal", clima: "amber", reportes: "blue" };
+
+const ICONOS = {
+  sanidad: (
+    <>
+      <path d="M12 3C7.5 8.2 5 11.7 5 15a7 7 0 0 0 14 0c0-3.3-2.5-6.8-7-12Z" />
+      <path d="M12 18a3 3 0 0 0 3-3" />
+      <circle cx="17.5" cy="17.5" r="3.2" />
+      <path d="m19.9 19.9 1.6 1.6" />
+    </>
+  ),
+  inventarios: (
+    <>
+      <path d="M12 3 4.5 7.2v9.6L12 21l7.5-4.2V7.2L12 3Z" />
+      <path d="m4.5 7.2 7.5 4.2 7.5-4.2" />
+      <path d="M12 11.4V21" />
+    </>
+  ),
+  fincas: (
+    <>
+      <path d="M3 6.5 9 4l6 2.5L21 4v13.5L15 20l-6-2.5L3 20V6.5Z" />
+      <path d="M9 4v13.5" />
+      <path d="M15 6.5V20" />
+    </>
+  ),
+  comercializadora: (
+    <>
+      <path d="M14 17H6a2 2 0 0 1-2-2V7a2 2 0 0 1 2-2h8v12Z" />
+      <path d="M14 9h4l3 3v5h-3" />
+      <circle cx="8" cy="17" r="2" />
+      <circle cx="17" cy="17" r="2" />
+    </>
+  ),
+  rrhh: (
+    <>
+      <circle cx="9" cy="8" r="3.2" />
+      <path d="M3.5 19a5.5 5.5 0 0 1 11 0" />
+      <circle cx="17" cy="9.5" r="2.3" />
+      <path d="M15.5 19a4.2 4.2 0 0 1 5-3.5" />
+    </>
+  ),
+  clima: (
+    <>
+      <circle cx="16.5" cy="7.5" r="3" />
+      <path d="M16.5 3v1" />
+      <path d="M21 7.5h-1" />
+      <path d="M19.7 4.3l-.7.7" />
+      <path d="M8.5 19h8.5a4 4 0 0 0 .5-7.97A5.5 5.5 0 0 0 7 9.5a4.5 4.5 0 0 0-3.5 4.4A5.1 5.1 0 0 0 8.5 19Z" />
+    </>
+  ),
+  reportes: (
+    <>
+      <path d="M4 20h16" />
+      <path d="M7 16v-5" />
+      <path d="M12 16V7" />
+      <path d="M17 16v-8" />
+    </>
+  ),
+};
+
+const GRAFICOS = {
+  sanidad: (
+    <>
+      <path d="M0 72 Q22 60 40 64 T78 44 T130 30" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.28" />
+      <path d="M0 82 Q30 74 52 76 T92 60 T130 48" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.16" />
+      <circle cx="40" cy="64" r="3" fill="currentColor" opacity="0.35" />
+      <circle cx="78" cy="44" r="3" fill="currentColor" opacity="0.35" />
+      <circle cx="112" cy="33" r="3" fill="currentColor" opacity="0.35" />
+    </>
+  ),
+  inventarios: (
+    <>
+      <rect x="14" y="52" width="12" height="30" rx="2" fill="currentColor" opacity="0.16" />
+      <rect x="34" y="40" width="12" height="42" rx="2" fill="currentColor" opacity="0.22" />
+      <rect x="54" y="28" width="12" height="54" rx="2" fill="currentColor" opacity="0.28" />
+      <rect x="74" y="46" width="12" height="36" rx="2" fill="currentColor" opacity="0.22" />
+      <rect x="94" y="20" width="12" height="62" rx="2" fill="currentColor" opacity="0.34" />
+      <path d="M12 76 H116" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.3" />
+    </>
+  ),
+  fincas: (
+    <>
+      <path d="M0 70 L34 54 L64 62 L98 44 L130 52" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.28" />
+      <path d="M0 70 L34 54 L64 62 L98 44 L130 52 V90 H0 Z" fill="currentColor" opacity="0.08" />
+      <path d="M34 54 V90 M64 62 V90 M98 44 V90" stroke="currentColor" strokeWidth="1.6" opacity="0.18" />
+      <circle cx="64" cy="62" r="3" fill="currentColor" opacity="0.35" />
+    </>
+  ),
+  comercializadora: (
+    <>
+      <path d="M0 78 L26 68 L52 58 L78 40 L104 30 L130 16" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" opacity="0.3" />
+      <path d="M0 78 L26 68 L52 58 L78 40 L104 30 L130 16 V90 H0 Z" fill="currentColor" opacity="0.07" />
+      <path d="M104 30 L130 16" stroke="currentColor" strokeWidth="2" strokeDasharray="4 4" opacity="0.4" />
+      <circle cx="78" cy="40" r="3" fill="currentColor" opacity="0.35" />
+    </>
+  ),
+  rrhh: (
+    <>
+      <circle cx="70" cy="52" r="28" stroke="currentColor" strokeWidth="8" opacity="0.12" />
+      <circle cx="70" cy="52" r="28" stroke="currentColor" strokeWidth="8" opacity="0.3" strokeDasharray="105 176" strokeLinecap="round" transform="rotate(-90 70 52)" />
+      <circle cx="70" cy="52" r="12" fill="currentColor" opacity="0.1" />
+    </>
+  ),
+  clima: (
+    <>
+      <path d="M8 30 C24 30 24 58 40 58 C56 58 56 42 72 42 C88 42 88 66 104 66 C116 66 122 52 130 52" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.28" />
+      <path d="M20 78 L24 66 M40 80 L44 68 M60 78 L64 66 M80 80 L84 68 M100 78 L104 66" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.32" />
+    </>
+  ),
+  reportes: (
+    <>
+      <path d="M0 74 L30 60 L56 66 L86 40 L130 28" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.3" />
+      <rect x="20" y="64" width="10" height="20" rx="2" fill="currentColor" opacity="0.16" />
+      <rect x="50" y="56" width="10" height="28" rx="2" fill="currentColor" opacity="0.22" />
+      <rect x="80" y="46" width="10" height="38" rx="2" fill="currentColor" opacity="0.28" />
+      <rect x="110" y="36" width="10" height="48" rx="2" fill="currentColor" opacity="0.34" />
+    </>
+  ),
+};
+
+const CSS = `
+.sa-grid { width: 100%; max-width: 1180px; margin: 0 auto; display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.sa-card { --ac: #16a34a; --ac2: #4ade80; --acbg: rgba(22,163,74,.09); position: relative; background: #fff; border: 1px solid #e5e7eb; border-radius: 8px;
+  box-shadow: 0 2px 6px rgba(15,23,42,.06); padding: 28px 22px 24px; min-height: 200px; display: flex; flex-direction: column; align-items: flex-start;
+  text-align: left; cursor: pointer; overflow: hidden; width: 100%;
+  transition: transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s cubic-bezier(.22,1,.36,1), border-color .25s ease; }
+.sa-card.t-blue { --ac: #0284c7; --ac2: #38bdf8; --acbg: rgba(2,132,199,.09); }
+.sa-card.t-teal { --ac: #0d9488; --ac2: #2dd4bf; --acbg: rgba(13,148,136,.09); }
+.sa-card.t-amber { --ac: #d97706; --ac2: #fbbf24; --acbg: rgba(217,119,6,.11); }
+.sa-card::before { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 3px; transform: scaleX(0); transform-origin: left;
+  transition: transform .3s cubic-bezier(.22,1,.36,1); z-index: 3; background: linear-gradient(90deg, var(--ac), var(--ac2)); }
+.sa-card:hover::before { transform: scaleX(1); }
+.sa-card:hover { transform: translateY(-6px); box-shadow: 0 16px 32px rgba(15,23,42,.16); }
+.sa-card:focus-visible { outline: 2px solid var(--ac); outline-offset: 2px; }
+.sa-graf { position: absolute; right: -8px; bottom: -6px; width: 130px; height: 90px; pointer-events: none; opacity: .85; color: var(--ac);
+  transition: transform .35s cubic-bezier(.22,1,.36,1), opacity .35s ease; transform-origin: bottom right; }
+.sa-card:hover .sa-graf { transform: scale(1.06); opacity: 1; }
+.sa-badge { position: absolute; top: 12px; left: 22px; color: #16a34a; font-size: 10.5px; font-weight: 700; text-transform: uppercase; letter-spacing: .05em;
+  padding: 2px 0; border-bottom: 2px solid #16a34a; line-height: 1.2; z-index: 4; }
+.sa-icon { position: absolute; top: 18px; right: 20px; width: 50px; height: 50px; display: flex; align-items: center; justify-content: center; border-radius: 12px;
+  background: var(--acbg); color: var(--ac); transition: transform .28s cubic-bezier(.22,1,.36,1); z-index: 4; }
+.sa-icon svg { width: 26px; height: 26px; }
+.sa-card:hover .sa-icon { transform: scale(1.12) rotate(-4deg); }
+.sa-title { font-size: 16px; font-weight: 700; color: #111827; margin: auto 0 7px; line-height: 1.3; letter-spacing: -.01em; padding-right: 64px; position: relative; z-index: 2; }
+.sa-desc { font-size: 13px; color: #6b7280; line-height: 1.5; margin: 0; position: relative; z-index: 2; padding-right: 60px; transition: color .2s ease; }
+.sa-card:hover .sa-desc { color: #4b5563; }
+@media (prefers-reduced-motion: reduce) { .sa-card, .sa-card::before, .sa-icon, .sa-graf, .sa-desc { transition: none; } .sa-card:hover { transform: none; } }
+@media (max-width: 960px) { .sa-grid { grid-template-columns: repeat(2, 1fr); } }
+@media (max-width: 620px) { .sa-grid { grid-template-columns: 1fr; } .sa-card { min-height: 175px; padding: 24px 20px 22px; } }
+`;
 
 // Se muestra dentro de la app (con el menú lateral), en lugar de la página, mientras no se haya elegido sección.
 export default function SelectorArea({ children = null }) {
@@ -34,11 +182,12 @@ export default function SelectorArea({ children = null }) {
   };
 
   return (
-    <div style={{ background: "#f8fafc", minHeight: "100%" }}>
+    <div style={{ background: "#f4f6f5", minHeight: "100%" }}>
+      <style>{CSS}</style>
       <div className="d-flex align-items-center px-4 text-white fw-semibold" style={{ background: "#166534", height: 60, fontSize: "1.1rem", position: "sticky", top: 0, zIndex: 5 }}>
         Banarica · Secciones
       </div>
-      <div className="mx-auto px-3 pt-4 pb-5" style={{ maxWidth: 1120 }}>
+      <div className="px-4 pt-4 pb-5">
         <div className="text-center mb-4">
           <h1 className="fw-bold mb-1" style={{ fontSize: "2rem", color: "#0f172a" }}>
             Banarica
@@ -47,45 +196,24 @@ export default function SelectorArea({ children = null }) {
             {usuario?.nombre ? `Hola, ${usuario.nombre}. ` : ""}Selecciona la sección con la que deseas trabajar
           </p>
         </div>
-        <div className="row g-4 justify-content-center">
-          {AREAS.map((a) => {
-            const Icono = ICONOS[a.key];
-            return (
-              <div key={a.key} className="col-12 col-md-6 col-xl-4">
-                <button
-                  type="button"
-                  onClick={() => elegir(a.key)}
-                  className="w-100 h-100 bg-white text-center d-flex flex-column align-items-center position-relative"
-                  style={{ border: "1px solid #166534", borderRadius: 14, padding: "2.25rem 1.5rem", cursor: "pointer", transition: "box-shadow .15s, transform .15s" }}
-                  onMouseEnter={(e) => {
-                    e.currentTarget.style.boxShadow = "0 8px 24px rgba(22,101,52,0.15)";
-                    e.currentTarget.style.transform = "translateY(-2px)";
-                  }}
-                  onMouseLeave={(e) => {
-                    e.currentTarget.style.boxShadow = "none";
-                    e.currentTarget.style.transform = "none";
-                  }}
-                >
-                  {ultima === a.key && (
-                    <span className="badge position-absolute" style={{ top: 12, right: 12, background: "#e7f0ea", color: "#166534", fontWeight: 500 }}>
-                      Última usada
-                    </span>
-                  )}
-                  <span className="d-inline-flex align-items-center justify-content-center rounded-circle mb-4" style={{ width: 80, height: 80, background: "#e7f0ea", color: "#166534" }}>
-                    <Icono size={32} />
-                  </span>
-                  <span className="d-block fw-bold mb-3" style={{ fontSize: "1.2rem", color: "#0f172a" }}>
-                    {a.label}
-                  </span>
-                  <span className="d-block" style={{ color: "#64748b", fontSize: "0.95rem" }}>
-                    {a.descripcion}
-                  </span>
-                </button>
-              </div>
-            );
-          })}
+        <div className="sa-grid" aria-label="Secciones del sistema">
+          {AREAS.map((a) => (
+            <button key={a.key} type="button" className={`sa-card t-${TEMA[a.key] || "green"}`} onClick={() => elegir(a.key)} aria-label={`Abrir la sección ${a.label}`}>
+              {ultima === a.key && <span className="sa-badge">Última usada</span>}
+              <span className="sa-icon" aria-hidden="true">
+                <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.8" strokeLinecap="round" strokeLinejoin="round">
+                  {ICONOS[a.key]}
+                </svg>
+              </span>
+              <svg className="sa-graf" viewBox="0 0 130 90" fill="none" aria-hidden="true">
+                {GRAFICOS[a.key]}
+              </svg>
+              <span className="sa-title">{a.label}</span>
+              <span className="sa-desc">{a.descripcion}</span>
+            </button>
+          ))}
         </div>
-        <p className="text-center small mt-5 mb-0" style={{ color: "#64748b" }}>
+        <p className="text-center small mt-4 mb-0" style={{ color: "#64748b" }}>
           Maestros y Configuración están disponibles en todas las secciones. Puedes cambiar de sección desde el menú.
         </p>
       </div>
