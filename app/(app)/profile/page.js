@@ -1,7 +1,16 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { FiSave, FiUser, FiMail, FiLock, FiCheck, FiEdit3, FiUpload, FiTrash2 } from "react-icons/fi";
+import {
+  FiSave,
+  FiUser,
+  FiMail,
+  FiLock,
+  FiCheck,
+  FiEdit3,
+  FiUpload,
+  FiTrash2,
+} from "react-icons/fi";
 import { apiFetch, apiFetchBlob, apiFetchFormData } from "@/lib/api";
 import { getCurrentUser, saveSession } from "@/lib/auth";
 
@@ -44,7 +53,11 @@ export default function ProfilePage() {
   function guardarEnSesion(userData) {
     const merged = { ...getCurrentUser(), ...userData };
     setUser(merged);
-    saveSession({ accessToken: localStorage.getItem("corbana_access_token"), refreshToken: localStorage.getItem("corbana_refresh_token"), user: merged });
+    saveSession({
+      accessToken: localStorage.getItem("corbana_access_token"),
+      refreshToken: localStorage.getItem("corbana_refresh_token"),
+      user: merged,
+    });
   }
 
   // La firma se acepta en cualquier formato de imagen que el navegador pueda abrir (PNG, JPG, WEBP, GIF, BMP...) y se convierte aquí a
@@ -56,10 +69,19 @@ export default function ProfilePage() {
       const img = await new Promise((resolve, reject) => {
         const i = new Image();
         i.onload = () => resolve(i);
-        i.onerror = () => reject(new Error("No se pudo abrir la imagen. Usa PNG, JPG o WEBP (las fotos HEIC del iPhone conviértelas a JPG)."));
+        i.onerror = () =>
+          reject(
+            new Error(
+              "No se pudo abrir la imagen. Usa PNG, JPG o WEBP (las fotos HEIC del iPhone conviértelas a JPG).",
+            ),
+          );
         i.src = url;
       });
-      const escala = Math.min(1, 1200 / img.naturalWidth, 600 / img.naturalHeight);
+      const escala = Math.min(
+        1,
+        1200 / img.naturalWidth,
+        600 / img.naturalHeight,
+      );
       const canvas = document.createElement("canvas");
       canvas.width = Math.max(1, Math.round(img.naturalWidth * escala));
       canvas.height = Math.max(1, Math.round(img.naturalHeight * escala));
@@ -77,12 +99,16 @@ export default function ProfilePage() {
       if (!tieneTransparencia) {
         for (let i = 0; i < px.length; i += 4) {
           const brillo = (px[i] + px[i + 1] + px[i + 2]) / 3;
-          if (brillo > 225) px[i + 3] = 0; // fondo claro -> transparente
-          else if (brillo > 190) px[i + 3] = Math.round(((225 - brillo) / 35) * 255); // borde suave
+          if (brillo > 225)
+            px[i + 3] = 0; // fondo claro -> transparente
+          else if (brillo > 190)
+            px[i + 3] = Math.round(((225 - brillo) / 35) * 255); // borde suave
         }
         ctx.putImageData(datos, 0, 0);
       }
-      return await new Promise((resolve) => canvas.toBlob(resolve, "image/png"));
+      return await new Promise((resolve) =>
+        canvas.toBlob(resolve, "image/png"),
+      );
     } finally {
       URL.revokeObjectURL(url);
     }
@@ -92,15 +118,21 @@ export default function ProfilePage() {
     setFirmaMensaje("");
     setError("");
     if (!file) return;
-    if (!file.type.startsWith("image/")) return setError("La firma debe ser una imagen (PNG, JPG, WEBP...).");
+    if (!file.type.startsWith("image/"))
+      return setError("La firma debe ser una imagen (PNG, JPG, WEBP...).");
     setSubiendoFirma(true);
     try {
       const png = await firmaComoPng(file);
       if (!png) throw new Error("No se pudo convertir la imagen de la firma.");
-      if (png.size > 1024 * 1024) throw new Error("La imagen de la firma es demasiado grande incluso después de reducirla; recórtala alrededor de la firma.");
+      if (png.size > 1024 * 1024)
+        throw new Error(
+          "La imagen de la firma es demasiado grande incluso después de reducirla; recórtala alrededor de la firma.",
+        );
       const fd = new FormData();
       fd.append("firma", png, "firma.png");
-      const userData = await apiFetchFormData("/auth/me/firma", fd, { method: "PUT" });
+      const userData = await apiFetchFormData("/auth/me/firma", fd, {
+        method: "PUT",
+      });
       guardarEnSesion(userData);
       await cargarVistaFirma();
       setFirmaMensaje("Firma guardada");
@@ -113,7 +145,8 @@ export default function ProfilePage() {
   }
 
   async function handleQuitarFirma() {
-    if (!confirm("¿Quitar tu firma? Los documentos dejarán de llevarla.")) return;
+    if (!confirm("¿Quitar tu firma? Los documentos dejarán de llevarla."))
+      return;
     setFirmaMensaje("");
     setSubiendoFirma(true);
     try {
@@ -212,163 +245,239 @@ export default function ProfilePage() {
   }
 
   return (
-    <div className="p-4 p-md-5" style={{ maxWidth: 640 }}>
+    <div className="p-4 p-md-5" style={{ maxWidth: 1100 }}>
       <div className="mb-4">
         <h1 className="fw-bold h3 mb-1">Mi Perfil</h1>
-        <p className="text-secondary mb-0">@<strong>{user?.usuario}</strong></p>
+        <p className="text-secondary mb-0">
+          @<strong>{user?.usuario}</strong>
+        </p>
       </div>
 
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
 
-      <div className="card border-0 shadow-sm rounded-4 mb-4">
-        <div className="card-body p-4">
-          <h5 className="fw-semibold mb-3 d-flex align-items-center gap-2">
-            <FiUser size={18} /> Información personal
-          </h5>
-          <form onSubmit={handleSaveProfile}>
-            <div className="row g-2 mb-3">
-              <div className="col-6">
-                <label className="form-label small fw-medium">Nombre</label>
-                <input
-                  type="text"
-                  required
-                  className="form-control rounded-3"
-                  value={nombre}
-                  onChange={(e) => setNombre(e.target.value)}
-                />
-              </div>
-              <div className="col-6">
-                <label className="form-label small fw-medium">Apellido</label>
-                <input
-                  type="text"
-                  required
-                  className="form-control rounded-3"
-                  value={apellido}
-                  onChange={(e) => setApellido(e.target.value)}
-                />
-              </div>
+      {/* Datos y contraseña lado a lado; la firma, que necesita ancho para la imagen, abajo a todo el ancho. */}
+      <div className="row g-4">
+        <div className="col-12 col-lg-6">
+          <div className="card border-0 shadow-sm rounded-4 h-100">
+            <div className="card-body p-4">
+              <h5 className="fw-semibold mb-3 d-flex align-items-center gap-2">
+                <FiUser size={18} /> Información personal
+              </h5>
+              <form onSubmit={handleSaveProfile}>
+                <div className="row g-2 mb-3">
+                  <div className="col-6">
+                    <label className="form-label small fw-medium">Nombre</label>
+                    <input
+                      type="text"
+                      required
+                      className="form-control rounded-3"
+                      value={nombre}
+                      onChange={(e) => setNombre(e.target.value)}
+                    />
+                  </div>
+                  <div className="col-6">
+                    <label className="form-label small fw-medium">
+                      Apellido
+                    </label>
+                    <input
+                      type="text"
+                      required
+                      className="form-control rounded-3"
+                      value={apellido}
+                      onChange={(e) => setApellido(e.target.value)}
+                    />
+                  </div>
+                </div>
+                <div className="mb-3">
+                  <label className="form-label small fw-medium d-flex align-items-center gap-1">
+                    <FiMail size={14} /> Email
+                  </label>
+                  <input
+                    type="email"
+                    required
+                    className="form-control rounded-3"
+                    value={email}
+                    onChange={(e) => setEmail(e.target.value)}
+                  />
+                </div>
+                <div className="d-flex gap-2">
+                  <button
+                    type="submit"
+                    disabled={saving}
+                    className="btn btn-brand btn-sm rounded-3 d-flex align-items-center gap-1"
+                  >
+                    <FiSave /> {saving ? "Guardando..." : "Guardar cambios"}
+                  </button>
+                  {saved && (
+                    <span className="small text-success d-flex align-items-center gap-1">
+                      <FiCheck /> Guardado
+                    </span>
+                  )}
+                </div>
+              </form>
             </div>
-            <div className="mb-3">
-              <label className="form-label small fw-medium d-flex align-items-center gap-1">
-                <FiMail size={14} /> Email
-              </label>
-              <input
-                type="email"
-                required
-                className="form-control rounded-3"
-                value={email}
-                onChange={(e) => setEmail(e.target.value)}
-              />
-            </div>
-            <div className="d-flex gap-2">
-              <button type="submit" disabled={saving} className="btn btn-brand btn-sm rounded-3 d-flex align-items-center gap-1">
-                <FiSave /> {saving ? "Guardando..." : "Guardar cambios"}
-              </button>
-              {saved && (
-                <span className="small text-success d-flex align-items-center gap-1">
-                  <FiCheck /> Guardado
-                </span>
-              )}
-            </div>
-          </form>
-        </div>
-      </div>
-
-      <div className="card border-0 shadow-sm rounded-4 mb-4">
-        <div className="card-body p-4">
-          <h5 className="fw-semibold mb-1 d-flex align-items-center gap-2">
-            <FiEdit3 size={18} /> Mi firma
-          </h5>
-          <p className="small text-secondary mb-3">
-            Sube una imagen de tu firma (<strong>PNG, JPG, WEBP</strong> u otro formato común). Se convierte a PNG y, si tiene fondo blanco, el fondo se vuelve transparente. Se usa para firmar los documentos y se guarda en la carpeta de Google Drive de Corbana.
-          </p>
-          <div
-            className="border rounded-3 d-flex align-items-center justify-content-center mb-3"
-            style={{ height: 120, backgroundColor: "#f8fafc", backgroundImage: "repeating-conic-gradient(#f1f5f9 0% 25%, transparent 0% 50%)", backgroundSize: "16px 16px" }}
-          >
-            {firmaUrl ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img src={firmaUrl} alt="Mi firma" style={{ maxHeight: 104, maxWidth: "90%", objectFit: "contain" }} />
-            ) : (
-              <span className="small text-secondary">{user?.tieneFirma ? "Cargando firma..." : "Todavía no has subido tu firma"}</span>
-            )}
-          </div>
-          <input ref={inputFirmaRef} type="file" accept="image/*" className="d-none" onChange={(e) => handleSubirFirma(e.target.files?.[0])} />
-          <div className="d-flex flex-wrap align-items-center gap-2">
-            <button type="button" disabled={subiendoFirma} className="btn btn-brand btn-sm rounded-3 d-flex align-items-center gap-1" onClick={() => inputFirmaRef.current?.click()}>
-              <FiUpload /> {subiendoFirma ? "Guardando..." : user?.tieneFirma ? "Cambiar firma" : "Subir firma"}
-            </button>
-            {user?.tieneFirma && (
-              <button type="button" disabled={subiendoFirma} className="btn btn-link btn-sm text-danger text-decoration-none d-flex align-items-center gap-1" onClick={handleQuitarFirma}>
-                <FiTrash2 /> Quitar
-              </button>
-            )}
-            {firmaMensaje && (
-              <span className="small text-success d-flex align-items-center gap-1">
-                <FiCheck /> {firmaMensaje}
-              </span>
-            )}
-            {user?.firmaActualizadaEn && (
-              <span className="small text-secondary ms-auto">Actualizada el {new Date(user.firmaActualizadaEn).toLocaleDateString("es-CO", { timeZone: "America/Bogota" })}</span>
-            )}
           </div>
         </div>
-      </div>
-
-      <div className="card border-0 shadow-sm rounded-4">
-        <div className="card-body p-4">
-          <h5 className="fw-semibold mb-3 d-flex align-items-center gap-2">
-            <FiLock size={18} /> Cambiar contraseña
-          </h5>
-          <form onSubmit={handleChangePassword}>
-            <div className="mb-3">
-              <label className="form-label small fw-medium">Contraseña actual</label>
+        <div className="col-12 col-lg-6">
+          <div className="card border-0 shadow-sm rounded-4 h-100">
+            <div className="card-body p-4">
+              <h5 className="fw-semibold mb-3 d-flex align-items-center gap-2">
+                <FiLock size={18} /> Cambiar contraseña
+              </h5>
+              <form onSubmit={handleChangePassword}>
+                <div className="mb-3">
+                  <label className="form-label small fw-medium">
+                    Contraseña actual
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    className="form-control rounded-3"
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
+                  />
+                </div>
+                <div className="mb-3">
+                  <label className="form-label small fw-medium">
+                    Nueva contraseña
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    className="form-control rounded-3"
+                    placeholder="Mínimo 8 caracteres, letras y números"
+                    value={newPassword}
+                    onChange={(e) => setNewPassword(e.target.value)}
+                  />
+                </div>
+                <div className="mb-3">
+                  <label className="form-label small fw-medium">
+                    Repetir nueva contraseña
+                  </label>
+                  <input
+                    type="password"
+                    required
+                    minLength={8}
+                    className={`form-control rounded-3 ${confirmPassword && newPassword !== confirmPassword ? "is-invalid" : ""}`}
+                    placeholder="Repite la contraseña nueva"
+                    value={confirmPassword}
+                    onChange={(e) => setConfirmPassword(e.target.value)}
+                  />
+                  {confirmPassword && newPassword !== confirmPassword && (
+                    <div className="invalid-feedback d-block">
+                      Las contraseñas no coinciden
+                    </div>
+                  )}
+                </div>
+                <div className="d-flex gap-2">
+                  <button
+                    type="submit"
+                    disabled={changingPassword}
+                    className="btn btn-brand btn-sm rounded-3 d-flex align-items-center gap-1"
+                  >
+                    <FiLock />{" "}
+                    {changingPassword ? "Cambiando..." : "Cambiar contraseña"}
+                  </button>
+                  {passwordSaved && (
+                    <span className="small text-success d-flex align-items-center gap-1">
+                      <FiCheck /> Contraseña actualizada
+                    </span>
+                  )}
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+        <div className="col-12">
+          <div className="card border-0 shadow-sm rounded-4">
+            <div className="card-body p-4">
+              <h5 className="fw-semibold mb-1 d-flex align-items-center gap-2">
+                <FiEdit3 size={18} /> Mi firma
+              </h5>
+              <p className="small text-secondary mb-3">
+                Sube una imagen de tu firma (<strong>PNG, JPG, WEBP</strong> u
+                otro formato común). Se convierte a PNG y, si tiene fondo
+                blanco, el fondo se vuelve transparente. Se usa para firmar los
+                documentos y se guarda en la carpeta de Google Drive de Corbana.
+              </p>
+              <div
+                className="border rounded-3 d-flex align-items-center justify-content-center mb-3"
+                style={{
+                  height: 120,
+                  backgroundColor: "#f8fafc",
+                  backgroundImage:
+                    "repeating-conic-gradient(#f1f5f9 0% 25%, transparent 0% 50%)",
+                  backgroundSize: "16px 16px",
+                }}
+              >
+                {firmaUrl ? (
+                  // eslint-disable-next-line @next/next/no-img-element
+                  <img
+                    src={firmaUrl}
+                    alt="Mi firma"
+                    style={{
+                      maxHeight: 104,
+                      maxWidth: "90%",
+                      objectFit: "contain",
+                    }}
+                  />
+                ) : (
+                  <span className="small text-secondary">
+                    {user?.tieneFirma
+                      ? "Cargando firma..."
+                      : "Todavía no has subido tu firma"}
+                  </span>
+                )}
+              </div>
               <input
-                type="password"
-                required
-                className="form-control rounded-3"
-                value={currentPassword}
-                onChange={(e) => setCurrentPassword(e.target.value)}
+                ref={inputFirmaRef}
+                type="file"
+                accept="image/*"
+                className="d-none"
+                onChange={(e) => handleSubirFirma(e.target.files?.[0])}
               />
+              <div className="d-flex flex-wrap align-items-center gap-2">
+                <button
+                  type="button"
+                  disabled={subiendoFirma}
+                  className="btn btn-brand btn-sm rounded-3 d-flex align-items-center gap-1"
+                  onClick={() => inputFirmaRef.current?.click()}
+                >
+                  <FiUpload />{" "}
+                  {subiendoFirma
+                    ? "Guardando..."
+                    : user?.tieneFirma
+                      ? "Cambiar firma"
+                      : "Subir firma"}
+                </button>
+                {user?.tieneFirma && (
+                  <button
+                    type="button"
+                    disabled={subiendoFirma}
+                    className="btn btn-link btn-sm text-danger text-decoration-none d-flex align-items-center gap-1"
+                    onClick={handleQuitarFirma}
+                  >
+                    <FiTrash2 /> Quitar
+                  </button>
+                )}
+                {firmaMensaje && (
+                  <span className="small text-success d-flex align-items-center gap-1">
+                    <FiCheck /> {firmaMensaje}
+                  </span>
+                )}
+                {user?.firmaActualizadaEn && (
+                  <span className="small text-secondary ms-auto">
+                    Actualizada el{" "}
+                    {new Date(user.firmaActualizadaEn).toLocaleDateString(
+                      "es-CO",
+                      { timeZone: "America/Bogota" },
+                    )}
+                  </span>
+                )}
+              </div>
             </div>
-            <div className="mb-3">
-              <label className="form-label small fw-medium">Nueva contraseña</label>
-              <input
-                type="password"
-                required
-                minLength={8}
-                className="form-control rounded-3"
-                placeholder="Mínimo 8 caracteres, letras y números"
-                value={newPassword}
-                onChange={(e) => setNewPassword(e.target.value)}
-              />
-            </div>
-            <div className="mb-3">
-              <label className="form-label small fw-medium">Repetir nueva contraseña</label>
-              <input
-                type="password"
-                required
-                minLength={8}
-                className={`form-control rounded-3 ${confirmPassword && newPassword !== confirmPassword ? "is-invalid" : ""}`}
-                placeholder="Repite la contraseña nueva"
-                value={confirmPassword}
-                onChange={(e) => setConfirmPassword(e.target.value)}
-              />
-              {confirmPassword && newPassword !== confirmPassword && (
-                <div className="invalid-feedback d-block">Las contraseñas no coinciden</div>
-              )}
-            </div>
-            <div className="d-flex gap-2">
-              <button type="submit" disabled={changingPassword} className="btn btn-brand btn-sm rounded-3 d-flex align-items-center gap-1">
-                <FiLock /> {changingPassword ? "Cambiando..." : "Cambiar contraseña"}
-              </button>
-              {passwordSaved && (
-                <span className="small text-success d-flex align-items-center gap-1">
-                  <FiCheck /> Contraseña actualizada
-                </span>
-              )}
-            </div>
-          </form>
+          </div>
         </div>
       </div>
     </div>
