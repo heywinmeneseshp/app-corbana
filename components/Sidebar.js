@@ -54,9 +54,9 @@ import { clearSession, hasPermission } from "@/lib/auth";
 import { esAdministrador } from "@/lib/laborEstados";
 import { useMarca } from "@/lib/marca";
 import AppLogo from "@/components/AppLogo";
-import { AREAS, EVENTO_AREA, NAV_COMUNES, areaPorKey, conInicio, getArea, pedirArea, setArea } from "@/lib/areas";
+import { areasVisibles, EVENTO_AREA, NAV_COMUNES, areaPorKey, conInicio, getArea, pedirArea, setArea } from "@/lib/areas";
 
-const ICONO_AREA = { sanidad: FiDroplet, inventarios: FiPackage, fincas: FiMap, comercializadora: FiTruck, rrhh: FiUsers, clima: FiCloud, reportes: FiBarChart2 };
+const ICONO_AREA = { sanidad: FiDroplet, inventarios: FiPackage, fincas: FiMap, comercializadora: FiTruck, rrhh: FiUsers, clima: FiCloud, reportes: FiBarChart2, maestros: FiDatabase };
 
 // Estructura del menú como datos, no JSX repetido — permite ordenar los
 // submenús alfabéticamente y filtrarlos por el buscador con la misma lógica
@@ -567,7 +567,7 @@ export default function Sidebar() {
 
       <nav className="flex-grow-1 px-3 d-flex flex-column gap-1 mt-2 overflow-y-auto sidebar-scroll">
         {!area &&
-          AREAS.filter((a) => !buscando || normalizar(a.label).includes(query)).map((a) => {
+          areasVisibles().filter((a) => !buscando || normalizar(a.label).includes(query)).map((a) => {
             const Icono = ICONO_AREA[a.key];
             return (
               <button

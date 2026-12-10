@@ -3,10 +3,10 @@
 // Pantalla de inicio: elige la sección con la que vas a trabajar. El menú lateral muestra solo sus módulos.
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { AREAS, EVENTO_AREA, areaPorKey, conInicio, getArea, getUltimaArea, setArea } from "@/lib/areas";
+import { areasVisibles, EVENTO_AREA, areaPorKey, conInicio, getArea, getUltimaArea, setArea } from "@/lib/areas";
 import { getCurrentUser } from "@/lib/auth";
 
-const TEMA = { sanidad: "green", inventarios: "blue", fincas: "green", comercializadora: "green", rrhh: "teal", clima: "amber", reportes: "blue" };
+const TEMA = { sanidad: "green", inventarios: "blue", fincas: "green", comercializadora: "green", rrhh: "teal", clima: "amber", reportes: "blue", maestros: "slate" };
 
 const ICONOS = {
   sanidad: (
@@ -56,6 +56,13 @@ const ICONOS = {
       <path d="M8.5 19h8.5a4 4 0 0 0 .5-7.97A5.5 5.5 0 0 0 7 9.5a4.5 4.5 0 0 0-3.5 4.4A5.1 5.1 0 0 0 8.5 19Z" />
     </>
   ),
+  maestros: (
+    <>
+      <ellipse cx="12" cy="5.5" rx="7" ry="2.5" />
+      <path d="M5 5.5v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-6" />
+      <path d="M5 11.5v6c0 1.4 3.1 2.5 7 2.5s7-1.1 7-2.5v-6" />
+    </>
+  ),
   reportes: (
     <>
       <path d="M4 20h16" />
@@ -67,6 +74,16 @@ const ICONOS = {
 };
 
 const GRAFICOS = {
+  maestros: (
+    <>
+      <rect x="20" y="30" width="96" height="12" rx="3" fill="currentColor" opacity="0.12" />
+      <rect x="20" y="48" width="96" height="12" rx="3" fill="currentColor" opacity="0.2" />
+      <rect x="20" y="66" width="96" height="12" rx="3" fill="currentColor" opacity="0.28" />
+      <circle cx="30" cy="36" r="2.5" fill="currentColor" opacity="0.4" />
+      <circle cx="30" cy="54" r="2.5" fill="currentColor" opacity="0.4" />
+      <circle cx="30" cy="72" r="2.5" fill="currentColor" opacity="0.4" />
+    </>
+  ),
   sanidad: (
     <>
       <path d="M0 72 Q22 60 40 64 T78 44 T130 30" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.28" />
@@ -136,6 +153,7 @@ const CSS = `
   transition: transform .25s cubic-bezier(.22,1,.36,1), box-shadow .25s cubic-bezier(.22,1,.36,1), border-color .25s ease; }
 .sa-card.t-blue { --ac: #0284c7; --ac2: #38bdf8; --acbg: rgba(2,132,199,.09); }
 .sa-card.t-teal { --ac: #0d9488; --ac2: #2dd4bf; --acbg: rgba(13,148,136,.09); }
+.sa-card.t-slate { --ac: #475569; --ac2: #94a3b8; --acbg: rgba(71,85,105,.1); }
 .sa-card.t-amber { --ac: #d97706; --ac2: #fbbf24; --acbg: rgba(217,119,6,.11); }
 .sa-card::before { content: ""; position: absolute; top: 0; left: 0; width: 100%; height: 3px; transform: scaleX(0); transform-origin: left;
   transition: transform .3s cubic-bezier(.22,1,.36,1); z-index: 3; background: linear-gradient(90deg, var(--ac), var(--ac2)); }
@@ -198,7 +216,7 @@ export default function SelectorArea({ children = null }) {
       </div>
       <div className="px-4 py-4 flex-grow-1 d-flex flex-column" style={{ minHeight: 0 }}>
         <div className="sa-grid" aria-label="Secciones del sistema">
-          {AREAS.map((a) => (
+          {areasVisibles().map((a) => (
             <button key={a.key} type="button" className={`sa-card t-${TEMA[a.key] || "green"}`} onClick={() => elegir(a.key)} aria-label={`Abrir la sección ${a.label}`}>
               {ultima === a.key && <span className="sa-badge">Última usada</span>}
               <span className="sa-icon" aria-hidden="true">
