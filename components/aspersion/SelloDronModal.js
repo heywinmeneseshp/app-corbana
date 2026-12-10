@@ -26,6 +26,7 @@ const TITULOS = {
   verificar: "Verificar el sello",
   resolver: "Resolver novedad del sello",
   revertir: "Revertir la preparación",
+  resellar: "Volver a sellar la mezcla",
 };
 
 // Foto protegida del sello o de una verificación (la ven quienes verifican/ejecutan y quienes resuelven novedades).
@@ -293,14 +294,22 @@ export default function SelloDronModal({ modo, aspersion: a, onClose, onListo })
 
   async function enviar(forzar = false) {
     setError("");
-    if ((modo === "preparar" || modo === "verificar") && !fotos.length) return setError("Toma o adjunta al menos una foto del sello.");
-    if (modo === "preparar" && !serial.trim()) return setError("Escribe el serial del sello.");
+    if ((modo === "preparar" || modo === "resellar" || modo === "verificar") && !fotos.length) return setError("Toma o adjunta al menos una foto del sello.");
+    if ((modo === "preparar" || modo === "resellar") && !serial.trim()) return setError("Escribe el serial del sello.");
     if (modo === "verificar" && resultado === "NOVEDAD" && !texto.trim()) return setError("Describe la novedad del sello.");
     if ((modo === "resolver" || modo === "revertir") && texto.trim().length < 3) return setError("Escribe el motivo.");
     setGuardando(true);
     try {
       let r;
-      if (modo === "preparar") {
+      if (modo === "resellar") {
+        const fd = new FormData();
+        fd.append("serial", serial.trim());
+        fd.append("fechaSello", fecha);
+        fd.append("horaSello", hora);
+        fotos.forEach((f) => fd.append("foto", f.file));
+        fd.append("metaFotos", JSON.stringify(fotos.map((f) => f.meta)));
+        r = await apiFetchFormData(`/aspersiones/${a.uuid}/resellar`, fd);
+      } else if (modo === "preparar") {
         const fd = new FormData();
         fd.append("serial", serial.trim());
         fd.append("fechaSello", fecha);
@@ -359,9 +368,13 @@ export default function SelloDronModal({ modo, aspersion: a, onClose, onListo })
           <strong>{a.numero}</strong> · {a.finca?.nombre} · {Number(a.hectareas)} ha · Dron
         </div>
 
-        {modo === "preparar" && (
+        {(modo === "preparar" || modo === "resellar") && (
           <>
-            {a.insumosDescontados ? (
+            {modo === "resellar" ? (
+            <p className="small text-secondary">
+              Se cambia el sello de la mezcla por uno nuevo (sello actual: <strong>{sello?.serial}</strong>). <strong>No se mueve inventario.</strong> Antes de ejecutar hay que verificar el sello nuevo.
+            </p>
+            ) : a.insumosDescontados ? (
             <p className="small text-secondary">
               Parte restante de una aspersión parcial: <strong>la mezcla ya salió del inventario</strong>, no se descuenta otra vez. Sella de nuevo el tanque con lo que quedó y registra el sello nuevo; antes de ejecutar se verifica.
             </p>
@@ -423,10 +436,10 @@ export default function SelloDronModal({ modo, aspersion: a, onClose, onListo })
           </>
         )}
 
-        {(modo === "preparar" || modo === "verificar") && (
+        {(modo === "preparar" || modo === "resellar" || modo === "verificar") && (
           <div className="mb-2">
             <label className="form-label small fw-medium mb-1">Fotos del sello * <span className="fw-normal text-secondary">(1 obligatoria, hasta 3)</span></label>
-            <SelectorFoto fotos={fotos} onFotos={setFotos} permitirAdjuntar={modo === "preparar"} />
+            <SelectorFoto fotos={fotos} onFotos={setFotos} permitirAdjuntar={modo === "preparar" || modo === "resellar"} />
           </div>
         )}
 
@@ -459,7 +472,9 @@ export default function SelloDronModal({ modo, aspersion: a, onClose, onListo })
           <button type="submit" className={`btn btn-sm rounded-3 btn-compacto-movil ${modo === "revertir" ? "btn-danger" : "btn-brand"}`} disabled={guardando}>
             {guardando
               ? "Guardando..."
-              : modo === "preparar"
+              : modo === "resellar"
+                ? "Guardar sello nuevo"
+                : modo === "preparar"
                 ? "Preparar y sellar"
                 : modo === "verificar"
                   ? "Confirmar verificación"
