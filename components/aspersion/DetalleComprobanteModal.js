@@ -121,7 +121,7 @@ export default function DetalleComprobanteModal({ comprobante: c, cargando, onCl
           <div className="row g-2 mb-3">
             <Resumen label="Finca" valor={a.finca?.nombre} sub={a.semana?.codigo} />
             <Resumen
-              label="Fecha de ejecución"
+              label="Fecha de aplicación"
               valor={a.fecha ? new Date(`${String(a.fecha).slice(0, 10)}T12:00:00-05:00`).toLocaleDateString("es-CO", { timeZone: "America/Bogota", dateStyle: "medium" }) : "—"}
               sub={`Registrada: ${fmtFechaHora(c.ejecutadoEn)}`}
             />
