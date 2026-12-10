@@ -251,3 +251,11 @@ body {
     padding: 0.4rem !important;
   }
 }
+
+/* Programación de aspersiones en el celular: sin Número ni Intervalo. */
+@media (max-width: 767.98px) {
+  .tabla-tarjetas-movil td[data-label="Número"],
+  .tabla-tarjetas-movil td[data-label="Intervalo"] {
+    display: none !important;
+  }
+}
