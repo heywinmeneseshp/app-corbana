@@ -1517,7 +1517,7 @@ export default function ElaboracionesPage() {
 
   return (
     <RequirePermission code="menu.inventarios.elaboraciones">
-      <div className="p-3 p-md-4">
+      <div className="px-2 px-md-3 py-2">
         {/* Mezclas vive en Sanidad Vegetal, comparte esta barra de pestañas
             con Insumos e Ingredientes Activos para navegar entre las tres
             sin pasar por el sidebar. */}

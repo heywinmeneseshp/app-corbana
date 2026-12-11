@@ -14,7 +14,7 @@ export default function ColaboradoresPage() {
   const veNovedades = hasPermission("asistencia.novedades.ver") || hasPermission("asistencia.novedades.gestionar");
   return (
     <RequirePermission code="menu.maestros.colaboradores">
-      <div className="p-4 p-md-5">
+      <div className="px-2 px-md-3 py-2">
         <ul className="nav nav-tabs mb-3">
             {[
               ["colaboradores", "Colaboradores"],

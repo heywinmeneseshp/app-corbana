@@ -165,7 +165,7 @@ export default function EstacionMeteorologicaPage() {
 
   return (
     <RequirePermission code="estacion_meteorologica.ver">
-      <div className="p-3 p-md-4">
+      <div className="px-2 px-md-3 py-2">
         <ul className="nav nav-tabs mb-3">
           <li className="nav-item">
             <button type="button" className={`nav-link btn-sm py-1 ${tab === "estacion" ? "active" : ""}`} onClick={() => setTab("estacion")}>

@@ -206,7 +206,7 @@ export default function ConteoDetallePage() {
   if (!conteo) {
     return (
       <RequirePermission code="menu.inventarios.conteos">
-        <div className="p-4 p-md-5">{error ? <div className="alert alert-danger small">{error}</div> : <p className="text-secondary">Cargando...</p>}</div>
+        <div className="px-2 px-md-3 py-2">{error ? <div className="alert alert-danger small">{error}</div> : <p className="text-secondary">Cargando...</p>}</div>
       </RequirePermission>
     );
   }
@@ -216,7 +216,7 @@ export default function ConteoDetallePage() {
 
   return (
     <RequirePermission code="menu.inventarios.conteos">
-      <div className="p-4 p-md-5">
+      <div className="px-2 px-md-3 py-2">
         <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none mb-2 d-inline-flex align-items-center gap-1" onClick={() => router.push("/inventarios/conteos")}>
           <FiArrowLeft /> Conteos
         </button>

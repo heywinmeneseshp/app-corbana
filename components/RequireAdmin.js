@@ -18,7 +18,7 @@ export default function RequireAdmin({ children }) {
 
   if (!allowed) {
     return (
-      <div className="p-4 p-md-5">
+      <div className="px-2 px-md-3 py-2">
         <div className="alert alert-warning">Solo un usuario con rol de Administrador puede acceder a esta sección.</div>
       </div>
     );

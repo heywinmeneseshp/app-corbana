@@ -10,7 +10,7 @@ import { hasPermission } from "@/lib/auth";
 export default function CargueMasivoPage() {
   return (
     <RequireAdmin>
-    <div className="p-4 p-md-5">
+    <div className="px-2 px-md-3 py-2">
       <div className="mb-4">
         <h1 className="fw-bold h3 mb-1">Cargue Masivo</h1>
         <p className="text-secondary mb-0">Sube archivos .csv o .xlsx para crear fincas o lotes en lote.</p>

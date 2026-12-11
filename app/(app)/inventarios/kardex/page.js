@@ -135,7 +135,7 @@ export default function KardexPage() {
 
   return (
     <RequirePermission code="menu.inventarios.movimientos">
-      <div className="p-4 p-md-5">
+      <div className="px-2 px-md-3 py-2">
         <div className="mb-4">
           <h1 className="fw-bold h3 mb-1">Kárdex</h1>
           <p className="text-secondary mb-0">Historial de movimientos de un artículo con saldo acumulado.</p>

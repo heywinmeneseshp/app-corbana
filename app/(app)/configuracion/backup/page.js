@@ -7,7 +7,7 @@ import BackupDatabaseForm from "@/components/configuracion/BackupDatabaseForm";
 export default function ConfiguracionBackupPage() {
   return (
     <RequireAdmin>
-      <div className="p-4 p-md-5">
+      <div className="px-2 px-md-3 py-2">
         <div className="mb-4">
           <h1 className="fw-bold h3 mb-1 d-flex align-items-center gap-2">
             <FiDatabase className="text-primary" /> Base de Datos

@@ -17,7 +17,7 @@ export default function ColaboradoresSanidadPage() {
   const veNovedades = hasPermission("asistencia.novedades.ver") || hasPermission("asistencia.novedades.gestionar");
   return (
     <RequirePermission code="menu.sanidad_vegetal.colaboradores">
-      <div className="p-3 p-md-4">
+      <div className="px-2 px-md-3 py-2">
         <h1 className="fw-bold h4 mb-3">Colaboradores de Sanidad Vegetal</h1>
         <ul className="nav nav-tabs mb-3">
           {[

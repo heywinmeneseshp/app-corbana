@@ -440,7 +440,7 @@ Se abrirá la edición para completarlo.`);
           onCancelar={() => pedirFirma.resolve(null)}
         />
       )}
-      <div className="p-3 p-md-4">
+      <div className="px-2 px-md-3 py-2">
         <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
           <div>
             <h1 className="fw-bold h4 mb-1 d-flex align-items-center gap-2">

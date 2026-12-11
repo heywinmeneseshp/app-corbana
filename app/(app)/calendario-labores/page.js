@@ -196,7 +196,7 @@ export default function CalendarioLaboresPage() {
 
   return (
     <RequirePermission code="menu.labores.calendario">
-      <div className="p-4 p-md-5">
+      <div className="px-2 px-md-3 py-2">
         <div className="mb-3">
           <h1 className="fw-bold h3 mb-1">Calendario de Labores</h1>
           <p className="text-secondary mb-0">Programa labores puntuales o recurrentes por lote.</p>

@@ -158,7 +158,7 @@ export default function ObjetivosEvaluacionPage() {
 
   return (
     <RequirePermission code="menu.sanidad_vegetal.objetivos">
-      <div className="p-3 p-md-4">
+      <div className="px-2 px-md-3 py-2">
         <div className="mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
           <div>
             <h1 className="fw-medium h4 mb-1">Objetivos de Evaluación <InfoModulo titulo={"Objetivos de Evaluación"} secciones={[{"titulo": "Qué son", "texto": "La meta semanal de cantidad de evaluaciones por finca o por lote."}, {"titulo": "Conteo de hojas", "texto": "Además se define un rango de edad de la planta (semanas desde su embolse). La cantidad se exige por cada edad del rango, no como un total combinado."}, {"titulo": "Dónde se ve el avance", "texto": "En la app móvil, arriba de cada evaluación (llevas X de Y, faltan Z), y al subir pendientes."}]} /></h1>

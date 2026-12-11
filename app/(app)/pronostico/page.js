@@ -1584,7 +1584,7 @@ export default function PronosticoPage() {
   const [vista, setVista] = useState("pronostico");
   return (
     <RequirePermission code="menu.pronostico">
-      <div className="p-4 p-md-5">
+      <div className="px-2 px-md-3 py-2">
         {puedeProyeccion && (
           <ul className="nav nav-pills gap-1 mb-3">
             <li className="nav-item">

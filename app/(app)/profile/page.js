@@ -238,14 +238,14 @@ export default function ProfilePage() {
 
   if (loading) {
     return (
-      <div className="p-4 p-md-5">
+      <div className="px-2 px-md-3 py-2">
         <p className="text-secondary">Cargando perfil...</p>
       </div>
     );
   }
 
   return (
-    <div className="p-3 p-md-4">
+    <div className="px-2 px-md-3 py-2">
       <div className="mb-3">
         <h1 className="fw-bold h3 mb-1">Mi Perfil</h1>
         <p className="text-secondary mb-0">

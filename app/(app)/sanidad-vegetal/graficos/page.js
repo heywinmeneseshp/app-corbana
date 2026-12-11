@@ -188,7 +188,7 @@ export default function SanidadGraficosPage({ tipoInicial = null } = {}) {
   // igual puede entrar y ver (solo) Clima.
   return (
     <RequirePermission code="menu.sanidad_vegetal.graficos">
-      <div className="p-3 p-md-4">
+      <div className="px-2 px-md-3 py-2">
         <div className="mb-4">
           <h1 className="fw-bold h4 mb-1">Gráficos <InfoModulo titulo={"Gráficos"} secciones={[{"titulo": "Qué muestra", "texto": "Promedios semanales de infección, conteo de hojas, suma bruta y clima."}, {"titulo": "Cómo usarlo", "texto": "Elige la pestaña del indicador y filtra por finca, lote y rango de semanas para comparar su evolución."}]} /></h1>
           <p className="text-secondary mb-0">Promedios semanales de infección, conteo de hojas, suma bruta y clima.</p>

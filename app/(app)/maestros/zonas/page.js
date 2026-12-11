@@ -86,7 +86,7 @@ export default function ZonasPage() {
 
   return (
     <RequirePermission code="menu.maestros.zonas">
-      <div className="p-4 p-md-5">
+      <div className="px-2 px-md-3 py-2">
         <div className="mb-4">
           <h1 className="fw-medium h4 mb-1">Zonas</h1>
           <p className="text-secondary small mb-0">

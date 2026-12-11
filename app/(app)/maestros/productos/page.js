@@ -49,7 +49,7 @@ export default function ProductosPage() {
 
   return (
     <RequirePermission code="menu.maestros.productos">
-      <div className="p-4 p-md-5">
+      <div className="px-2 px-md-3 py-2">
         <div className="mb-4">
           <h1 className="fw-bold h3 mb-1 d-flex align-items-center gap-2">
             <FiBox className="text-primary" /> Productos

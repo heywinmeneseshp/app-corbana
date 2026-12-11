@@ -122,7 +122,7 @@ export default function SemanasPage() {
 
   return (
     <RequirePermission code="menu.maestros.semanas">
-    <div className="p-4 p-md-5">
+    <div className="px-2 px-md-3 py-2">
       <div className="mb-4">
         <h1 className="fw-bold h3 mb-1">Semanas</h1>
         <p className="text-secondary mb-0">Configura las semanas por año. Cada semana empieza en lunes y dura 7 días.</p>

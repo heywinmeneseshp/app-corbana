@@ -47,7 +47,7 @@ export default function TransportadorasPage() {
 
   return (
     <RequirePermission code="transportadora.ver">
-      <div className="p-4 p-md-5">
+      <div className="px-2 px-md-3 py-2">
         <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
           <div>
             <h1 className="fw-bold h3 mb-1">Transportadoras</h1>

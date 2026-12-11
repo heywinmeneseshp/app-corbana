@@ -2223,7 +2223,7 @@ export default function AspersionesPage() {
 
   return (
     <RequirePermission code="menu.sanidad_vegetal.aspersiones">
-      <div className="p-3 p-md-4">
+      <div className="px-2 px-md-3 py-2">
         <div className="mb-4">
           <h1 className="fw-bold h4 mb-1">Programación de Aspersiones <InfoModulo titulo={"Programación de Aspersiones"} secciones={[{"titulo": "Para qué sirve", "texto": "Programa a qué finca, qué día y con qué mezcla se hace la aspersión. La semana, la cantidad a preparar (dosis × hectáreas) y el aviso para la finca se calculan solos."}, {"titulo": "Flujo", "items": ["Programar: se elige finca, fecha, mezcla, almacén y hectáreas. El ícono (i) del modal explica la tabla de insumos.", "Aviso: se envía a la finca por correo.", "Ejecutar: se registra la aspersión realizada y se revisa el inventario.", "Comprobante: al ejecutar se genera en borrador en el módulo Comprobante de aspersiones."]}]} /></h1>
           <p className="text-secondary mb-0">

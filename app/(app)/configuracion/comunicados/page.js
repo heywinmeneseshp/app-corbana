@@ -213,7 +213,7 @@ export default function ComunicadosPage() {
 
   return (
     <RequireAdmin>
-      <div className="p-4 p-md-5">
+      <div className="px-2 px-md-3 py-2">
         <div className="mb-4 d-flex align-items-center gap-3">
           <div
             className="rounded-4 d-flex align-items-center justify-content-center flex-shrink-0"

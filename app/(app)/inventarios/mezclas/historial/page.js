@@ -84,7 +84,7 @@ export default function HistorialMezclasPage() {
 
   return (
     <RequirePermission code="menu.inventarios.mezclas">
-      <div className="p-4 p-md-5">
+      <div className="px-2 px-md-3 py-2">
         <button
           type="button"
           className="btn btn-sm btn-link p-0 mb-3 text-secondary d-inline-flex align-items-center gap-1"

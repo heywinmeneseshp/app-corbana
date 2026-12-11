@@ -111,7 +111,7 @@ export default function PistasPage() {
 
   return (
     <RequirePermission code="menu.sanidad_vegetal.pistas">
-      <div className="p-3 p-md-4">
+      <div className="px-2 px-md-3 py-2">
         <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-4">
           <div>
             <h1 className="fw-bold h4 mb-1">Pistas</h1>

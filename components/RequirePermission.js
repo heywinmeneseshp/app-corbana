@@ -19,7 +19,7 @@ export default function RequirePermission({ code, anyOf, children }) {
 
   if (!allowed) {
     return (
-      <div className="p-4 p-md-5">
+      <div className="px-2 px-md-3 py-2">
         <div className="alert alert-warning">No tienes permiso para acceder a esta sección.</div>
       </div>
     );

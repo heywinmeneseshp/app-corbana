@@ -8,7 +8,7 @@ import InformeSemanal from "@/components/reportes/InformeSemanal";
 export default function ResumenSemanalPage() {
   return (
     <RequirePermission code="menu.reportes">
-      <div className="p-4 p-md-5">
+      <div className="px-2 px-md-3 py-2">
         <div className="mb-3">
           <h1 className="fw-bold h3 mb-1 d-flex align-items-center gap-2">
             <FiFileText /> Resumen semanal

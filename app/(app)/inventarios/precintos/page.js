@@ -88,7 +88,7 @@ export default function PrecintosPage() {
 
   return (
     <RequirePermission anyOf={["inventario.almacenes.precinto_ver", "inventario.almacenes.precinto_registrar"]}>
-      <div className="p-4 p-md-5">
+      <div className="px-2 px-md-3 py-2">
         <div className="mb-4 d-flex flex-wrap justify-content-between align-items-start gap-2">
           <div>
             <h1 className="fw-bold h3 mb-1">Apertura de almacén</h1>

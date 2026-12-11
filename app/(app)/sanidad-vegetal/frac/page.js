@@ -17,7 +17,7 @@ export default function SanidadFracPage() {
 
   return (
     <RequirePermission code="menu.sanidad_vegetal.ingredientes_activos">
-      <div className="p-3 p-md-4">
+      <div className="px-2 px-md-3 py-2">
         <ul className="nav nav-pills gap-1 mb-3">
           <li className="nav-item">
             <Link href="/sanidad-vegetal/mezclas" className="nav-link btn-sm py-1 px-3">

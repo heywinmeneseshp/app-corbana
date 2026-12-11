@@ -1261,7 +1261,7 @@ export default function MezclaPruebaDetallePage() {
 
   if (loading) {
     return (
-      <div className="p-4 p-md-5">
+      <div className="px-2 px-md-3 py-2">
         <p className="text-secondary small">Cargando...</p>
       </div>
     );
@@ -1269,7 +1269,7 @@ export default function MezclaPruebaDetallePage() {
 
   if (error || !mezcla || !version) {
     return (
-      <div className="p-4 p-md-5">
+      <div className="px-2 px-md-3 py-2">
         <div className="alert alert-danger py-2 small">{error || "Prueba no encontrada."}</div>
         <button type="button" className="btn btn-outline-secondary btn-sm rounded-3" onClick={() => router.push("/inventarios/mezclas")}>
           <FiArrowLeft className="me-1" /> Volver
@@ -1282,7 +1282,7 @@ export default function MezclaPruebaDetallePage() {
 
   return (
     <RequirePermission code="menu.inventarios.mezclas">
-      <div className="p-4 p-md-5">
+      <div className="px-2 px-md-3 py-2">
         <button
           type="button"
           className="btn btn-sm btn-link p-0 mb-3 text-secondary d-inline-flex align-items-center gap-1"

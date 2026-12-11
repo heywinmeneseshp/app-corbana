@@ -1046,7 +1046,7 @@ export default function EstimacionesPage() {
 
   return (
     <RequirePermission code="menu.estimaciones">
-      <div className="p-3 p-md-4">
+      <div className="px-2 px-md-3 py-2">
         <div className="mb-3">
           <h1 className="fw-bold h5 mb-1 d-flex align-items-center gap-2">
             <FiTarget className="text-primary" /> Estimaciones de Fincas

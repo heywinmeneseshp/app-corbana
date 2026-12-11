@@ -195,7 +195,7 @@ export default function InicioPage() {
 
   if (loading && !data) {
     return (
-      <div className="p-4 p-md-5">
+      <div className="px-2 px-md-3 py-2">
         <h1 className="fw-bold h3 mb-4 d-flex align-items-center gap-2">
           <FiBarChart2 /> Inicio
         </h1>
@@ -206,7 +206,7 @@ export default function InicioPage() {
 
   if (error && !data) {
     return (
-      <div className="p-4 p-md-5">
+      <div className="px-2 px-md-3 py-2">
         <h1 className="fw-bold h3 mb-4 d-flex align-items-center gap-2">
           <FiBarChart2 /> Inicio
         </h1>
@@ -217,7 +217,7 @@ export default function InicioPage() {
 
   if (!data) {
     return (
-      <div className="p-4 p-md-5">
+      <div className="px-2 px-md-3 py-2">
         <h1 className="fw-bold h3 mb-4 d-flex align-items-center gap-2">
           <FiBarChart2 /> Inicio
         </h1>
@@ -229,7 +229,7 @@ export default function InicioPage() {
   const { ultimaSemana, cajasProducidas, cajasExternas, racimosCortados, ratio, cohortes } = data;
 
   return (
-    <div className="p-4 p-md-5">
+    <div className="px-2 px-md-3 py-2">
       <h1 className="fw-bold h3 mb-4 d-flex align-items-center gap-2">
         <FiBarChart2 /> Inicio
       </h1>

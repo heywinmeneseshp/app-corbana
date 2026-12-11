@@ -8,7 +8,7 @@ import AsistenciaVista from "@/components/asistencia/AsistenciaVista";
 export default function AsistenciaPage() {
   return (
     <RequirePermission code="menu.asistencia">
-      <div className="p-3 p-md-4">
+      <div className="px-2 px-md-3 py-2">
         <AsistenciaVista />
       </div>
     </RequirePermission>

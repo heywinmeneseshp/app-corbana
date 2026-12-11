@@ -109,7 +109,7 @@ export default function CargosPage() {
 
   return (
     <RequirePermission code="menu.maestros.cargos">
-      <div className="p-3 p-md-4">
+      <div className="px-2 px-md-3 py-2">
         <div className="mb-4">
           <h1 className="fw-bold h4 mb-1">Cargos</h1>
           <p className="text-secondary mb-0">

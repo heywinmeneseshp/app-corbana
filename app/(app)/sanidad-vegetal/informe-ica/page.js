@@ -155,7 +155,7 @@ export default function InformeIcaPage() {
 
   return (
     <RequirePermission code="menu.sanidad_vegetal.comprobantes_aspersion">
-      <div className="p-3 p-md-4">
+      <div className="px-2 px-md-3 py-2">
         <div className="d-flex flex-wrap align-items-end gap-2 mb-3">
           <h1 className="fw-bold h4 mb-0 me-auto">Informe fitosanitario ICA</h1>
           <div>

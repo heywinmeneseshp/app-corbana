@@ -220,7 +220,7 @@ export default function MovimientosPage() {
 
   return (
     <RequirePermission code="menu.inventarios.movimientos">
-      <div className="p-4 p-md-5">
+      <div className="px-2 px-md-3 py-2">
         <div className="mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
           <div>
             <h1 className="fw-bold h3 mb-1">Movimientos de Inventario</h1>
