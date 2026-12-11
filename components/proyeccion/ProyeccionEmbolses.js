@@ -14,6 +14,8 @@ export default function ProyeccionEmbolses({ modo }) {
   const [fincas, setFincas] = useState([]);
   const [fincaUuid, setFincaUuid] = useState("");
   const [semanas, setSemanas] = useState(12);
+  // Semanal: total por semana o una fila por finca.
+  const [porFinca, setPorFinca] = useState(false);
   const [anio, setAnio] = useState(anioActual);
   const [data, setData] = useState(null);
   const [cargando, setCargando] = useState(false);
@@ -39,7 +41,7 @@ export default function ProyeccionEmbolses({ modo }) {
   return (
     <div>
       <h1 className="fw-bold h4 mb-1">Proyección de embolses {modo === "mensual" ? "mensual" : "semanal"}</h1>
-      <p className="text-secondary small mb-2">Hectáreas productivas por el comportamiento de años pasados (ajustado al nivel de este año). Las semanas ya cargadas muestran el embolse real.</p>
+      <p className="text-secondary small mb-2">Hectáreas productivas por el comportamiento de años pasados (ajustado al nivel de este año). Las semanas ya cargadas muestran el embolse real{modo !== "mensual" && porFinca ? "; en azul, lo proyectado" : ""}.</p>
       <div className="d-flex flex-wrap align-items-end gap-2 mb-2">
         <div>
           <label className="form-label small mb-0">Finca</label>
@@ -63,6 +65,12 @@ export default function ProyeccionEmbolses({ modo }) {
           <div>
             <label className="form-label small mb-0">Semanas a proyectar</label>
             <input type="number" min={1} max={53} className="form-control form-control-sm" style={{ width: 110 }} value={semanas} onChange={(e) => setSemanas(Math.max(1, Math.min(53, Number(e.target.value) || 1)))} />
+          </div>
+        )}
+        {modo !== "mensual" && (
+          <div className="btn-group btn-group-sm">
+            <button type="button" className={`btn ${!porFinca ? "btn-success" : "btn-outline-success"}`} onClick={() => setPorFinca(false)}>Total</button>
+            <button type="button" className={`btn ${porFinca ? "btn-success" : "btn-outline-success"}`} onClick={() => setPorFinca(true)}>Por finca</button>
           </div>
         )}
         {cargando && <span className="small text-secondary">Calculando…</span>}
@@ -103,6 +111,38 @@ export default function ProyeccionEmbolses({ modo }) {
                     <td className="text-end">{n(totalMensual.total)}</td>
                     <td className="text-end">{n(totalMensual.anterior)}</td>
                     <td className="text-end">{dif(totalMensual.anterior ? totalMensual.total - totalMensual.anterior : null)}</td>
+                  </tr>
+                </tfoot>
+              </table>
+            ) : porFinca ? (
+              <table className="table table-sm table-hover mb-0 align-middle small">
+                <thead className="table-light">
+                  <tr>
+                    <th>Finca</th>
+                    {data.semanal.map((s) => (
+                      <th key={s.semanaUuid} className={`text-end ${s.tipo === "REAL" ? "" : "text-primary"}`} title={s.tipo === "REAL" ? "Real" : "Proyectado"}>{s.semana}</th>
+                    ))}
+                    <th className="text-end">Total</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {data.porFinca.map((f) => (
+                    <tr key={f.fincaUuid}>
+                      <td className="text-nowrap">{f.finca}</td>
+                      {f.valores.map((v) => (
+                        <td key={v.semanaUuid} className={`text-end ${v.tipo === "REAL" ? "" : "text-primary"}`} title={`${v.hectareas} ha`}>{n(v.embolse)}</td>
+                      ))}
+                      <td className="text-end fw-semibold">{n(f.total)}</td>
+                    </tr>
+                  ))}
+                </tbody>
+                <tfoot className="table-light fw-semibold">
+                  <tr>
+                    <td>Total</td>
+                    {data.semanal.map((s) => (
+                      <td key={s.semanaUuid} className="text-end">{n(s.embolse)}</td>
+                    ))}
+                    <td className="text-end">{n(data.semanal.reduce((a, s) => a + s.embolse, 0))}</td>
                   </tr>
                 </tfoot>
               </table>
