@@ -42,7 +42,7 @@ export default function AppLayout({ children }) {
       <PreviewRolBanner />
       <div className="d-flex" style={{ flex: "1 1 auto", minHeight: 0 }}>
         <Sidebar />
-        <div className="flex-grow-1 min-w-0 d-flex flex-column" style={{ minHeight: 0 }}>
+        <div className="flex-grow-1 min-w-0 d-flex flex-column" style={{ minHeight: 0, minWidth: 0 }}>
           <BarraSeccion />
           <AvisoSinConexion />
           <main
