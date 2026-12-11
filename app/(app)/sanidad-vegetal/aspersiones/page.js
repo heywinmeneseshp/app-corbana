@@ -4443,7 +4443,7 @@ export default function AspersionesPage() {
                 <button type="button" className="btn btn-sm btn-link text-secondary text-decoration-none" onClick={() => setReprogramar(null)}>
                   Cancelar
                 </button>
-                <button type="submit" className="btn btn-brand btn-sm rounded-3" disabled={reprogramar.fecha === String(reprogramar.aspersion.fecha).slice(0, 10)}>
+                <button type="submit" className="btn btn-brand btn-sm rounded-3" disabled={!reprogramar.fecha}>
                   Reprogramar y avisar
                 </button>
               </div>
