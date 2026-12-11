@@ -3,6 +3,7 @@
 // Proyección de embolses: semanal (últimas semanas reales + las próximas) y mensual (año completo, real + proyectado).
 // Cálculo en el servidor: hectáreas productivas × embolse por hectárea de años pasados ajustado al nivel de este año.
 import { useEffect, useState } from "react";
+import { FiActivity, FiDownload } from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
 
 // Mismo estilo que la tabla de la Proyección anual de cajas.
@@ -43,68 +44,132 @@ export default function ProyeccionEmbolses({ modo }) {
       .finally(() => setCargando(false));
   }, [fincaUuids, semanas, anio]);
 
+  // Excel con lo que se ve: total por semana o semanas × fincas.
+  async function descargarExcel() {
+    const ExcelJS = (await import("exceljs")).default;
+    const libro = new ExcelJS.Workbook();
+    const hoja = libro.addWorksheet(porFinca ? "Por finca" : "Total");
+    hoja.addRow(["Proyección de embolses semanal"]).font = { bold: true, size: 12 };
+    hoja.addRow(["Semanas en cursiva: proyectadas (hectáreas productivas × comportamiento de años pasados)"]).font = { italic: true, color: { argb: "FF6B7280" } };
+    hoja.addRow([]);
+    const verde = { type: "pattern", pattern: "solid", fgColor: { argb: "FF166534" } };
+    let enc;
+    if (porFinca) {
+      enc = hoja.addRow(["Semana", ...data.porFinca.map((f) => f.finca), "Total"]);
+      data.semanal.forEach((s, i) => {
+        const r = hoja.addRow([s.semana, ...data.porFinca.map((f) => f.valores[i].embolse), s.embolse]);
+        if (s.tipo !== "REAL") r.font = { italic: true, color: { argb: "FF475569" } };
+      });
+      hoja.addRow(["Total", ...data.porFinca.map((f) => f.total), data.semanal.reduce((a, s) => a + s.embolse, 0)]).font = { bold: true };
+    } else {
+      enc = hoja.addRow(["Semana", "Tipo", "Hectáreas", "Embolse", "Embolse/ha", "Año anterior", "Diferencia"]);
+      for (const s of data.semanal) {
+        const r = hoja.addRow([s.semana, s.tipo === "REAL" ? "Real" : "Proyectado", s.hectareas, s.embolse, s.embolsePorHa, s.anioAnterior, s.diferencia]);
+        if (s.tipo !== "REAL") r.font = { italic: true, color: { argb: "FF475569" } };
+      }
+    }
+    enc.eachCell((c) => {
+      c.fill = verde;
+      c.font = { bold: true, color: { argb: "FFFFFFFF" } };
+    });
+    hoja.columns.forEach((c, i) => {
+      c.width = i === 0 ? 12 : 14;
+      if (i > 0) c.numFmt = "#,##0.##";
+    });
+    hoja.views = [{ state: "frozen", xSplit: 1, ySplit: enc.number }];
+    const blob = new Blob([await libro.xlsx.writeBuffer()], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = `proyeccion-embolses-${porFinca ? "por-finca" : "total"}.xlsx`;
+    a.click();
+    URL.revokeObjectURL(a.href);
+  }
+
   const totalMensual = (data?.mensual || []).reduce((a, m) => ({ total: a.total + m.total, anterior: a.anterior + m.anioAnterior }), { total: 0, anterior: 0 });
 
   return (
     <div>
-      <h1 className="fw-bold h4 mb-1">Proyección de embolses {modo === "mensual" ? "mensual" : "semanal"}</h1>
-      <p className="text-secondary small mb-2">Hectáreas productivas por el comportamiento de años pasados (ajustado al nivel de este año). Las semanas ya cargadas muestran el embolse real{modo !== "mensual" && porFinca ? "; lo proyectado va en cursiva" : ""}.</p>
-      <div className="d-flex flex-wrap align-items-end gap-2 mb-2">
+      <div className="mb-3 d-flex flex-wrap align-items-start justify-content-between gap-3">
         <div>
-          <label className="form-label small mb-0">Fincas</label>
-          <div className="position-relative">
-            <button type="button" className="form-select form-select-sm text-start" style={{ minWidth: 200 }} onClick={() => setFincasAbierto((v) => !v)}>
-              {fincaUuids.length === 0
-                ? `Todas (${fincas.length})`
-                : fincaUuids.length <= 2
-                  ? fincas.filter((f) => fincaUuids.includes(f.uuid)).map((f) => f.nombre).join(", ")
-                  : `${fincaUuids.length} de ${fincas.length}`}
-            </button>
-            {fincasAbierto && (
-              <>
-                <div className="position-fixed top-0 start-0 w-100 h-100" style={{ zIndex: 1040 }} onClick={() => setFincasAbierto(false)} />
-                <div className="position-absolute start-0 mt-1 bg-white border rounded-3 shadow p-2 small" style={{ zIndex: 1041, width: 240, maxHeight: "55vh", overflowY: "auto" }}>
-                  <label className="d-flex align-items-center gap-2 py-1 fw-semibold border-bottom mb-1">
-                    <input type="checkbox" className="form-check-input m-0" checked={fincaUuids.length === 0} onChange={() => setFincaUuids([])} /> Todas
-                  </label>
-                  {fincas.map((f) => (
-                    <label key={f.uuid} className="d-flex align-items-center gap-2 py-1">
-                      <input
-                        type="checkbox"
-                        className="form-check-input m-0"
-                        checked={fincaUuids.includes(f.uuid)}
-                        onChange={(e) => setFincaUuids((prev) => (e.target.checked ? [...prev, f.uuid] : prev.filter((u) => u !== f.uuid)))}
-                      />
-                      {f.nombre}
-                    </label>
-                  ))}
-                </div>
-              </>
-            )}
-          </div>
+          <h1 className="fw-bold h3 mb-1 d-flex align-items-center gap-2">
+            <FiActivity /> Proyección de embolses semanal
+          </h1>
+          <p className="text-secondary mb-0 small">
+            Hectáreas productivas por el comportamiento de años pasados (ajustado al nivel de este año). Las semanas ya cargadas muestran el embolse real; lo proyectado va en cursiva.
+          </p>
         </div>
-        {modo === "mensual" ? (
+        <button type="button" className="btn btn-sm btn-outline-secondary d-inline-flex align-items-center gap-1" onClick={descargarExcel} disabled={!data?.semanal?.length}>
+          <FiDownload /> Exportar Excel
+        </button>
+      </div>
+      <div className="card border-0 shadow-sm rounded-4 mb-3">
+        <div className="card-body py-2 d-flex flex-wrap align-items-end gap-3">
           <div>
-            <label className="form-label small mb-0">Año</label>
-            <select className="form-select form-select-sm" value={anio} onChange={(e) => setAnio(Number(e.target.value))}>
-              {[anioActual - 2, anioActual - 1, anioActual, anioActual + 1].map((a) => (
-                <option key={a} value={a}>{a}</option>
-              ))}
-            </select>
+            <label className="form-label small mb-0">Fincas</label>
+            <div className="position-relative">
+              <button type="button" className="form-select form-select-sm text-start" style={{ minWidth: 200 }} onClick={() => setFincasAbierto((v) => !v)}>
+                {fincaUuids.length === 0
+                  ? `Todas (${fincas.length})`
+                  : fincaUuids.length <= 2
+                    ? fincas.filter((f) => fincaUuids.includes(f.uuid)).map((f) => f.nombre).join(", ")
+                    : `${fincaUuids.length} de ${fincas.length}`}
+              </button>
+              {fincasAbierto && (
+                <>
+                  <div className="position-fixed top-0 start-0 w-100 h-100" style={{ zIndex: 1040 }} onClick={() => setFincasAbierto(false)} />
+                  <div className="position-absolute start-0 mt-1 bg-white border rounded-3 shadow p-2 small" style={{ zIndex: 1041, width: 240, maxHeight: "55vh", overflowY: "auto" }}>
+                    <label className="d-flex align-items-center gap-2 py-1 fw-semibold border-bottom mb-1">
+                      <input type="checkbox" className="form-check-input m-0" checked={fincaUuids.length === 0} onChange={() => setFincaUuids([])} /> Todas
+                    </label>
+                    {fincas.map((f) => (
+                      <label key={f.uuid} className="d-flex align-items-center gap-2 py-1">
+                        <input
+                          type="checkbox"
+                          className="form-check-input m-0"
+                          checked={fincaUuids.includes(f.uuid)}
+                          onChange={(e) => setFincaUuids((prev) => (e.target.checked ? [...prev, f.uuid] : prev.filter((u) => u !== f.uuid)))}
+                        />
+                        {f.nombre}
+                      </label>
+                    ))}
+                  </div>
+                </>
+              )}
+            </div>
           </div>
-        ) : (
-          <div>
-            <label className="form-label small mb-0">Semanas a proyectar</label>
-            <input type="number" min={1} max={53} className="form-control form-control-sm" style={{ width: 110 }} value={semanas} onChange={(e) => setSemanas(Math.max(1, Math.min(53, Number(e.target.value) || 1)))} />
+          {modo === "mensual" ? (
+            <div>
+              <label className="form-label small mb-0">Año</label>
+              <select className="form-select form-select-sm" value={anio} onChange={(e) => setAnio(Number(e.target.value))}>
+                {[anioActual - 2, anioActual - 1, anioActual, anioActual + 1].map((a) => (
+                  <option key={a} value={a}>{a}</option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <div>
+              <label className="form-label small mb-0">Semanas a proyectar</label>
+              <input type="number" min={1} max={53} className="form-control form-control-sm" style={{ width: 110 }} value={semanas} onChange={(e) => setSemanas(Math.max(1, Math.min(53, Number(e.target.value) || 1)))} />
+            </div>
+          )}
+          <div className="ms-auto d-inline-flex p-1 rounded-3" style={{ background: "#e6eee8" }} role="tablist">
+            {[
+              [false, "Total"],
+              [true, "Por finca"],
+            ].map(([valor, texto]) => (
+              <button
+                key={texto}
+                type="button"
+                className="btn btn-sm border-0 px-3"
+                style={porFinca === valor ? { background: "#fff", color: "#166534", fontWeight: 600, boxShadow: "0 1px 2px rgba(0,0,0,.1)" } : { color: "#475569" }}
+                onClick={() => setPorFinca(valor)}
+              >
+                {texto}
+              </button>
+            ))}
           </div>
-        )}
-        {modo !== "mensual" && (
-          <div className="btn-group btn-group-sm">
-            <button type="button" className={`btn ${!porFinca ? "btn-success" : "btn-outline-success"}`} onClick={() => setPorFinca(false)}>Total</button>
-            <button type="button" className={`btn ${porFinca ? "btn-success" : "btn-outline-success"}`} onClick={() => setPorFinca(true)}>Por finca</button>
-          </div>
-        )}
-        {cargando && <span className="small text-secondary">Calculando…</span>}
+          {cargando && <span className="small text-secondary">Calculando…</span>}
+        </div>
       </div>
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
       {data && (
@@ -187,34 +252,47 @@ export default function ProyeccionEmbolses({ modo }) {
                 </table>
               </div>
             ) : (
-              <table className="table table-sm table-hover mb-0 align-middle small">
-                <thead className="table-light">
-                  <tr>
-                    <th>Semana</th>
-                    <th>Tipo</th>
-                    <th className="text-end">Hectáreas</th>
-                    <th className="text-end">Embolse</th>
-                    <th className="text-end">Embolse/ha</th>
-                    <th className="text-end">Año anterior</th>
-                    <th className="text-end">Dif.</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.semanal.map((s) => (
-                    <tr key={s.semanaUuid}>
-                      <td>{s.semana}</td>
-                      <td>
-                        <span className={`badge ${s.tipo === "REAL" ? "bg-secondary-subtle text-secondary" : "bg-success-subtle text-success"}`}>{s.tipo === "REAL" ? "Real" : "Proyectado"}</span>
-                      </td>
-                      <td className="text-end">{s.hectareas.toLocaleString("es-CO")}</td>
-                      <td className="text-end fw-semibold">{n(s.embolse)}</td>
-                      <td className="text-end">{s.embolsePorHa ?? "—"}</td>
-                      <td className="text-end text-secondary">{n(s.anioAnterior)}</td>
-                      <td className="text-end">{dif(s.diferencia)}</td>
+              <div className="table-responsive" style={{ maxHeight: "65vh" }}>
+                <table className="table table-sm table-hover table-bordered align-middle mb-0 small" style={{ whiteSpace: "nowrap", "--bs-table-border-color": "#b9c9be" }}>
+                  <thead style={{ position: "sticky", top: 0, zIndex: 2 }}>
+                    <tr>
+                      <th style={{ position: "sticky", left: 0, ...ENC, zIndex: 3, minWidth: 90 }}>Semana</th>
+                      {["Hectáreas", "Embolse", "Embolse/ha", "Año anterior", "Dif."].map((t) => (
+                        <th key={t} className="text-center" style={{ minWidth: 100, ...ENC }}>{t}</th>
+                      ))}
                     </tr>
-                  ))}
-                </tbody>
-              </table>
+                  </thead>
+                  <tbody>
+                    {data.semanal.map((s) => {
+                      const proy = s.tipo !== "REAL";
+                      const celda = proy ? { fontStyle: "italic", color: "#475569" } : {};
+                      return (
+                        <tr key={s.semanaUuid}>
+                          <td className="fw-semibold" style={{ position: "sticky", left: 0, background: PRIMERA, color: "#14532d", zIndex: 1 }} title={proy ? "Proyectado" : "Real"}>
+                            {s.semana}
+                            {proy && <span className="ms-1 fw-normal text-secondary" style={{ fontSize: "0.65rem" }}>proy.</span>}
+                          </td>
+                          <td className="text-center" style={celda}>{s.hectareas.toLocaleString("es-CO")}</td>
+                          <td className="text-center fw-semibold" style={{ background: PIE, ...celda }}>{n(s.embolse)}</td>
+                          <td className="text-center" style={celda}>{s.embolsePorHa ?? "—"}</td>
+                          <td className="text-center text-secondary">{n(s.anioAnterior)}</td>
+                          <td className="text-center">{dif(s.diferencia)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                  <tfoot style={{ position: "sticky", bottom: 0 }}>
+                    <tr className="fw-bold" style={{ background: PIE }}>
+                      <td style={{ position: "sticky", left: 0, ...ENC }}>Total</td>
+                      <td style={{ background: PIE }} />
+                      <td className="text-center" style={ENC}>{n(data.semanal.reduce((a, s) => a + s.embolse, 0))}</td>
+                      <td style={{ background: PIE }} />
+                      <td className="text-center" style={{ background: PIE }}>{n(data.semanal.reduce((a, s) => a + (s.anioAnterior || 0), 0))}</td>
+                      <td style={{ background: PIE }} />
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
             )}
           </div>
         </div>
