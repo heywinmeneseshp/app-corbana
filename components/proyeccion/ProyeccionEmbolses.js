@@ -118,29 +118,32 @@ export default function ProyeccionEmbolses({ modo }) {
               <table className="table table-sm table-hover mb-0 align-middle small">
                 <thead className="table-light">
                   <tr>
-                    <th>Finca</th>
-                    {data.semanal.map((s) => (
-                      <th key={s.semanaUuid} className={`text-end ${s.tipo === "REAL" ? "" : "text-primary"}`} title={s.tipo === "REAL" ? "Real" : "Proyectado"}>{s.semana}</th>
+                    <th>Semana</th>
+                    {data.porFinca.map((f) => (
+                      <th key={f.fincaUuid} className="text-end text-nowrap">{f.finca}</th>
                     ))}
                     <th className="text-end">Total</th>
                   </tr>
                 </thead>
                 <tbody>
-                  {data.porFinca.map((f) => (
-                    <tr key={f.fincaUuid}>
-                      <td className="text-nowrap">{f.finca}</td>
-                      {f.valores.map((v) => (
-                        <td key={v.semanaUuid} className={`text-end ${v.tipo === "REAL" ? "" : "text-primary"}`} title={`${v.hectareas} ha`}>{n(v.embolse)}</td>
-                      ))}
-                      <td className="text-end fw-semibold">{n(f.total)}</td>
+                  {data.semanal.map((s, i) => (
+                    <tr key={s.semanaUuid}>
+                      <td className={`text-nowrap ${s.tipo === "REAL" ? "" : "text-primary"}`} title={s.tipo === "REAL" ? "Real" : "Proyectado"}>{s.semana}</td>
+                      {data.porFinca.map((f) => {
+                        const v = f.valores[i];
+                        return (
+                          <td key={f.fincaUuid} className={`text-end ${v.tipo === "REAL" ? "" : "text-primary"}`} title={`${v.hectareas} ha`}>{n(v.embolse)}</td>
+                        );
+                      })}
+                      <td className="text-end fw-semibold">{n(s.embolse)}</td>
                     </tr>
                   ))}
                 </tbody>
                 <tfoot className="table-light fw-semibold">
                   <tr>
                     <td>Total</td>
-                    {data.semanal.map((s) => (
-                      <td key={s.semanaUuid} className="text-end">{n(s.embolse)}</td>
+                    {data.porFinca.map((f) => (
+                      <td key={f.fincaUuid} className="text-end">{n(f.total)}</td>
                     ))}
                     <td className="text-end">{n(data.semanal.reduce((a, s) => a + s.embolse, 0))}</td>
                   </tr>

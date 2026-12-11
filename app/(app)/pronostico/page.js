@@ -1587,7 +1587,6 @@ export default function PronosticoPage() {
     { key: "pronostico", label: "Cajas semanal" },
     ...(puedeProyeccion ? [{ key: "anual", label: "Cajas anual" }] : []),
     { key: "embolses-semanal", label: "Embolses semanal" },
-    { key: "embolses-mensual", label: "Embolses mensual" },
   ];
   return (
     <RequirePermission code="menu.pronostico">
@@ -1605,8 +1604,6 @@ export default function PronosticoPage() {
           <ProyeccionAnual />
         ) : vista === "embolses-semanal" ? (
           <ProyeccionEmbolses modo="semanal" />
-        ) : vista === "embolses-mensual" ? (
-          <ProyeccionEmbolses modo="mensual" />
         ) : (
           <PronosticoSemanal />
         )}
