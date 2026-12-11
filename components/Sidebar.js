@@ -557,34 +557,36 @@ export default function Sidebar() {
   }, []);
   const area = areaPorKey(areaKey);
 
+  const query = normalizar(busqueda.trim());
+  // Con texto en el buscador se busca en TODOS los menús (de cualquier sección), no solo en los de la sección elegida.
+  const buscandoTodo = query.length > 0;
   const secciones = useMemo(() => {
     if (!perms) return [];
     // Sin sección elegida (pantalla de secciones) el menú solo lleva las secciones y Configuración (Mi perfil y Cerrar sesión van en el banner superior).
-    const enArea = (entry) => (area ? area.nav.includes(entry.key) || (NAV_COMUNES.includes(entry.key) && !(area.sinMaestros && entry.key === "maestros")) : entry.key === "configuracion");
+    const enArea = (entry) => buscandoTodo || (area ? area.nav.includes(entry.key) || (NAV_COMUNES.includes(entry.key) && !(area.sinMaestros && entry.key === "maestros")) : entry.key === "configuracion");
     return NAV.filter(enArea).map((entry) => {
       if (entry.type === "link") {
         return { ...entry, visible: entry.permKey === null || perms[entry.permKey] };
       }
       // Una sección puede limitar qué maestros se ven (area.maestros); sin eso se ven todos.
-      const limite = entry.key === "maestros" ? area?.maestros : null;
+      const limite = entry.key === "maestros" && !buscandoTodo ? area?.maestros : null;
       const permitidos = entry.items.filter((item) => perms[item.permKey] && (!limite || limite.includes(item.key)));
       // Las secciones con `ordenFijo` conservan el orden en que están escritas; el resto sale alfabético.
       const items = entry.ordenFijo ? permitidos : permitidos.sort((a, b) => a.label.localeCompare(b.label, "es"));
       return { ...entry, items, visible: perms[entry.permKey] && items.length > 0 };
     }).flatMap((entry) =>
       // En la sección Maestros sus opciones van sueltas en el menú, sin el submenú «Maestros».
-      area?.key === "maestros" && entry.key === "maestros"
+      area?.key === "maestros" && entry.key === "maestros" && !buscandoTodo
         ? entry.items.map((item) => ({ ...item, type: "link", visible: entry.visible }))
         : [entry],
     );
-  }, [perms, area]);
+  }, [perms, area, buscandoTodo]);
 
   // Con texto en el buscador: se filtra cada sección a solo los items que
   // matchean (o, si el nombre de la SECCIÓN matchea, se muestran todos sus
   // items ya visibles) y se fuerzan abiertas las que tengan algún
   // resultado — sin esto, buscar "roles" no serviría de nada si "Maestros"
   // estaba plegado.
-  const query = normalizar(busqueda.trim());
   const resultados = useMemo(() => {
     // Sin texto de búsqueda igual hay que filtrar por `.visible` — antes se
     // devolvía `secciones` tal cual, sin sacar las entradas sin permiso, y
