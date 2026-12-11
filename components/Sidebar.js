@@ -730,7 +730,15 @@ export default function Sidebar() {
             <div key={entry.key}>
               <button
                 type="button"
-                onClick={() => toggleSection(entry.key)}
+                onClick={() => {
+                  // Minimizado no hay espacio para el submenú: se expande el menú con esa sección abierta.
+                  if (collapsed) {
+                    toggleCollapsed();
+                    setOpenSections((prev) => ({ ...prev, [entry.key]: true }));
+                    return;
+                  }
+                  toggleSection(entry.key);
+                }}
                 className={`d-flex align-items-center ${collapsed ? "justify-content-center px-0" : "justify-content-between px-3"} gap-2 py-2 rounded-3 border-0 bg-transparent small w-100 ${
                   activa ? "text-white fw-medium" : "text-white-50"
                 }`}
