@@ -329,6 +329,7 @@ const NAV = [
       { key: "configConversion", label: "Tasa de Conversión", icon: FiPackage, permKey: "configuracion", href: "/configuracion/conversion" },
       { key: "configMezclaParametros", label: "Parámetros de Mezclas", icon: FiDroplet, permKey: "configuracion", href: "/configuracion/mezcla-parametros" },
       { key: "configMarca", label: "Marca de la App", icon: FiImage, permKey: "configuracion", href: "/configuracion/marca" },
+      { key: "configContrasenas", label: "Contraseñas", icon: FiLock, permKey: "configuracion", href: "/configuracion/contrasenas" },
     ],
   },
 ];

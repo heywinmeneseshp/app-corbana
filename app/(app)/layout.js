@@ -12,6 +12,7 @@ import SelectorArea from "@/components/SelectorArea";
 import BarraSeccion from "@/components/BarraSeccion";
 import AvisoSinConexion from "@/components/AvisoSinConexion";
 import TablasMovil from "@/components/TablasMovil";
+import CambioPasswordObligatorio from "@/components/CambioPasswordObligatorio";
 
 export default function AppLayout({ children }) {
   const router = useRouter();
@@ -58,6 +59,7 @@ export default function AppLayout({ children }) {
       <EvaluacionesPorRevisar bloqueado={lluvia !== false || areas !== false} />
       <AyudaPagina />
       <TablasMovil />
+      <CambioPasswordObligatorio />
     </div>
   );
 }
