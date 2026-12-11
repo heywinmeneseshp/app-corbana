@@ -98,7 +98,7 @@ export default function CampanaNotificaciones() {
       {abierta && (
         <div
           className="position-absolute end-0 bg-white text-body rounded-3 shadow border"
-          style={{ top: "calc(100% + 12px)", width: 360, maxHeight: 440, zIndex: 1050, display: "flex", flexDirection: "column" }}
+          style={{ top: "calc(100% + 12px)", width: "min(440px, 94vw)", maxHeight: 480, zIndex: 1050, display: "flex", flexDirection: "column" }}
         >
           <div className="d-flex align-items-center justify-content-between px-3 py-2 border-bottom">
             <span className="fw-semibold small">Notificaciones</span>
@@ -125,9 +125,11 @@ export default function CampanaNotificaciones() {
                     style={{ width: 8, height: 8, background: n.leida ? "transparent" : "#16a34a" }}
                   />
                   <span className="flex-grow-1" style={{ minWidth: 0 }}>
-                    <span className={`d-block small ${n.leida ? "" : "fw-semibold"}`}>{n.titulo}</span>
-                    {n.cuerpo && <span className="d-block text-secondary" style={{ fontSize: "0.78rem" }}>{n.cuerpo}</span>}
-                    <span className="d-block text-secondary" style={{ fontSize: "0.7rem" }}>{hace(n.createdAt)}</span>
+                    <span className={`d-block small ${n.leida ? "" : "fw-semibold"}`} style={{ lineHeight: 1.3 }}>{n.titulo}</span>
+                    {n.cuerpo && (
+                      <span className="d-block text-secondary mt-1" style={{ fontSize: "0.8rem", lineHeight: 1.35, overflowWrap: "anywhere" }}>{n.cuerpo}</span>
+                    )}
+                    <span className="d-block text-secondary mt-1" style={{ fontSize: "0.7rem" }}>{hace(n.createdAt)}</span>
                   </span>
                 </button>
               ))
