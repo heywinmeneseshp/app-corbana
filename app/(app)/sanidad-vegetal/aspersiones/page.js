@@ -1677,10 +1677,22 @@ export default function AspersionesPage() {
     setDetalleModal(null);
     setProcesandoTexto("Reprogramando y notificando...");
     try {
-      const r = await apiFetch(`/aspersiones/${m.aspersion.uuid}/reprogramar`, {
-        method: "POST",
-        body: JSON.stringify({ fecha: m.fecha, motivo: m.motivo.trim() || null }),
-      });
+      // El correo de reprogramación lleva el aviso en PDF ya con la fecha (y semana) nueva.
+      const formData = new FormData();
+      formData.append("fecha", m.fecha);
+      if (m.motivo.trim()) formData.append("motivo", m.motivo.trim());
+      try {
+        const detalle = await apiFetch(`/aspersiones/${m.aspersion.uuid}`);
+        const semanaNueva = semanas.find((s) => m.fecha >= String(s.fechaInicio).slice(0, 10) && m.fecha <= String(s.fechaFin).slice(0, 10));
+        const administradorFincaCargo = await resolverCargoAdministrador(detalle);
+        const conFecha = { ...detalle, fecha: m.fecha, semana: semanaNueva || detalle.semana, administradorFincaCargo };
+        const { blob, nombre } = generarAvisoAspersionPdfBlob(conFecha);
+        formData.append("pdf", blob, nombre);
+        if (detalle.correoEnviadoEn) adjuntarAvisoPista(formData, conFecha);
+      } catch (errPdf) {
+        console.error("No se pudo generar el PDF del aviso:", errPdf);
+      }
+      const r = await apiFetchFormData(`/aspersiones/${m.aspersion.uuid}/reprogramar`, formData);
       await load();
       recargarCalendario();
       alert(
