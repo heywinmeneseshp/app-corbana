@@ -371,7 +371,25 @@ function seccionActiva(entry, pathname) {
 export default function Sidebar() {
   const pathname = usePathname();
   const router = useRouter();
-  const { nombreApp } = useMarca();
+  const { nombreApp, logoUrl } = useMarca();
+
+  // Pestaña del navegador: «Banarica · <página>» y el logo de la app como ícono.
+  useEffect(() => {
+    const links = NAV.flatMap((e) => (e.items ? e.items : e.href ? [e] : [])).filter((i) => i.href);
+    const hrefs = links.map((i) => i.href);
+    const activo = links.find((i) => esLinkActivo(pathname, i.href, hrefs));
+    const app = nombreApp && nombreApp !== "Corbana" ? nombreApp : "Banarica";
+    document.title = activo ? `${app} · ${activo.label}` : app;
+  }, [pathname, nombreApp]);
+  useEffect(() => {
+    let icono = document.querySelector("link[rel='icon']");
+    if (!icono) {
+      icono = document.createElement("link");
+      icono.rel = "icon";
+      document.head.appendChild(icono);
+    }
+    icono.href = logoUrl || "/pwa/icon-192.png";
+  }, [logoUrl]);
   const [openSections, setOpenSections] = useState(() => {
     const inicial = {};
     for (const entry of NAV) {

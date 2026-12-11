@@ -4,11 +4,11 @@ import QueryProvider from "@/components/QueryProvider";
 import RegistrarPwa from "@/components/RegistrarPwa";
 
 export const metadata = {
-  title: "Corbana",
+  title: "Banarica",
   description: "Plataforma de gestión agrícola y logística de Corbana",
   // PWA instalable: en iPhone usa estos datos (Android toma el manifest).
   appleWebApp: { capable: true, title: "Banarica", statusBarStyle: "default" },
-  icons: { apple: "/pwa/apple-touch-icon.png" },
+  icons: { icon: "/pwa/icon-192.png", apple: "/pwa/apple-touch-icon.png" },
 };
 
 export const viewport = { themeColor: "#166534", width: "device-width", initialScale: 1, viewportFit: "cover" };
