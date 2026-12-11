@@ -536,7 +536,8 @@ export default function Sidebar() {
   }, []);
 
   const navLinkClass = (active) =>
-    `d-flex align-items-center gap-2 px-3 py-2 rounded-3 text-decoration-none small ${
+    // Minimizado: sin relleno lateral y centrado, para que los íconos no se encojan.
+    `d-flex align-items-center gap-2 ${collapsed ? "justify-content-center px-0" : "px-3"} py-2 rounded-3 text-decoration-none small ${
       active ? "bg-white bg-opacity-10 text-white fw-medium" : "text-white-50"
     }`;
 
@@ -682,7 +683,7 @@ export default function Sidebar() {
         </div>
       )}
 
-      <nav className="flex-grow-1 px-3 d-flex flex-column gap-1 mt-2 overflow-y-auto sidebar-scroll">
+      <nav className={`flex-grow-1 ${collapsed ? "px-2" : "px-3"} d-flex flex-column gap-1 mt-2 overflow-y-auto sidebar-scroll`}>
         {!area &&
           areasVisibles().filter((a) => !buscando || normalizar(a.label).includes(query)).map((a) => {
             const Icono = ICONO_AREA[a.key];
@@ -730,7 +731,7 @@ export default function Sidebar() {
               <button
                 type="button"
                 onClick={() => toggleSection(entry.key)}
-                className={`d-flex align-items-center justify-content-between gap-2 px-3 py-2 rounded-3 border-0 bg-transparent small w-100 ${
+                className={`d-flex align-items-center ${collapsed ? "justify-content-center px-0" : "justify-content-between px-3"} gap-2 py-2 rounded-3 border-0 bg-transparent small w-100 ${
                   activa ? "text-white fw-medium" : "text-white-50"
                 }`}
                 title={entry.label}
