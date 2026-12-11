@@ -562,8 +562,8 @@ export default function Sidebar() {
   const buscandoTodo = query.length > 0;
   const secciones = useMemo(() => {
     if (!perms) return [];
-    // Sin sección elegida (pantalla de secciones) el menú solo lleva las secciones y Configuración (Mi perfil y Cerrar sesión van en el banner superior).
-    const enArea = (entry) => buscandoTodo || (area ? area.nav.includes(entry.key) || (NAV_COMUNES.includes(entry.key) && !(area.sinMaestros && entry.key === "maestros")) : entry.key === "configuracion");
+    // Configuración solo en la pantalla de secciones (sin sección elegida). Sin sección elegida el menú solo lleva las secciones y Configuración (Mi perfil y Cerrar sesión van en el banner superior).
+    const enArea = (entry) => buscandoTodo || (area ? area.nav.includes(entry.key) || (NAV_COMUNES.includes(entry.key) && entry.key !== "configuracion" && !(area.sinMaestros && entry.key === "maestros")) : entry.key === "configuracion");
     return NAV.filter(enArea).map((entry) => {
       if (entry.type === "link") {
         return { ...entry, visible: entry.permKey === null || perms[entry.permKey] };
