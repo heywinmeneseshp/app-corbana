@@ -14,7 +14,6 @@ import {
 } from "react-icons/fi";
 import { apiFetch, apiFetchBlob, apiUploadCampo } from "@/lib/api";
 import ModalShell from "@/components/ModalShell";
-import FirmaDibujoModal from "@/components/FirmaDibujoModal";
 import AppLogo from "@/components/AppLogo";
 
 // Mismos colores que el PDF exportado (lib/visitaLaborExport.js) — texto de
@@ -110,8 +109,6 @@ export default function VisitaLaborModal({ visitaUuid, onClose, onChanged, modoR
   const [generandoPdf, setGenerandoPdf] = useState(false);
   const [generandoWord, setGenerandoWord] = useState(false);
   const [revisando, setRevisando] = useState(false);
-  // Ventana para dibujar la firma la primera vez que se aprueba ({ resolve } mientras está abierta).
-  const [pedirFirma, setPedirFirma] = useState(null);
   // uuid de la foto -> object URL local (blob) — se piden autenticadas vía
   // fetch (un <img src> normal no puede mandar el Bearer del panel) y no se
   // apunta directo a Drive porque el archivo no es público.
@@ -200,16 +197,7 @@ export default function VisitaLaborModal({ visitaUuid, onClose, onChanged, modoR
     setRevisando(true);
     setError("");
     try {
-      try {
-        await apiFetch(`/labores-culturales/visitas/${visitaUuid}/revisar`, { method: "PUT", body: JSON.stringify({}) });
-      } catch (err) {
-        // Primera vez que aprueba sin firma en su perfil: se dibuja, queda guardada en el perfil y se reintenta.
-        if (!err.errores?.some((e) => e.field === "firma")) throw err;
-        const firma = await new Promise((resolve) => setPedirFirma({ resolve }));
-        setPedirFirma(null);
-        if (!firma) return;
-        await apiFetch(`/labores-culturales/visitas/${visitaUuid}/revisar`, { method: "PUT", body: JSON.stringify({ firma }) });
-      }
+      await apiFetch(`/labores-culturales/visitas/${visitaUuid}/revisar`, { method: "PUT" });
       const actualizada = await apiFetch(`/labores-culturales/visitas/${visitaUuid}`);
       setVisita(actualizada);
       onChanged?.();
@@ -233,7 +221,6 @@ export default function VisitaLaborModal({ visitaUuid, onClose, onChanged, modoR
   };
 
   return (
-    <>
     <ModalShell
       title={visita ? `Visita Sanidad y Vegetal — ${visita.fincaNombre}` : "Visita Sanidad y Vegetal"}
       onClose={onClose}
@@ -577,13 +564,5 @@ export default function VisitaLaborModal({ visitaUuid, onClose, onChanged, modoR
         </div>
       )}
     </ModalShell>
-    {pedirFirma && (
-      <FirmaDibujoModal
-        texto="Es la primera vez que apruebas una visita: dibuja tu firma. Quedará guardada en tu perfil y no se volverá a pedir."
-        onGuardar={(dataUrl) => pedirFirma.resolve(dataUrl)}
-        onCancelar={() => pedirFirma.resolve(null)}
-      />
-    )}
-    </>
   );
 }
