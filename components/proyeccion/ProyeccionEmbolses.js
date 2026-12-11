@@ -5,6 +5,11 @@
 import { useEffect, useState } from "react";
 import { apiFetch } from "@/lib/api";
 
+// Mismo estilo que la tabla de la Proyección anual de cajas.
+const ENC = { background: "#166534", color: "#fff" };
+const PRIMERA = "#e8f6ee";
+const PIE = "#d1ecdc";
+
 const n = (v) => (v === null || v === undefined ? "—" : Math.round(v).toLocaleString("es-CO"));
 const dif = (v) =>
   v === null || v === undefined ? <span className="text-secondary">—</span> : <span className={v >= 0 ? "text-success" : "text-danger"}>{v > 0 ? "+" : ""}{n(v)}</span>;
@@ -12,7 +17,9 @@ const dif = (v) =>
 export default function ProyeccionEmbolses({ modo }) {
   const anioActual = new Date().getFullYear();
   const [fincas, setFincas] = useState([]);
-  const [fincaUuid, setFincaUuid] = useState("");
+  // Fincas elegidas (vacío = todas).
+  const [fincaUuids, setFincaUuids] = useState([]);
+  const [fincasAbierto, setFincasAbierto] = useState(false);
   const [semanas, setSemanas] = useState(12);
   // Semanal: total por semana o una fila por finca.
   const [porFinca, setPorFinca] = useState(false);
@@ -27,30 +34,54 @@ export default function ProyeccionEmbolses({ modo }) {
 
   useEffect(() => {
     const p = new URLSearchParams({ semanas: String(semanas), anio: String(anio) });
-    if (fincaUuid) p.set("fincaUuids", fincaUuid);
+    if (fincaUuids.length) p.set("fincaUuids", fincaUuids.join(","));
     setCargando(true);
     setError("");
     apiFetch(`/pronostico/embolses?${p}`)
       .then(setData)
       .catch((e) => setError(e.message))
       .finally(() => setCargando(false));
-  }, [fincaUuid, semanas, anio]);
+  }, [fincaUuids, semanas, anio]);
 
   const totalMensual = (data?.mensual || []).reduce((a, m) => ({ total: a.total + m.total, anterior: a.anterior + m.anioAnterior }), { total: 0, anterior: 0 });
 
   return (
     <div>
       <h1 className="fw-bold h4 mb-1">Proyección de embolses {modo === "mensual" ? "mensual" : "semanal"}</h1>
-      <p className="text-secondary small mb-2">Hectáreas productivas por el comportamiento de años pasados (ajustado al nivel de este año). Las semanas ya cargadas muestran el embolse real{modo !== "mensual" && porFinca ? "; en azul, lo proyectado" : ""}.</p>
+      <p className="text-secondary small mb-2">Hectáreas productivas por el comportamiento de años pasados (ajustado al nivel de este año). Las semanas ya cargadas muestran el embolse real{modo !== "mensual" && porFinca ? "; lo proyectado va en cursiva" : ""}.</p>
       <div className="d-flex flex-wrap align-items-end gap-2 mb-2">
         <div>
-          <label className="form-label small mb-0">Finca</label>
-          <select className="form-select form-select-sm" value={fincaUuid} onChange={(e) => setFincaUuid(e.target.value)}>
-            <option value="">Todas</option>
-            {fincas.map((f) => (
-              <option key={f.uuid} value={f.uuid}>{f.nombre}</option>
-            ))}
-          </select>
+          <label className="form-label small mb-0">Fincas</label>
+          <div className="position-relative">
+            <button type="button" className="form-select form-select-sm text-start" style={{ minWidth: 200 }} onClick={() => setFincasAbierto((v) => !v)}>
+              {fincaUuids.length === 0
+                ? `Todas (${fincas.length})`
+                : fincaUuids.length <= 2
+                  ? fincas.filter((f) => fincaUuids.includes(f.uuid)).map((f) => f.nombre).join(", ")
+                  : `${fincaUuids.length} de ${fincas.length}`}
+            </button>
+            {fincasAbierto && (
+              <>
+                <div className="position-fixed top-0 start-0 w-100 h-100" style={{ zIndex: 1040 }} onClick={() => setFincasAbierto(false)} />
+                <div className="position-absolute start-0 mt-1 bg-white border rounded-3 shadow p-2 small" style={{ zIndex: 1041, width: 240, maxHeight: "55vh", overflowY: "auto" }}>
+                  <label className="d-flex align-items-center gap-2 py-1 fw-semibold border-bottom mb-1">
+                    <input type="checkbox" className="form-check-input m-0" checked={fincaUuids.length === 0} onChange={() => setFincaUuids([])} /> Todas
+                  </label>
+                  {fincas.map((f) => (
+                    <label key={f.uuid} className="d-flex align-items-center gap-2 py-1">
+                      <input
+                        type="checkbox"
+                        className="form-check-input m-0"
+                        checked={fincaUuids.includes(f.uuid)}
+                        onChange={(e) => setFincaUuids((prev) => (e.target.checked ? [...prev, f.uuid] : prev.filter((u) => u !== f.uuid)))}
+                      />
+                      {f.nombre}
+                    </label>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
         </div>
         {modo === "mensual" ? (
           <div>
@@ -115,40 +146,46 @@ export default function ProyeccionEmbolses({ modo }) {
                 </tfoot>
               </table>
             ) : porFinca ? (
-              <table className="table table-sm table-hover mb-0 align-middle small">
-                <thead className="table-light">
-                  <tr>
-                    <th>Semana</th>
-                    {data.porFinca.map((f) => (
-                      <th key={f.fincaUuid} className="text-end text-nowrap">{f.finca}</th>
-                    ))}
-                    <th className="text-end">Total</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {data.semanal.map((s, i) => (
-                    <tr key={s.semanaUuid}>
-                      <td className={`text-nowrap ${s.tipo === "REAL" ? "" : "text-primary"}`} title={s.tipo === "REAL" ? "Real" : "Proyectado"}>{s.semana}</td>
-                      {data.porFinca.map((f) => {
-                        const v = f.valores[i];
-                        return (
-                          <td key={f.fincaUuid} className={`text-end ${v.tipo === "REAL" ? "" : "text-primary"}`} title={`${v.hectareas} ha`}>{n(v.embolse)}</td>
-                        );
-                      })}
-                      <td className="text-end fw-semibold">{n(s.embolse)}</td>
+              <div className="table-responsive" style={{ maxHeight: "65vh" }}>
+                <table className="table table-sm table-hover table-bordered align-middle mb-0 small" style={{ whiteSpace: "nowrap", "--bs-table-border-color": "#b9c9be" }}>
+                  <thead style={{ position: "sticky", top: 0, zIndex: 2 }}>
+                    <tr>
+                      <th style={{ position: "sticky", left: 0, ...ENC, zIndex: 3, minWidth: 90 }}>Semana</th>
+                      {data.porFinca.map((f) => (
+                        <th key={f.fincaUuid} className="text-center" style={{ minWidth: 92, ...ENC }}>{f.finca}</th>
+                      ))}
+                      <th className="text-center" style={{ minWidth: 100, ...ENC }}>Total</th>
                     </tr>
-                  ))}
-                </tbody>
-                <tfoot className="table-light fw-semibold">
-                  <tr>
-                    <td>Total</td>
-                    {data.porFinca.map((f) => (
-                      <td key={f.fincaUuid} className="text-end">{n(f.total)}</td>
-                    ))}
-                    <td className="text-end">{n(data.semanal.reduce((a, s) => a + s.embolse, 0))}</td>
-                  </tr>
-                </tfoot>
-              </table>
+                  </thead>
+                  <tbody>
+                    {data.semanal.map((s, i) => {
+                      const proy = s.tipo !== "REAL";
+                      const celda = proy ? { fontStyle: "italic", color: "#475569" } : {};
+                      return (
+                        <tr key={s.semanaUuid}>
+                          <td className="fw-semibold" style={{ position: "sticky", left: 0, background: PRIMERA, color: "#14532d", zIndex: 1 }} title={proy ? "Proyectado" : "Real"}>
+                            {s.semana}
+                            {proy && <span className="ms-1 fw-normal text-secondary" style={{ fontSize: "0.65rem" }}>proy.</span>}
+                          </td>
+                          {data.porFinca.map((f) => (
+                            <td key={f.fincaUuid} className="text-center" style={celda} title={`${f.valores[i].hectareas} ha`}>{n(f.valores[i].embolse)}</td>
+                          ))}
+                          <td className="text-center fw-semibold" style={{ background: PIE, ...celda }}>{n(s.embolse)}</td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                  <tfoot style={{ position: "sticky", bottom: 0 }}>
+                    <tr className="fw-bold" style={{ background: PIE }}>
+                      <td style={{ position: "sticky", left: 0, ...ENC }}>Total</td>
+                      {data.porFinca.map((f) => (
+                        <td key={f.fincaUuid} className="text-center" style={{ background: PIE }}>{n(f.total)}</td>
+                      ))}
+                      <td className="text-center" style={ENC}>{n(data.semanal.reduce((a, s) => a + s.embolse, 0))}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
             ) : (
               <table className="table table-sm table-hover mb-0 align-middle small">
                 <thead className="table-light">
@@ -167,7 +204,7 @@ export default function ProyeccionEmbolses({ modo }) {
                     <tr key={s.semanaUuid}>
                       <td>{s.semana}</td>
                       <td>
-                        <span className={`badge ${s.tipo === "REAL" ? "bg-secondary-subtle text-secondary" : "bg-primary-subtle text-primary"}`}>{s.tipo === "REAL" ? "Real" : "Proyectado"}</span>
+                        <span className={`badge ${s.tipo === "REAL" ? "bg-secondary-subtle text-secondary" : "bg-success-subtle text-success"}`}>{s.tipo === "REAL" ? "Real" : "Proyectado"}</span>
                       </td>
                       <td className="text-end">{s.hectareas.toLocaleString("es-CO")}</td>
                       <td className="text-end fw-semibold">{n(s.embolse)}</td>
