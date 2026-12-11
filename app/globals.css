@@ -467,3 +467,8 @@ body {
 .table > :not(caption) > * > * { padding: 0.3rem 0.5rem; }
 
 
+
+/* Bootstrap 5 de este proyecto no trae estas utilidades; sin ellas un hijo flex con una tabla ancha estira toda la página
+   (aparece scroll en el documento y el contenido de abajo queda inalcanzable). */
+.min-w-0 { min-width: 0 !important; }
+.min-h-0 { min-height: 0 !important; }
