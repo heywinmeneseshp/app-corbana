@@ -6,6 +6,7 @@ import { FiInfo, FiActivity, FiDownload, FiSend, FiSave, FiRefreshCw, FiChevronD
 import { apiFetch, apiFetchBlob } from "@/lib/api";
 import RequirePermission from "@/components/RequirePermission";
 import ProyeccionAnual from "@/components/proyeccion/ProyeccionAnual";
+import ProyeccionEmbolses from "@/components/proyeccion/ProyeccionEmbolses";
 import GraficoRatio from "@/components/precalibracion/GraficoRatio";
 import GraficasSemanalModal from "@/components/proyeccion/GraficasSemanalModal";
 import ModalShell from "@/components/ModalShell";
@@ -1582,24 +1583,33 @@ function PronosticoSemanal() {
 export default function PronosticoPage() {
   const puedeProyeccion = hasPermission("proyeccion.ver");
   const [vista, setVista] = useState("pronostico");
+  const pestanas = [
+    { key: "pronostico", label: "Cajas semanal" },
+    ...(puedeProyeccion ? [{ key: "anual", label: "Cajas anual" }] : []),
+    { key: "embolses-semanal", label: "Embolses semanal" },
+    { key: "embolses-mensual", label: "Embolses mensual" },
+  ];
   return (
     <RequirePermission code="menu.pronostico">
       <div className="px-2 px-md-3 py-2">
-        {puedeProyeccion && (
-          <ul className="nav nav-pills gap-1 mb-3">
-            <li className="nav-item">
-              <button type="button" className={`nav-link btn-sm py-1 px-3 ${vista === "pronostico" ? "active" : ""}`} onClick={() => setVista("pronostico")}>
-                Proyección semanal
+        <ul className="nav nav-pills gap-1 mb-3">
+          {pestanas.map((p) => (
+            <li key={p.key} className="nav-item">
+              <button type="button" className={`nav-link btn-sm py-1 px-3 ${vista === p.key ? "active" : ""}`} onClick={() => setVista(p.key)}>
+                {p.label}
               </button>
             </li>
-            <li className="nav-item">
-              <button type="button" className={`nav-link btn-sm py-1 px-3 ${vista === "anual" ? "active" : ""}`} onClick={() => setVista("anual")}>
-                Proyección anual
-              </button>
-            </li>
-          </ul>
+          ))}
+        </ul>
+        {vista === "anual" && puedeProyeccion ? (
+          <ProyeccionAnual />
+        ) : vista === "embolses-semanal" ? (
+          <ProyeccionEmbolses modo="semanal" />
+        ) : vista === "embolses-mensual" ? (
+          <ProyeccionEmbolses modo="mensual" />
+        ) : (
+          <PronosticoSemanal />
         )}
-        {vista === "anual" && puedeProyeccion ? <ProyeccionAnual /> : <PronosticoSemanal />}
       </div>
     </RequirePermission>
   );

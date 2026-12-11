@@ -704,10 +704,10 @@ export default function Sidebar() {
               </button>
             );
           })}
-        {area && conInicio(area) && (!buscando || normalizar("Inicio").includes(query)) && (
-          <Link href="/" className={navLinkClass(pathname === "/")} title="Inicio">
+        {area && conInicio(area) && (!buscando || normalizar("Dashboard").includes(query)) && (
+          <Link href="/" className={navLinkClass(pathname === "/")} title="Dashboard">
             <FiHome size={18} />
-            {label("Inicio")}
+            {label("Dashboard")}
           </Link>
         )}
 
