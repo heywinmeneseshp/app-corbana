@@ -62,6 +62,7 @@ export default function ProgramacionCortePage() {
   const [semanas, setSemanas] = useState([]);
   const [fincaUuid, setFincaUuid] = useState("");
   const [semanaUuid, setSemanaUuid] = useState("");
+  const [soloRechazos, setSoloRechazos] = useState(false);
 
   const [items, setItems] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -78,6 +79,7 @@ export default function ProgramacionCortePage() {
     const params = new URLSearchParams({ limit: "100" });
     if (fincaUuid) params.set("fincaUuid", fincaUuid);
     if (semanaUuid) params.set("semanaUuid", semanaUuid);
+    if (soloRechazos) params.set("soloRechazos", "true");
     let todos = [];
     for (let p = 1; ; p++) {
       params.set("page", String(p));
@@ -125,6 +127,7 @@ export default function ProgramacionCortePage() {
       const params = new URLSearchParams({ limit: "40", page: String(paginaNueva || 1) });
       if (fincaUuid) params.set("fincaUuid", fincaUuid);
       if (semanaUuid) params.set("semanaUuid", semanaUuid);
+      if (soloRechazos) params.set("soloRechazos", "true");
       const { items: rows, page, totalPages, ultimaActualizacion: ua } = await apiFetch(`/programacion-corte?${params.toString()}`);
       setUltimaActualizacion(ua || null);
       setItems(rows);
@@ -152,7 +155,7 @@ export default function ProgramacionCortePage() {
   useEffect(() => {
     loadReporte(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fincaUuid, semanaUuid]);
+  }, [fincaUuid, semanaUuid, soloRechazos]);
 
   async function handleDelete(registro) {
     if (!confirm(`¿Eliminar la programación de ${registro.finca?.nombre} — ${registro.fecha}?`)) return;
@@ -228,7 +231,15 @@ export default function ProgramacionCortePage() {
                 className="form-control form-control-sm rounded-3"
               />
             </div>
-            <div className="col-12 col-md-4">
+            <div className="col-6 col-md-2">
+              <div className="form-check form-switch mb-2">
+                <input className="form-check-input" type="checkbox" id="soloRechazos" checked={soloRechazos} onChange={(e) => setSoloRechazos(e.target.checked)} />
+                <label className="form-check-label small" htmlFor="soloRechazos">
+                  Solo con rechazos
+                </label>
+              </div>
+            </div>
+            <div className="col-6 col-md-2">
               <button type="button" className="btn btn-brand btn-sm rounded-3 w-100 d-flex align-items-center justify-content-center gap-1" onClick={() => loadReporte(1)}>
                 <FiFilter /> Filtrar
               </button>
