@@ -238,9 +238,9 @@ export default function ProgramacionCortePage() {
 
         {error && <div className="alert alert-danger py-2 small">{error}</div>}
 
-        {semanaUuid && ultimaActualizacion && (
+        {ultimaActualizacion && (
           <p className="small text-secondary mb-2">
-            Última actualización de la semana:{" "}
+            Última actualización{ultimaActualizacion.semana ? ` (${ultimaActualizacion.semana})` : ""}:{" "}
             <span className="fw-medium text-body">
               {new Date(ultimaActualizacion.fecha).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" })}
             </span>{" "}
