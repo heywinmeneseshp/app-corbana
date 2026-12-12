@@ -383,8 +383,21 @@ export default function ProgramacionCortePage() {
 // La semana es obligatoria a propósito: sin filtro, Logística devuelve TODO
 // su histórico y cada clic reprocesaría miles de filas de semanas ya
 // cerradas — ver programacionCorteService.syncFromBanarica en el backend.
+// Orden cronológico de una semana (año y número); si faltan, se toma del código «S49-2026».
+function ordenSemana(s) {
+  const m = /S(\d+)-(\d{4})/.exec(s?.codigo || "");
+  const anio = Number(s?.anio ?? m?.[2] ?? 0);
+  const num = Number(s?.numeroSemana ?? m?.[1] ?? 0);
+  return anio * 100 + num;
+}
+
 function SyncModal({ semanas, onClose, onSynced }) {
   const [semanaUuid, setSemanaUuid] = useState("");
+  const [modo, setModo] = useState("una"); // una | rango
+  const [desdeUuid, setDesdeUuid] = useState("");
+  const [hastaUuid, setHastaUuid] = useState("");
+  const [avance, setAvance] = useState(null); // { actual, total, codigo }
+  const [resultadosRango, setResultadosRango] = useState(null); // [{ codigo, ok, data?, error? }]
   const [sincronizando, setSincronizando] = useState(false);
   const [error, setError] = useState("");
   const [resultado, setResultado] = useState(null);
@@ -407,7 +420,41 @@ function SyncModal({ semanas, onClose, onSynced }) {
     };
   }, []);
 
+  // Semanas del rango (de la más antigua a la más reciente), sin importar el orden en que se elijan.
+  const semanasRango = (() => {
+    const d = semanas.find((s) => s.uuid === desdeUuid);
+    const h = semanas.find((s) => s.uuid === hastaUuid);
+    if (!d || !h) return [];
+    const [a, b] = [ordenSemana(d), ordenSemana(h)].sort((x, y) => x - y);
+    return semanas.filter((s) => ordenSemana(s) >= a && ordenSemana(s) <= b).sort((x, y) => ordenSemana(x) - ordenSemana(y));
+  })();
+
+  async function handleSincronizarRango() {
+    if (!semanasRango.length) {
+      setError("Elige la semana inicial y la final del rango.");
+      return;
+    }
+    setSincronizando(true);
+    setError("");
+    const res = [];
+    for (let i = 0; i < semanasRango.length; i++) {
+      const s = semanasRango[i];
+      setAvance({ actual: i + 1, total: semanasRango.length, codigo: s.codigo });
+      try {
+        const data = await apiFetch("/programacion-corte/sync-banarica", { method: "POST", body: JSON.stringify({ semanaUuid: s.uuid }) });
+        res.push({ codigo: s.codigo, ok: true, data });
+      } catch (err) {
+        res.push({ codigo: s.codigo, ok: false, error: err.message });
+      }
+    }
+    setAvance(null);
+    setResultadosRango(res);
+    setSincronizando(false);
+    onSynced();
+  }
+
   async function handleSincronizar() {
+    if (modo === "rango") return handleSincronizarRango();
     if (!semanaUuid) {
       setError("Selecciona la semana a sincronizar.");
       return;
@@ -430,21 +477,99 @@ function SyncModal({ semanas, onClose, onSynced }) {
 
   return (
     <ModalShell title="Sincronización con Logística" onClose={onClose}>
-      {!resultado ? (
+      {resultadosRango ? (
         <>
-          <div className="mb-3">
-            <label className="form-label small fw-medium">
-              Semana <span className="text-danger">*</span>
-            </label>
-            <BuscadorSemana
-              semanas={semanas}
-              value={semanaUuid}
-              onChange={setSemanaUuid}
-              placeholder="Escribe o elige una semana..."
-              className="form-control rounded-3"
-            />
-            <p className="form-text small">Solo se trae y procesa la programación de esa semana.</p>
+          <p className="small mb-2">
+            Sincronizadas <strong>{resultadosRango.filter((x) => x.ok).length}</strong> de {resultadosRango.length} semana(s). Los rechazos de cada semana los
+            envía Logística por aparte y llegan unos segundos después.
+          </p>
+          <div className="table-responsive mb-3" style={{ maxHeight: 320 }}>
+            <table className="table table-sm small align-middle mb-0 text-nowrap">
+              <thead className="table-light">
+                <tr>
+                  <th>Semana</th>
+                  <th className="text-end">Creados</th>
+                  <th className="text-end">Borrados</th>
+                  <th>Resultado</th>
+                </tr>
+              </thead>
+              <tbody>
+                {resultadosRango.map((x) => (
+                  <tr key={x.codigo}>
+                    <td>{x.codigo}</td>
+                    <td className="text-end">{x.ok ? x.data?.creados ?? 0 : "—"}</td>
+                    <td className="text-end">{x.ok ? x.data?.borrados ?? 0 : "—"}</td>
+                    <td className={x.ok ? (x.data?.errores?.length ? "text-warning-emphasis" : "text-success") : "text-danger"}>
+                      {x.ok ? (x.data?.errores?.length ? `${x.data.errores.length} fila(s) con error` : "OK") : x.error}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
           </div>
+          <div className="d-flex justify-content-end">
+            <button type="button" className="btn btn-brand btn-sm rounded-3" onClick={onClose}>
+              Cerrar
+            </button>
+          </div>
+        </>
+      ) : !resultado ? (
+        <>
+          <div className="btn-group btn-group-sm mb-3">
+            <button type="button" className={`btn ${modo === "una" ? "btn-success" : "btn-outline-success"}`} onClick={() => setModo("una")} disabled={sincronizando}>
+              Una semana
+            </button>
+            <button type="button" className={`btn ${modo === "rango" ? "btn-success" : "btn-outline-success"}`} onClick={() => setModo("rango")} disabled={sincronizando}>
+              Rango de semanas
+            </button>
+          </div>
+          {modo === "una" ? (
+            <div className="mb-3">
+              <label className="form-label small fw-medium">
+                Semana <span className="text-danger">*</span>
+              </label>
+              <BuscadorSemana
+                semanas={semanas}
+                value={semanaUuid}
+                onChange={setSemanaUuid}
+                placeholder="Escribe o elige una semana..."
+                className="form-control form-control-sm rounded-3"
+              />
+              <p className="form-text small">Se trae la programación de esa semana y se piden sus rechazos a Logística.</p>
+            </div>
+          ) : (
+            <div className="mb-3">
+              <div className="row g-2">
+                <div className="col-6">
+                  <label className="form-label small fw-medium">
+                    Desde <span className="text-danger">*</span>
+                  </label>
+                  <BuscadorSemana semanas={semanas} value={desdeUuid} onChange={setDesdeUuid} placeholder="Ej. S36-2026" className="form-control form-control-sm rounded-3" />
+                </div>
+                <div className="col-6">
+                  <label className="form-label small fw-medium">
+                    Hasta <span className="text-danger">*</span>
+                  </label>
+                  <BuscadorSemana semanas={semanas} value={hastaUuid} onChange={setHastaUuid} placeholder="Ej. S49-2026" className="form-control form-control-sm rounded-3" />
+                </div>
+              </div>
+              <p className="form-text small">
+                {semanasRango.length
+                  ? `Se sincronizarán ${semanasRango.length} semana(s), una por una (programación y rechazos de cada una).`
+                  : "Elige la semana inicial y la final."}
+              </p>
+              {avance && (
+                <div className="mb-2">
+                  <div className="small mb-1">
+                    Sincronizando {avance.codigo} ({avance.actual} de {avance.total})…
+                  </div>
+                  <div className="progress" style={{ height: 6 }}>
+                    <div className="progress-bar bg-success" style={{ width: `${(avance.actual / avance.total) * 100}%` }} />
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
 
           {error && <div className="alert alert-danger py-2 small">{error}</div>}
 
@@ -455,7 +580,7 @@ function SyncModal({ semanas, onClose, onSynced }) {
             <button
               type="button"
               className="btn btn-brand btn-sm rounded-3 flex-grow-1 d-flex align-items-center justify-content-center gap-1"
-              disabled={sincronizando || !semanaUuid}
+              disabled={sincronizando || (modo === "una" ? !semanaUuid : !semanasRango.length)}
               onClick={handleSincronizar}
             >
               <FiRefreshCw /> {sincronizando ? "Sincronizando..." : "Sincronizar"}
