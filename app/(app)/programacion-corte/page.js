@@ -175,7 +175,7 @@ export default function ProgramacionCortePage() {
             <h1 className="fw-bold h3 mb-1 d-flex align-items-center gap-2">
               <FiCalendar className="text-primary" /> Programación de Corte
             </h1>
-            <p className="text-secondary mb-0">Cajas programadas por finca y fecha (cargue masivo o sincronización con Logística).</p>
+            <p className="text-secondary mb-0">Cajas por finca y fecha: Programadas = Exportadas + Rechazadas (cargue masivo o sincronización con Logística).</p>
           </div>
           <div className="d-flex gap-2">
             <button
@@ -287,22 +287,23 @@ export default function ProgramacionCortePage() {
                   <th>Semana</th>
                   <th>Producto</th>
                   <th>Proceso</th>
-                  <th className="text-end">Cajas programadas</th>
-                  <th className="text-end" title="Sincronizadas desde Logística (por fecha de corte, finca y producto)">Cajas rechazadas</th>
+                  <th className="text-end">Exportadas</th>
+                  <th className="text-end" title="Sincronizadas desde Logística (por fecha de corte, finca y producto)">Rechazadas</th>
+                  <th className="text-end" title="Exportadas + Rechazadas">Programadas</th>
                   <th className="text-end">Acciones</th>
                 </tr>
               </thead>
               <tbody>
                 {loading && (
                   <tr>
-                    <td colSpan={8} className="text-center text-secondary py-4">
+                    <td colSpan={9} className="text-center text-secondary py-4">
                       Cargando...
                     </td>
                   </tr>
                 )}
                 {!loading && items.length === 0 && (
                   <tr>
-                    <td colSpan={8} className="text-center text-secondary py-4">
+                    <td colSpan={9} className="text-center text-secondary py-4">
                       No hay registros para estos filtros.
                     </td>
                   </tr>
@@ -317,6 +318,7 @@ export default function ProgramacionCortePage() {
                       <td>{r.procesoEmpaque || "—"}</td>
                       <td className="text-end fw-medium">{r.cajasProgramadas?.toLocaleString("es")}</td>
                       <td className={`text-end ${r.cajasRechazadas ? "fw-medium text-danger" : "text-secondary"}`}>{r.cajasRechazadas ? r.cajasRechazadas.toLocaleString("es") : "—"}</td>
+                      <td className="text-end fw-semibold">{((r.cajasProgramadas || 0) + (r.cajasRechazadas || 0)).toLocaleString("es")}</td>
                       <td className="text-end">
                         {hasPermission("programacion_corte.eliminar") && (
                           <button
