@@ -393,7 +393,11 @@ function ordenSemana(s) {
   return anio * 100 + num;
 }
 
-function SyncModal({ semanas, onClose, onSynced }) {
+function SyncModal({ semanas: todasSemanas, onClose, onSynced }) {
+  // Solo semanas que ya empezaron (hasta 2 semanas adelante): así no se cuelan semanas futuras, por ejemplo de 2027,
+  // que en Logística no tienen datos.
+  const limite = new Date(Date.now() + 14 * 86400000).toISOString().slice(0, 10);
+  const semanas = todasSemanas.filter((s) => !s.fechaInicio || s.fechaInicio <= limite);
   const [semanaUuid, setSemanaUuid] = useState("");
   const [modo, setModo] = useState("una"); // una | rango
   const [desdeUuid, setDesdeUuid] = useState("");
@@ -556,9 +560,17 @@ function SyncModal({ semanas, onClose, onSynced }) {
                 </div>
               </div>
               <p className="form-text small">
-                {semanasRango.length
-                  ? `Se sincronizarán ${semanasRango.length} semana(s), una por una (programación y rechazos de cada una).`
-                  : "Elige la semana inicial y la final."}
+                {semanasRango.length ? (
+                  <>
+                    Se sincronizarán{" "}
+                    <strong>
+                      {semanasRango[0].codigo} → {semanasRango[semanasRango.length - 1].codigo} · {semanasRango.length} semana(s)
+                    </strong>
+                    , una por una (programación y rechazos de cada una).
+                  </>
+                ) : (
+                  "Elige la semana inicial y la final."
+                )}
               </p>
               {avance && (
                 <div className="mb-2">
