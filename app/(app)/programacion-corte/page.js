@@ -277,20 +277,21 @@ export default function ProgramacionCortePage() {
                   <th>Producto</th>
                   <th>Proceso</th>
                   <th className="text-end">Cajas programadas</th>
+                  <th className="text-end" title="Sincronizadas desde Logística (por fecha de corte, finca y producto)">Cajas rechazadas</th>
                   <th className="text-end">Acciones</th>
                 </tr>
               </thead>
               <tbody>
                 {loading && (
                   <tr>
-                    <td colSpan={7} className="text-center text-secondary py-4">
+                    <td colSpan={8} className="text-center text-secondary py-4">
                       Cargando...
                     </td>
                   </tr>
                 )}
                 {!loading && items.length === 0 && (
                   <tr>
-                    <td colSpan={7} className="text-center text-secondary py-4">
+                    <td colSpan={8} className="text-center text-secondary py-4">
                       No hay registros para estos filtros.
                     </td>
                   </tr>
@@ -304,6 +305,7 @@ export default function ProgramacionCortePage() {
                       <td>{r.producto?.nombre || "—"}</td>
                       <td>{r.procesoEmpaque || "—"}</td>
                       <td className="text-end fw-medium">{r.cajasProgramadas?.toLocaleString("es")}</td>
+                      <td className={`text-end ${r.cajasRechazadas ? "fw-medium text-danger" : "text-secondary"}`}>{r.cajasRechazadas ? r.cajasRechazadas.toLocaleString("es") : "—"}</td>
                       <td className="text-end">
                         {hasPermission("programacion_corte.eliminar") && (
                           <button
