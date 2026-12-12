@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { FiCalendar, FiDownload, FiEye, FiFilter, FiRefreshCw, FiTrash2, FiX } from "react-icons/fi";
+import { FiCalendar, FiDownload, FiEdit2, FiEye, FiFilter, FiRefreshCw, FiTrash2, FiX } from "react-icons/fi";
 import { armarTablaProgramacion, descargarProgramacionCorteExcel } from "@/lib/programacionCorteExport";
 import { apiFetch } from "@/lib/api";
 import { hasPermission } from "@/lib/auth";
@@ -111,6 +111,18 @@ export default function ProgramacionCortePage() {
   const [rechazos, setRechazos] = useState([]);
   const [ultimaActualizacion, setUltimaActualizacion] = useState(null);
   const [soloRechazoFilas, setSoloRechazoFilas] = useState([]); // rechazos sin fila de exportadas
+  const [editandoRechazo, setEditandoRechazo] = useState(null); // uuid del rechazo al que se le cambia la finca
+
+  // Cambio manual de la finca de un rechazo: queda guardado y la próxima sincronización lo respeta.
+  async function cambiarFincaRechazo(uuid, fincaUuidNueva) {
+    try {
+      await apiFetch(`/rechazos-corte/${uuid}/finca`, { method: "PATCH", body: JSON.stringify({ fincaUuid: fincaUuidNueva }) });
+      setEditandoRechazo(null);
+      loadReporte(pagina);
+    } catch (err) {
+      setError(err.message);
+    }
+  }
 
   useEffect(() => {
     apiFetch("/fincas?limit=100")
@@ -320,7 +332,26 @@ export default function ProgramacionCortePage() {
                         {r.sinFechaLlenado && <span className="text-secondary"> *</span>}
                       </td>
                       <td>
-                        {r.finca?.codigo} — {r.finca?.nombre}
+                        {editandoRechazo === r.uuid ? (
+                          <select
+                            className="form-select form-select-sm"
+                            autoFocus
+                            defaultValue={fincas.find((f) => f.codigo === r.finca?.codigo)?.uuid || ""}
+                            onChange={(e) => e.target.value && cambiarFincaRechazo(r.uuid, e.target.value)}
+                            onBlur={() => setEditandoRechazo(null)}
+                          >
+                            {fincas.map((f) => (
+                              <option key={f.uuid} value={f.uuid}>
+                                {f.codigo} — {f.nombre}
+                              </option>
+                            ))}
+                          </select>
+                        ) : (
+                          <>
+                            {r.finca?.codigo} — {r.finca?.nombre}
+                            {r.fincaOriginal && <span className="small text-secondary"> (antes {r.fincaOriginal})</span>}
+                          </>
+                        )}
                       </td>
                       <td>{r.semana?.codigo}</td>
                       <td>{r.producto?.nombre || "—"}</td>
@@ -332,7 +363,13 @@ export default function ProgramacionCortePage() {
                       <td className="text-end text-secondary">0</td>
                       <td className="text-end fw-medium text-danger">{r.cajasRechazadas.toLocaleString("es")}</td>
                       <td className="text-end fw-semibold">{r.cajasRechazadas.toLocaleString("es")}</td>
-                      <td />
+                      <td className="text-end">
+                        {hasPermission("programacion_corte.crear") && (
+                          <button type="button" className="btn btn-sm btn-link text-secondary p-0 border-0" title="Cambiar la finca" onClick={() => setEditandoRechazo(r.uuid)}>
+                            <FiEdit2 />
+                          </button>
+                        )}
+                      </td>
                     </tr>
                   ))}
                 {!loading &&
