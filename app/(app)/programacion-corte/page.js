@@ -412,6 +412,14 @@ export default function ProgramacionCortePage() {
 // La semana es obligatoria a propósito: sin filtro, Logística devuelve TODO
 // su histórico y cada clic reprocesaría miles de filas de semanas ya
 // cerradas — ver programacionCorteService.syncFromBanarica en el backend.
+// Rechazos traídos en una sincronización: cantidad, «reenvío» (Logística sin la consulta directa) o error.
+function textoRechazos(r) {
+  if (!r) return "—";
+  if (r.error) return "error al traerlos";
+  if (r.reenvio) return "pedidos a Logística";
+  return String(r.creados ?? 0);
+}
+
 // Orden cronológico de una semana (año y número); si faltan, se toma del código «S49-2026».
 function ordenSemana(s) {
   const m = /S(\d+)-(\d{4})/.exec(s?.codigo || "");
@@ -513,8 +521,8 @@ function SyncModal({ semanas: todasSemanas, onClose, onSynced }) {
       {resultadosRango ? (
         <>
           <p className="small mb-2">
-            Sincronizadas <strong>{resultadosRango.filter((x) => x.ok).length}</strong> de {resultadosRango.length} semana(s). Los rechazos de cada semana los
-            envía Logística por aparte y llegan unos segundos después.
+            Sincronizadas <strong>{resultadosRango.filter((x) => x.ok).length}</strong> de {resultadosRango.length} semana(s), con la programación y los
+            rechazos de cada una.
           </p>
           <div className="table-responsive mb-3" style={{ maxHeight: 320 }}>
             <table className="table table-sm small align-middle mb-0 text-nowrap">
@@ -523,6 +531,7 @@ function SyncModal({ semanas: todasSemanas, onClose, onSynced }) {
                   <th>Semana</th>
                   <th className="text-end">Creados</th>
                   <th className="text-end">Borrados</th>
+                  <th className="text-end">Rechazos</th>
                   <th>Resultado</th>
                 </tr>
               </thead>
@@ -532,6 +541,7 @@ function SyncModal({ semanas: todasSemanas, onClose, onSynced }) {
                     <td>{x.codigo}</td>
                     <td className="text-end">{x.ok ? x.data?.creados ?? 0 : "—"}</td>
                     <td className="text-end">{x.ok ? x.data?.borrados ?? 0 : "—"}</td>
+                    <td className="text-end">{x.ok ? textoRechazos(x.data?.rechazos) : "—"}</td>
                     <td className={x.ok ? (x.data?.errores?.length ? "text-warning-emphasis" : "text-success") : "text-danger"}>
                       {x.ok ? (x.data?.errores?.length ? `${x.data.errores.length} fila(s) con error` : "OK") : x.error}
                     </td>
@@ -633,7 +643,7 @@ function SyncModal({ semanas: todasSemanas, onClose, onSynced }) {
           <div className="alert alert-success py-2 small">
             Se reemplazó toda la programación de esa semana: <strong>{resultado.borrados ?? 0}</strong> registro(s)
             anterior(es) borrado(s), <strong>{resultado.creados}</strong> nuevo(s) creado(s) de{" "}
-            {resultado.totalFilas} fila(s) recibidas de Logística.
+            {resultado.totalFilas} fila(s) recibidas de Logística. Rechazos: <strong>{textoRechazos(resultado.rechazos)}</strong>.
           </div>
           {resultado.errores?.length > 0 && (
             <div className="alert alert-warning py-2 small">
