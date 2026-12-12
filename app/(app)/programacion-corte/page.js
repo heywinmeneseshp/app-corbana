@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useId, useState } from "react";
-import { FiCalendar, FiDownload, FiEdit2, FiEye, FiFilter, FiRefreshCw, FiTrash2, FiX } from "react-icons/fi";
+import { FiCalendar, FiDownload, FiEdit2, FiEye, FiLayers, FiFilter, FiRefreshCw, FiTrash2, FiX } from "react-icons/fi";
 import { armarTablaProgramacion, descargarProgramacionCorteExcel } from "@/lib/programacionCorteExport";
 import { apiFetch } from "@/lib/api";
 import { hasPermission } from "@/lib/auth";
@@ -84,7 +84,9 @@ export default function ProgramacionCortePage() {
     for (let p = 1; ; p++) {
       params.set("page", String(p));
       const r = await apiFetch(`/programacion-corte?${params.toString()}`);
-      todos = todos.concat(r.items || []);
+      // Programadas = exportadas + rechazadas; los rechazos sin fila de exportadas vienen aparte (solo en la página 1).
+      todos = todos.concat((r.items || []).map((x) => ({ ...x, cajasProgramadas: (x.cajasProgramadas || 0) + (x.cajasRechazadas || 0) })));
+      if (p === 1) todos = todos.concat((r.soloRechazo || []).map((x) => ({ ...x, cajasProgramadas: x.cajasRechazadas || 0 })));
       if (p >= (r.totalPages || 1)) break;
     }
     if (!todos.length) throw new Error("No hay programación para estos filtros");
@@ -595,13 +597,26 @@ function SyncModal({ semanas: todasSemanas, onClose, onSynced }) {
         </>
       ) : !resultado ? (
         <>
-          <div className="btn-group btn-group-sm mb-3">
-            <button type="button" className={`btn ${modo === "una" ? "btn-success" : "btn-outline-success"}`} onClick={() => setModo("una")} disabled={sincronizando}>
-              Una semana
-            </button>
-            <button type="button" className={`btn ${modo === "rango" ? "btn-success" : "btn-outline-success"}`} onClick={() => setModo("rango")} disabled={sincronizando}>
-              Rango de semanas
-            </button>
+          {/* Selector tipo «pestañas»: la opción activa resalta en blanco sobre el fondo gris. */}
+          <div className="d-flex gap-1 p-1 mb-3 rounded-3 bg-body-tertiary border" role="tablist">
+            {[
+              { id: "una", label: "Una semana", icon: FiCalendar },
+              { id: "rango", label: "Rango de semanas", icon: FiLayers },
+            ].map(({ id, label, icon: Icono }) => (
+              <button
+                key={id}
+                type="button"
+                role="tab"
+                aria-selected={modo === id}
+                className={`btn btn-sm flex-fill d-flex align-items-center justify-content-center gap-2 rounded-2 border-0 ${
+                  modo === id ? "bg-white shadow-sm fw-semibold text-success" : "text-secondary"
+                }`}
+                onClick={() => setModo(id)}
+                disabled={sincronizando}
+              >
+                <Icono /> {label}
+              </button>
+            ))}
           </div>
           {modo === "una" ? (
             <div className="mb-3">
@@ -730,7 +745,8 @@ function VistaPreviaModal({ datos, onClose, onDescargar }) {
   const suma = (m) => cols.reduce((t, p) => t + (m[p.uuid] || 0), 0);
   const n = (v) => (v ? Math.round(v).toLocaleString("es-CO") : "");
   const verde = "#166534";
-  const celda = { textAlign: "center", whiteSpace: "nowrap" };
+  // Compacta: letra 12 px y relleno mínimo.
+  const celda = { textAlign: "center", whiteSpace: "nowrap", fontSize: 12, padding: "2px 6px", lineHeight: 1.25 };
   return (
     <ModalShell
       title={`${datos.titulo} · Cajas por producto`}
@@ -751,14 +767,14 @@ function VistaPreviaModal({ datos, onClose, onDescargar }) {
             Total por mes
           </button>
         </div>
-        <span className="small text-secondary">Cajas programadas por producto; kilos = cajas × peso neto del producto.</span>
+        <span className="small text-secondary">Cajas programadas (exportadas + rechazadas) por producto; kilos = cajas × peso neto del producto.</span>
       </div>
       <div className="table-responsive" style={{ maxHeight: "65vh" }}>
-        <table className="table table-sm table-bordered align-middle mb-0 small">
+        <table className="table table-sm table-bordered align-middle mb-0" style={{ width: "auto" }}>
           <thead style={{ position: "sticky", top: 0, zIndex: 2 }}>
             <tr>
               {[periodo === "semana" ? "Semana" : "Mes", ...cols.map((p) => p.nombre), "Total cajas", "Kilos"].map((t, i) => (
-                <th key={i} style={{ ...celda, background: verde, color: "#fff", whiteSpace: "normal", minWidth: i === 0 ? 120 : 90, ...(i === 0 ? { position: "sticky", left: 0 } : {}) }}>
+                <th key={i} style={{ ...celda, background: verde, color: "#fff", whiteSpace: "normal", fontSize: 11, minWidth: i === 0 ? 96 : 64, maxWidth: 110, verticalAlign: "bottom", ...(i === 0 ? { position: "sticky", left: 0 } : {}) }}>
                   {t}
                 </th>
               ))}
