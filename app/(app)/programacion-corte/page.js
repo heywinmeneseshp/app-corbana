@@ -110,6 +110,7 @@ export default function ProgramacionCortePage() {
   }
   const [rechazos, setRechazos] = useState([]);
   const [ultimaActualizacion, setUltimaActualizacion] = useState(null);
+  const [soloRechazoFilas, setSoloRechazoFilas] = useState([]); // rechazos sin fila de exportadas
 
   useEffect(() => {
     apiFetch("/fincas?limit=100")
@@ -128,7 +129,8 @@ export default function ProgramacionCortePage() {
       if (fincaUuid) params.set("fincaUuid", fincaUuid);
       if (semanaUuid) params.set("semanaUuid", semanaUuid);
       if (soloRechazos) params.set("soloRechazos", "true");
-      const { items: rows, page, totalPages, ultimaActualizacion: ua } = await apiFetch(`/programacion-corte?${params.toString()}`);
+      const { items: rows, page, totalPages, ultimaActualizacion: ua, soloRechazo: sr } = await apiFetch(`/programacion-corte?${params.toString()}`);
+      setSoloRechazoFilas(sr || []);
       setUltimaActualizacion(ua || null);
       setItems(rows);
       setPagina(page ?? 1);
@@ -301,13 +303,38 @@ export default function ProgramacionCortePage() {
                     </td>
                   </tr>
                 )}
-                {!loading && items.length === 0 && (
+                {!loading && items.length === 0 && !(pagina === 1 && soloRechazoFilas.length) && (
                   <tr>
                     <td colSpan={9} className="text-center text-secondary py-4">
                       No hay registros para estos filtros.
                     </td>
                   </tr>
                 )}
+                {/* Rechazos sin fila de exportadas: van arriba en la primera página (Exportadas 0, Programadas = Rechazadas). */}
+                {!loading &&
+                  pagina === 1 &&
+                  soloRechazoFilas.map((r) => (
+                    <tr key={`sr-${r.uuid}`} className="table-warning">
+                      <td title={r.sinFechaLlenado ? "Llegó de Logística sin fecha de llenado: se muestra la fecha del rechazo" : undefined}>
+                        {r.fecha}
+                        {r.sinFechaLlenado && <span className="text-secondary"> *</span>}
+                      </td>
+                      <td>
+                        {r.finca?.codigo} — {r.finca?.nombre}
+                      </td>
+                      <td>{r.semana?.codigo}</td>
+                      <td>{r.producto?.nombre || "—"}</td>
+                      <td>
+                        <span className="badge bg-warning-subtle text-warning-emphasis" title={r.motivo || undefined}>
+                          Solo rechazo
+                        </span>
+                      </td>
+                      <td className="text-end text-secondary">0</td>
+                      <td className="text-end fw-medium text-danger">{r.cajasRechazadas.toLocaleString("es")}</td>
+                      <td className="text-end fw-semibold">{r.cajasRechazadas.toLocaleString("es")}</td>
+                      <td />
+                    </tr>
+                  ))}
                 {!loading &&
                   items.map((r) => (
                     <tr key={r.uuid}>
