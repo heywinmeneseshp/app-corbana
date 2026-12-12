@@ -15,14 +15,14 @@ import ModalShell from "@/components/ModalShell";
 // escribir un código exacto (ej. "S35-2026") se resuelve el uuid y se
 // dispara `onChange`. Mientras el texto no matchea ninguna semana
 // completa, no cambia nada (el usuario sigue escribiendo).
-function BuscadorSemana({ semanas, value, onChange, placeholder = "Todas", className = "", style }) {
+function BuscadorSemana({ semanas, value, onChange, placeholder = "Todas", className = "", style, etiqueta = (s) => s.codigo }) {
   const datalistId = useId();
   const [texto, setTexto] = useState("");
   const semanaSeleccionada = semanas.find((s) => s.uuid === value) || null;
 
   useEffect(() => {
     // eslint-disable-next-line react-hooks/set-state-in-effect
-    setTexto(semanaSeleccionada?.codigo || "");
+    setTexto(semanaSeleccionada ? etiqueta(semanaSeleccionada) : "");
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [value]);
 
@@ -33,7 +33,7 @@ function BuscadorSemana({ semanas, value, onChange, placeholder = "Todas", class
       onChange("");
       return;
     }
-    const match = semanas.find((s) => s.codigo.toLowerCase() === val.trim().toLowerCase());
+    const match = semanas.find((s) => etiqueta(s).toLowerCase() === val.trim().toLowerCase());
     if (match) onChange(match.uuid);
   }
 
@@ -50,7 +50,7 @@ function BuscadorSemana({ semanas, value, onChange, placeholder = "Todas", class
       />
       <datalist id={datalistId}>
         {semanas.map((s) => (
-          <option key={s.uuid} value={s.codigo} />
+          <option key={s.uuid} value={etiqueta(s)} />
         ))}
       </datalist>
     </>
@@ -107,6 +107,7 @@ export default function ProgramacionCortePage() {
     }
   }
   const [rechazos, setRechazos] = useState([]);
+  const [ultimaActualizacion, setUltimaActualizacion] = useState(null);
 
   useEffect(() => {
     apiFetch("/fincas?limit=100")
@@ -124,7 +125,8 @@ export default function ProgramacionCortePage() {
       const params = new URLSearchParams({ limit: "40", page: String(paginaNueva || 1) });
       if (fincaUuid) params.set("fincaUuid", fincaUuid);
       if (semanaUuid) params.set("semanaUuid", semanaUuid);
-      const { items: rows, page, totalPages } = await apiFetch(`/programacion-corte?${params.toString()}`);
+      const { items: rows, page, totalPages, ultimaActualizacion: ua } = await apiFetch(`/programacion-corte?${params.toString()}`);
+      setUltimaActualizacion(ua || null);
       setItems(rows);
       setPagina(page ?? 1);
       setTotalPaginas(totalPages ?? 1);
@@ -146,10 +148,11 @@ export default function ProgramacionCortePage() {
     }
   }
 
+  // Filtra solo al elegir una finca o semana de las sugerencias (o al borrar el texto).
   useEffect(() => {
     loadReporte(1);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, []);
+  }, [fincaUuid, semanaUuid]);
 
   async function handleDelete(registro) {
     if (!confirm(`¿Eliminar la programación de ${registro.finca?.nombre} — ${registro.fecha}?`)) return;
@@ -206,25 +209,24 @@ export default function ProgramacionCortePage() {
           <div className="row g-2 align-items-end">
             <div className="col-6 col-md-4">
               <label className="form-label small fw-medium">Finca</label>
-              <select className="form-select rounded-3" value={fincaUuid} onChange={(e) => setFincaUuid(e.target.value)}>
-                <option value="">Todas</option>
-                {fincas.map((f) => (
-                  <option key={f.uuid} value={f.uuid}>
-                    {f.codigo} — {f.nombre}
-                  </option>
-                ))}
-              </select>
+              <BuscadorSemana
+                semanas={fincas}
+                value={fincaUuid}
+                onChange={setFincaUuid}
+                etiqueta={(f) => `${f.codigo} — ${f.nombre}`}
+                placeholder="Todas · escribe para buscar"
+                className="form-control form-control-sm rounded-3"
+              />
             </div>
             <div className="col-6 col-md-4">
               <label className="form-label small fw-medium">Semana</label>
-              <select className="form-select rounded-3" value={semanaUuid} onChange={(e) => setSemanaUuid(e.target.value)}>
-                <option value="">Todas</option>
-                {semanas.map((s) => (
-                  <option key={s.uuid} value={s.uuid}>
-                    {s.codigo}
-                  </option>
-                ))}
-              </select>
+              <BuscadorSemana
+                semanas={semanas}
+                value={semanaUuid}
+                onChange={setSemanaUuid}
+                placeholder="Todas · escribe para buscar"
+                className="form-control form-control-sm rounded-3"
+              />
             </div>
             <div className="col-12 col-md-4">
               <button type="button" className="btn btn-brand btn-sm rounded-3 w-100 d-flex align-items-center justify-content-center gap-1" onClick={() => loadReporte(1)}>
@@ -235,6 +237,16 @@ export default function ProgramacionCortePage() {
         </div>
 
         {error && <div className="alert alert-danger py-2 small">{error}</div>}
+
+        {semanaUuid && ultimaActualizacion && (
+          <p className="small text-secondary mb-2">
+            Última actualización de la semana:{" "}
+            <span className="fw-medium text-body">
+              {new Date(ultimaActualizacion.fecha).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" })}
+            </span>{" "}
+            · por <span className="fw-medium text-body">{ultimaActualizacion.usuario || "sincronización automática con Logística"}</span>
+          </p>
+        )}
 
         {rechazos.length > 0 && (
           <div className="card border-0 shadow-sm rounded-4 p-3 mb-3">
@@ -256,7 +268,7 @@ export default function ProgramacionCortePage() {
 
         <div className="card border-0 shadow-sm rounded-4 overflow-hidden">
           <div className="table-responsive">
-            <table className="table table-hover mb-0 align-middle small">
+            <table className="table table-sm table-hover mb-0 align-middle small text-nowrap">
               <thead className="table-light">
                 <tr>
                   <th>Fecha</th>
