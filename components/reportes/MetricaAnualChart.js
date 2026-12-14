@@ -323,9 +323,10 @@ export default function MetricaAnualChart({
     } else {
       const datos = filtrarSemanas(puntos, rangoSemanas);
       const extras = [
+        ...(metricaSel?.lineasExtra || []).map((l) => [l.key, l.name]),
         ["cajas", "Cajas"],
         ["racimosCortados", "Racimos cosechados"],
-      ].filter(([k]) => k !== metricKey && datos.some((p) => p[k] != null));
+      ].filter(([k], i, arr) => k !== metricKey && arr.findIndex(([x]) => x === k) === i && datos.some((p) => p[k] != null));
       cabecera = ["Semana", "Código", `${prefix || titulo}${seriesList[0] ? ` — ${seriesList[0].label} ${seriesList[0].anio}` : ""}`, ...extras.map(([, l]) => l)];
       filas = datos.map((p) => [p.numeroSemana, p.semanaCodigo || "", p[metricKey] ?? null, ...extras.map(([k]) => p[k] ?? null)]);
     }
@@ -352,7 +353,11 @@ export default function MetricaAnualChart({
   // Solo Aprovechamiento ajusta el eje Y del punto más bajo al más alto de lo
   // visible (con marcas parejas); el resto (Cajas, Ratio) conserva su eje.
   const ajustarEje = arrayField === "aprovechamientoAnual";
-  const ejeSimple = ajustarEje ? ejeAjustado(filtrarSemanas(puntos, rangoSemanas).map((p) => p[metricKey])) : null;
+  // Líneas adicionales de la métrica (ej. cajas de fincas externas y total), en el mismo gráfico.
+  const lineasExtra = metricaSel?.lineasExtra || [];
+  const ejeSimple = ajustarEje
+    ? ejeAjustado(filtrarSemanas(puntos, rangoSemanas).flatMap((p) => [p[metricKey], ...lineasExtra.map((l) => p[l.key])]))
+    : null;
   const ejeComparacion = ajustarEje
     ? ejeAjustado(filtrarSemanas(chartDataComparacion, rangoSemanas).flatMap((f) => seriesList.map((s) => f[s.key])))
     : null;
@@ -450,10 +455,24 @@ export default function MetricaAnualChart({
                 />
                 {referenceLineAt != null && <ReferenceLine y={referenceLineAt} stroke="#b45309" strokeDasharray="3 3" />}
                 {marcaSemana}
+                {lineasExtra.length > 0 && <Legend wrapperStyle={{ fontSize: "0.75rem" }} />}
+                {lineasExtra.map((l) => (
+                  <Line
+                    key={l.key}
+                    type="monotone"
+                    dataKey={l.key}
+                    name={l.name}
+                    stroke={l.color}
+                    strokeWidth={2}
+                    strokeDasharray={l.dash ? "5 4" : undefined}
+                    dot={(p) => (p.payload?.[l.key] != null ? <circle key={`${l.key}-${p.index}`} cx={p.cx} cy={p.cy} r={2.5} fill={l.color} /> : null)}
+                    connectNulls={false}
+                  />
+                ))}
                 <Line
                   type="monotone"
                   dataKey={metricKey}
-                  name={prefix}
+                  name={metricaSel?.nombreLinea || prefix}
                   stroke={color}
                   strokeWidth={2}
                   dot={(p) =>

@@ -10,11 +10,17 @@ const METRICAS = [
     id: "cajas",
     label: "Cajas producidas",
     titulo: "Cajas Producidas",
-    subtitulo: "Cajas producidas por semana de registro, comparativa anual.",
+    subtitulo: "Cajas producidas por semana de registro: fincas propias, fincas externas y el total de ambas.",
     arrayField: "ratioAnual",
     metricKey: "cajas",
     color: "#16a34a",
     prefix: "Cajas",
+    // Una línea para las fincas propias (la métrica), otra para las externas y otra con la suma de ambas.
+    nombreLinea: "Fincas propias",
+    lineasExtra: [
+      { key: "cajasExternas", name: "Fincas externas", color: "#ea580c" },
+      { key: "cajasTotal", name: "Total (propias + externas)", color: "#334155", dash: true },
+    ],
   },
   {
     id: "cajasPorHa",
