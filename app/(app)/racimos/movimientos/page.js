@@ -499,6 +499,15 @@ export default function MovimientosPage() {
                               Ajuste
                             </span>
                           )}
+                          {item.prematuro && (
+                            <span
+                              className="badge rounded-pill small ms-1"
+                              style={{ backgroundColor: "#fef3c7", color: "#92400e", border: "1px solid #fcd34d" }}
+                              title="Embolse prematuro: hecho en la semana de registro, con la cinta de la semana siguiente"
+                            >
+                              Prematuro
+                            </span>
+                          )}
                         </td>
                         <td className="small">{motivoDe(item)}</td>
                         <td className="text-end small fw-medium" style={{ color: esPositivo ? "#047857" : "#b91c1c" }}>

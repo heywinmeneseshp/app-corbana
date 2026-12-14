@@ -26,6 +26,8 @@ export default function RegistrarEmbolsePage() {
   const [fincas, setFincas] = useState([]);
   const [lotes, setLotes] = useState([]);
   const [semanas, setSemanas] = useState([]);
+  // Embolse prematuro: se hace en la semana elegida (semana cero) pero lleva la cinta y semana de embolse de la siguiente.
+  const [prematuro, setPrematuro] = useState(false);
 
   const [fincaUuid, setFincaUuid] = useState("");
   const [semanaEmbolseUuid, setSemanaEmbolseUuid] = useState("");
@@ -146,6 +148,7 @@ export default function RegistrarEmbolsePage() {
             tipo: "EMBOLSE",
             loteUuid: r.loteUuid,
             semanaEmbolseUuid,
+            prematuro,
             cantidad: Number(r.cantidad),
           })),
         }),
@@ -280,6 +283,41 @@ export default function RegistrarEmbolsePage() {
                       value={fechaRegistro}
                       onChange={(e) => setFechaRegistro(e.target.value)}
                     />
+                  </div>
+                  <div className="col-12">
+                    <div className="form-check form-switch mb-0">
+                      <input
+                        className="form-check-input"
+                        type="checkbox"
+                        id="embolse-prematuro"
+                        checked={prematuro}
+                        onChange={(e) => setPrematuro(e.target.checked)}
+                      />
+                      <label className="form-check-label small fw-medium" htmlFor="embolse-prematuro">
+                        Embolse prematuro
+                      </label>
+                    </div>
+                    {prematuro && (() => {
+                      const actual = semanas.find((s) => s.uuid === semanaEmbolseUuid);
+                      if (!actual) return <div className="small text-secondary mt-1">Selecciona la semana en que se hizo el embolse (semana cero).</div>;
+                      const d = new Date(`${String(actual.fechaInicio).slice(0, 10)}T12:00:00Z`);
+                      d.setUTCDate(d.getUTCDate() + 7);
+                      const sig = semanas.find((s) => String(s.fechaInicio).slice(0, 10) === d.toISOString().slice(0, 10));
+                      return (
+                        <div className="small text-secondary mt-1 d-flex align-items-center gap-1">
+                          Se hizo en la {actual.codigo} (semana cero) y se registrará con la cinta y semana de embolse{" "}
+                          {sig ? (
+                            <>
+                              <strong>{sig.codigo}</strong>
+                              {sig.color && <span>(cinta {sig.color})</span>}
+                            </>
+                          ) : (
+                            <strong>de la semana siguiente</strong>
+                          )}
+                          .
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               </div>
