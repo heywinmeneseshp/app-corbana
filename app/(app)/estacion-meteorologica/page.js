@@ -311,6 +311,13 @@ export default function EstacionMeteorologicaPage() {
                 </h2>
               </div>
               <div className="p-3">
+                {historico.some((h) => h.fuentes) && (
+                  <p className="small text-secondary mb-2">
+                    Días sin lectura de la estación, completados en cursiva:{" "}
+                    <span className="fst-italic" style={{ color: "#b45309" }}>Open-Meteo</span> (promedio de las fincas de la estación) y, la lluvia,{" "}
+                    <span className="fst-italic" style={{ color: "#0369a1" }}>registrada por las fincas</span>.
+                  </p>
+                )}
                 <div className="table-responsive">
                   <table className="table table-sm align-middle mb-0">
                     <thead>
@@ -346,13 +353,20 @@ export default function EstacionMeteorologicaPage() {
                       {historico.map((h) => (
                         <tr key={h.uuid}>
                           <td className="small">{h.fecha}</td>
-                          <td className="small text-center">{h.mm ?? "—"}</td>
-                          <td className="small text-center">{h.temperatura ?? "—"}</td>
-                          <td className="small text-center">{h.temperaturaMaxima ?? "—"}</td>
-                          <td className="small text-center">{h.temperaturaMinima ?? "—"}</td>
-                          <td className="small text-center">{h.humedadRelativa ?? "—"}</td>
-                          <td className="small text-center">{h.vientoVelocidad ?? "—"}</td>
-                          <td className="small text-center">{h.vientoMax ?? "—"}</td>
+                          {["mm", "temperatura", "temperaturaMaxima", "temperaturaMinima", "humedadRelativa", "vientoVelocidad", "vientoMax"].map((c) => {
+                            // Día sin lectura de la estación: el valor viene de Open-Meteo o de la lluvia registrada por las fincas.
+                            const fuente = h.fuentes?.[c];
+                            return (
+                              <td
+                                key={c}
+                                className={`small text-center ${fuente ? "fst-italic" : ""}`}
+                                style={fuente ? { color: fuente === "fincas" ? "#0369a1" : "#b45309" } : undefined}
+                                title={fuente ? (fuente === "fincas" ? "Sin lectura de la estación: promedio de la lluvia registrada por las fincas" : "Sin lectura de la estación: promedio de Open-Meteo en las fincas") : undefined}
+                              >
+                                {h[c] ?? "—"}
+                              </td>
+                            );
+                          })}
                           {ucBases.map((b) => (
                             <td key={b} className="small text-center">
                               {calcularUc(h, b) ?? "—"}
