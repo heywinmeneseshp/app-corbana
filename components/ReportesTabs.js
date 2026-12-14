@@ -32,14 +32,14 @@ export default function ReportesTabs() {
 
   // Pestañas con subrayado: la activa en verde; las demás en gris que se resalta al pasar el mouse.
   return (
-    <div className="reportes-tabs d-flex flex-nowrap mb-2" style={{ boxShadow: "inset 0 -1px 0 #e2e8f0", gap: 0, overflowX: "auto", overflowY: "hidden", scrollbarWidth: "thin" }}>
+    <div className="reportes-tabs mb-2" style={{ display: "grid", gridAutoFlow: "column", gridAutoColumns: "1fr", boxShadow: "inset 0 -1px 0 #e2e8f0", gap: 0, overflowX: "auto", overflowY: "hidden", scrollbarWidth: "thin" }}>
       {visibles.map((t) => {
         const activo = pathname === t.href;
         return (
           <Link
             key={t.href}
             href={t.href}
-            className={`reportes-tab d-inline-flex align-items-center gap-1 px-2 py-1 small text-nowrap flex-shrink-0 text-decoration-none ${activo ? "activo" : ""}`}
+            className={`reportes-tab d-flex align-items-center justify-content-center gap-1 px-2 py-1 small text-nowrap text-decoration-none ${activo ? "activo" : ""}`}
             aria-current={activo ? "page" : undefined}
           >
             <t.icon size={13} /> {t.label}
