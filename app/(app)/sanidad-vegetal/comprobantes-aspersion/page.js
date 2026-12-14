@@ -61,8 +61,8 @@ export default function ComprobantesAspersionPage() {
 
   // `filtros` es lo que se escribe; `aplicados` lo que realmente se consulta
   // (se aplican con el botón Filtrar o con Enter).
-  const [filtros, setFiltros] = useState({ search: "", estado: "", fincaUuid: "", semanaUuid: "" });
-  const [aplicados, setAplicados] = useState({ search: "", estado: "", fincaUuid: "", semanaUuid: "" });
+  const [filtros, setFiltros] = useState({ search: "", estado: "", fincaUuid: "", semanaUuid: "", desde: "", hasta: "" });
+  const [aplicados, setAplicados] = useState({ search: "", estado: "", fincaUuid: "", semanaUuid: "", desde: "", hasta: "" });
   // Ver los comprobantes eliminados (borrado lógico) para restaurarlos.
   const [verEliminados, setVerEliminados] = useState(false);
 
@@ -128,6 +128,8 @@ export default function ComprobantesAspersionPage() {
       if (f.estado) qs.set("estado", f.estado);
       if (f.fincaUuid) qs.set("fincaUuid", f.fincaUuid);
       if (f.semanaUuid) qs.set("semanaUuid", f.semanaUuid);
+      if (f.desde) qs.set("fechaAspersionDesde", f.desde);
+      if (f.hasta) qs.set("fechaAspersionHasta", f.hasta);
       if (eliminados) qs.set("eliminados", "true");
       const { items: rows, meta: m } = await apiFetch(`/comprobantes-aspersion?${qs}`);
       setItems(rows);
@@ -170,7 +172,7 @@ export default function ComprobantesAspersionPage() {
   }
 
   function limpiarFiltros() {
-    const vacios = { search: "", estado: "", fincaUuid: "", semanaUuid: "" };
+    const vacios = { search: "", estado: "", fincaUuid: "", semanaUuid: "", desde: "", hasta: "" };
     setFiltros(vacios);
     setAplicados(vacios);
     if (page === 1) load(vacios, 1);
@@ -470,7 +472,7 @@ Se abrirá la edición para completarlo.`);
         <>
         <div className="card border-0 rounded-2 mb-3" style={{ boxShadow: "0 1px 3px rgba(0,0,0,.06)" }}>
           <form className="card-body p-3 row g-2 align-items-end" onSubmit={aplicarFiltros}>
-            <div className="col-12 col-md-3">
+            <div className="col-12 col-md-2">
               <label className="form-label small mb-1">Buscar</label>
               <div className="input-group input-group-sm">
                 <span className="input-group-text bg-white">
@@ -515,7 +517,29 @@ Se abrirá la edición para completarlo.`);
                 ))}
               </select>
             </div>
-            <div className="col-6 col-md-2">
+            <div className="col-12 col-md-3">
+              <label className="form-label small mb-1">Fecha de aspersión</label>
+              <div className="input-group input-group-sm">
+                <input
+                  type="date"
+                  className="form-control"
+                  title="Desde"
+                  value={filtros.desde}
+                  max={filtros.hasta || undefined}
+                  onChange={(e) => setFiltros((f) => ({ ...f, desde: e.target.value }))}
+                />
+                <span className="input-group-text bg-white px-1">a</span>
+                <input
+                  type="date"
+                  className="form-control"
+                  title="Hasta"
+                  value={filtros.hasta}
+                  min={filtros.desde || undefined}
+                  onChange={(e) => setFiltros((f) => ({ ...f, hasta: e.target.value }))}
+                />
+              </div>
+            </div>
+            <div className="col-6 col-md-1">
               <label className="form-label small mb-1">Estado</label>
               <select
                 className="form-select form-select-sm rounded-3"
@@ -528,7 +552,7 @@ Se abrirá la edición para completarlo.`);
                 <option value="ANULADO">Anulado</option>
               </select>
             </div>
-            <div className="col-12 col-md-3 d-flex gap-2">
+            <div className="col-12 col-md-2 d-flex gap-2">
               <button type="submit" className="btn btn-brand btn-sm rounded-3">
                 Filtrar
               </button>
@@ -543,7 +567,7 @@ Se abrirá la edición para completarlo.`);
                   {verEliminados ? "Viendo eliminados" : "Ver eliminados"}
                 </button>
               )}
-              {(aplicados.search || aplicados.estado || aplicados.fincaUuid || aplicados.semanaUuid || filtros.search || filtros.estado || filtros.fincaUuid || filtros.semanaUuid) && (
+              {(Object.values(aplicados).some(Boolean) || Object.values(filtros).some(Boolean)) && (
                 <button type="button" className="btn btn-sm btn-link text-secondary text-decoration-none" onClick={limpiarFiltros}>
                   Limpiar
                 </button>
