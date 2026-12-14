@@ -8,6 +8,7 @@ import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, Responsi
 import { FiShuffle } from "react-icons/fi";
 import { apiFetch, apiFetchTodos } from "@/lib/api";
 import RequirePermission from "@/components/RequirePermission";
+import { getCurrentUser } from "@/lib/auth";
 
 const METRICAS = [
   { id: "embolse", label: "Embolses", color: "#16a34a" },
@@ -77,6 +78,29 @@ export default function CorrelacionPage() {
   const [ucBase, setUcBase] = useState(14);
   const [semanasAnio, setSemanasAnio] = useState([]);
   const [clima, setClima] = useState(new Map());
+
+  // Configuración guardada por usuario en este navegador (finca, estación, métricas, escala y desfases).
+  const claveConfig = `correlacion-config:${getCurrentUser()?.uuid || getCurrentUser()?.id || "anon"}`;
+  const [configCargada, setConfigCargada] = useState(false);
+  useEffect(() => {
+    try {
+      const c = JSON.parse(localStorage.getItem(claveConfig) || "null");
+      if (c) {
+        if (typeof c.fincaUuid === "string") setFincaUuid(c.fincaUuid);
+        if (Array.isArray(c.sel)) setSel(c.sel.filter((k) => POR_ID[k]));
+        if (typeof c.indice === "boolean") setIndice(c.indice);
+        if (c.desfase && typeof c.desfase === "object") setDesfase(c.desfase);
+        if (c.estacion != null) setEstacion(c.estacion);
+      }
+    } catch {
+      // configuración dañada: se ignora
+    }
+    setConfigCargada(true);
+  }, [claveConfig]);
+  useEffect(() => {
+    if (!configCargada) return;
+    localStorage.setItem(claveConfig, JSON.stringify({ fincaUuid, sel, indice, desfase, estacion }));
+  }, [configCargada, claveConfig, fincaUuid, sel, indice, desfase, estacion]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -89,7 +113,7 @@ export default function CorrelacionPage() {
       .then((l) => {
         const act = (l || []).filter((e) => e.estado);
         setEstaciones(act);
-        if (act.length) setEstacion(act[0].id);
+        if (act.length) setEstacion((e) => (act.some((x) => x.id === e) ? e : act[0].id));
       })
       .catch(() => {});
     apiFetch("/estacion-meteorologica/uc-bases")
@@ -145,7 +169,11 @@ export default function CorrelacionPage() {
 
   useEffect(() => {
     const finca = fincas.find((f) => f.uuid === fincaUuid);
-    if (fincaUuid && !finca) return;
+    if (fincaUuid && !finca) {
+      // Finca guardada que ya no está en la lista: vuelve a "Todas".
+      if (fincas.length) setFincaUuid("");
+      return;
+    }
     let vivo = true;
     setLoading(true);
     setError("");
@@ -341,8 +369,14 @@ export default function CorrelacionPage() {
                         step={1}
                         className="form-control form-control-sm text-center"
                         style={{ width: 64 }}
-                        value={desfase[k] ?? 0}
-                        onChange={(e) => setDesfase((d) => ({ ...d, [k]: Math.max(-26, Math.min(26, Math.trunc(Number(e.target.value) || 0))) }))}
+                        placeholder="0"
+                        value={desfase[k] ?? ""}
+                        // Se guarda el texto tal cual (para poder borrar el 0 o escribir el signo −); al salir se ajusta a −26…26.
+                        onChange={(e) => setDesfase((d) => ({ ...d, [k]: e.target.value }))}
+                        onBlur={(e) => {
+                          const n = Math.trunc(Number(e.target.value));
+                          setDesfase((d) => ({ ...d, [k]: Number.isFinite(n) && n !== 0 ? String(Math.max(-26, Math.min(26, n))) : "" }));
+                        }}
                       />
                     </div>
                   ))}
