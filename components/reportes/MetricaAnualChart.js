@@ -317,14 +317,18 @@ export default function MetricaAnualChart({
       if (m?.actual != null) actual = (actual || 0) + Number(m.actual);
       if (m?.anterior != null) anterior = (anterior || 0) + Number(m.anterior);
     }
+    // Por ha global = total del año ÷ hectáreas del año (promedio semanal de hectáreas en producción, el mismo "Promedio" del
+    // reporte de Hectáreas). Si no viene esa serie, se usa la suma de las hectáreas de cada finca.
+    const haSemanas = (data?.hectareasAnual || []).map((x) => x.hectareas).filter((v) => v != null && v > 0);
+    const haAnio = haSemanas.length ? haSemanas.reduce((t, v) => t + Number(v), 0) / haSemanas.length : ha;
     return {
       total: totalRanking,
-      porHa: ha > 0 ? num / ha : null,
+      porHa: haAnio > 0 && rankingPorHectareaKey ? totalRanking / haAnio : null,
       actual,
       anterior,
       variacionPct: actual != null && anterior ? Math.round(((actual - anterior) / anterior) * 10000) / 100 : null,
     };
-  }, [rankingMostrarParticipacion, rankingSinOrdenar, rankingPorHectareaKey, rankingMetricKey, variacionSemanalPorFinca, totalRanking]);
+  }, [rankingMostrarParticipacion, rankingSinOrdenar, rankingPorHectareaKey, rankingMetricKey, variacionSemanalPorFinca, totalRanking, data]);
 
   const [sortRanking, setSortRanking] = useState({ field: "metrica", dir: "desc" });
   function handleSortRanking(field) {
@@ -504,7 +508,7 @@ export default function MetricaAnualChart({
                   </span>
                 )}
                 {!modoComparacion && metricaSel?.promedioExtra && data?.[metricaSel.promedioExtra.campo] != null && (
-                  <span className="small text-secondary text-nowrap" title="Cajas de las externas en el año ÷ cajas por hectárea de las fincas propias en las mismas semanas">
+                  <span className="small text-secondary text-nowrap" title="Total de cajas de las externas en el año ÷ cajas por hectárea global de las fincas propias">
                     {metricaSel.promedioExtra.etiqueta}:{" "}
                     <strong style={{ color: "#ea580c" }}>
                       {Number(data[metricaSel.promedioExtra.campo]).toLocaleString("es", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
@@ -737,7 +741,7 @@ export default function MetricaAnualChart({
                       </td>
                       {rankingMostrarParticipacion && <td className="text-end text-secondary fw-medium">100%</td>}
                       {rankingPorHectareaKey && (
-                        <td className="text-end fw-bold" title="Total de las fincas ÷ suma de sus hectáreas promedio en producción">
+                        <td className="text-end fw-bold" title="Total de cajas del año ÷ hectáreas en producción del año (promedio semanal)">
                           {totalesRanking.porHa == null ? "—" : Number(totalesRanking.porHa).toLocaleString("es-CO", { maximumFractionDigits: 0 })}
                         </td>
                       )}
@@ -766,7 +770,7 @@ export default function MetricaAnualChart({
           const totalUlt = filasHa.reduce((t, f) => t + (f.hectareasUltimaSemana || 0), 0);
           const n2 = (v) => (v == null ? "—" : Number(v).toLocaleString("es", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
           return (
-            <CollapsibleCard titulo={`Hectáreas por finca — ${seriesList[0]?.anio}`} subtitulo="Propias: promedio de sus hectáreas en producción en las semanas del año (0 en las semanas sin área), su suma es el promedio del gráfico. Externas: estimadas con sus cajas ÷ cajas por hectárea de las propias en las mismas semanas." className="mt-3">
+            <CollapsibleCard titulo={`Hectáreas por finca — ${seriesList[0]?.anio}`} subtitulo="Propias: promedio de sus hectáreas en producción en las semanas del año (0 en las semanas sin área), su suma es el promedio del gráfico. Externas: su total de cajas del año ÷ cajas por hectárea global de las propias." className="mt-3">
               <div className="table-responsive">
                 <table className="table table-sm table-borderless mb-0" style={{ fontSize: "0.8125rem" }}>
                   <thead>
@@ -785,7 +789,7 @@ export default function MetricaAnualChart({
                         <td>
                           <span className="fw-medium">{f.nombre}</span>
                           {f.externa && (
-                            <span className="badge rounded-pill ms-2" style={{ background: "#ffedd5", color: "#c2410c", fontSize: "0.65rem" }} title={`Estimado con ${Number(f.cajas || 0).toLocaleString("es")} cajas en ${f.semanas} semanas`}>
+                            <span className="badge rounded-pill ms-2" style={{ background: "#ffedd5", color: "#c2410c", fontSize: "0.65rem" }} title={`${Number(f.cajas || 0).toLocaleString("es")} cajas ÷ ${Number(f.cajasPorHaGlobal || 0).toLocaleString("es")} cajas/ha global de las propias`}>
                               Externa · estimado
                             </span>
                           )}

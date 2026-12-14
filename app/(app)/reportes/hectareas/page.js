@@ -18,7 +18,7 @@ const METRICAS = [
     prefix: "Hectáreas",
     mostrarPromedio: true,
     unidadPromedio: "ha",
-    // Externas sin área registrada: regla de tres con las cajas acumuladas del año hasta cada semana (ver dashboard.service).
+    // Externas sin área registrada: cajas acumuladas de las externas ÷ cajas por ha global de las propias (ver dashboard.service).
     nombreLinea: "Fincas propias",
     lineasExtra: [
       { key: "hectareasExternas", name: "Fincas externas (estimado)", color: "#ea580c" },
