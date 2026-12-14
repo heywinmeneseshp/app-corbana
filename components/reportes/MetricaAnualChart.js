@@ -574,11 +574,11 @@ export default function MetricaAnualChart({
                   <Line
                     key={l.key}
                     yAxisId={l.ejeDerecho ? "der" : 0}
-                    {...(l.soloTooltip ? { stroke: "transparent", legendType: "none", activeDot: false } : {})}
+                    {...(l.soloTooltip ? { legendType: "none", activeDot: false } : {})}
                     type="monotone"
                     dataKey={l.key}
                     name={l.name}
-                    stroke={l.color}
+                    stroke={l.soloTooltip ? "transparent" : l.color}
                     strokeWidth={2}
                     strokeDasharray={l.dash ? "5 4" : undefined}
                     dot={(p) => (!l.soloTooltip && p.payload?.[l.key] != null ? <circle key={`${l.key}-${p.index}`} cx={p.cx} cy={p.cy} r={2.5} fill={l.color} /> : null)}
