@@ -61,7 +61,9 @@ export default function CorrelacionPage() {
   const [anio, setAnio] = useState(anioActual);
   const [sel, setSel] = useState(["embolse", "cajas", "ratio"]);
   const [indice, setIndice] = useState(true);
-  const [filas, setFilas] = useState([]);
+  // Desfase en semanas por métrica: +N corre la línea N semanas a la derecha (el valor de la semana S se dibuja en S+N), −N a la izquierda.
+  const [desfase, setDesfase] = useState({});
+  const [filasBase, setFilasBase] = useState([]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -100,7 +102,7 @@ export default function CorrelacionPage() {
         volcar(res.aprovechamientoAnual, ["aprovechamiento"]);
         const anioRep = rep?.anios?.find((a) => a.anio === anio) || rep?.anios?.[0];
         (anioRep?.puntos || []).forEach((p) => (fila(p.numeroSemana, p.codigo).repique = p.totalEmbolsado ?? null));
-        setFilas([...porSemana.values()].sort((a, b) => a.numeroSemana - b.numeroSemana));
+        setFilasBase([...porSemana.values()].sort((a, b) => a.numeroSemana - b.numeroSemana));
       })
       .catch((e) => vivo && setError(e.message))
       .finally(() => vivo && setLoading(false));
@@ -108,6 +110,19 @@ export default function CorrelacionPage() {
       vivo = false;
     };
   }, [fincaUuid, anio, fincas]);
+
+  // Filas con el desfase aplicado a cada métrica (lo usan la gráfica, el tooltip y la correlación).
+  const filas = useMemo(() => {
+    const porNum = new Map(filasBase.map((f) => [f.numeroSemana, f]));
+    return filasBase.map((f) => {
+      const o = { ...f };
+      METRICAS.forEach(({ id }) => {
+        const d = Number(desfase[id]) || 0;
+        if (d) o[id] = porNum.get(f.numeroSemana - d)?.[id] ?? null;
+      });
+      return o;
+    });
+  }, [filasBase, desfase]);
 
   // Índice 0–100 por métrica (mín–máx del año) para poder comparar formas con escalas distintas.
   const datos = useMemo(() => {
@@ -147,7 +162,10 @@ export default function CorrelacionPage() {
         {sel.map((k) => (
           <div key={k} className="d-flex align-items-center gap-2">
             <span style={{ color: POR_ID[k].color }}>●</span>
-            <span>{POR_ID[k].label}:</span>
+            <span>
+              {POR_ID[k].label}
+              {Number(desfase[k]) ? ` (${Number(desfase[k]) > 0 ? "+" : ""}${desfase[k]} sem.)` : ""}:
+            </span>
             <span className="fw-bold">{fmt(f[k], POR_ID[k].dec)}</span>
           </div>
         ))}
@@ -216,6 +234,37 @@ export default function CorrelacionPage() {
                 );
               })}
             </div>
+            {sel.length > 0 && (
+              <>
+                <div className="small fw-medium mt-3 mb-1">
+                  Desfase semanal <span className="text-secondary fw-normal">(+N corre la línea N semanas a la derecha, −N a la izquierda)</span>
+                </div>
+                <div className="d-flex flex-wrap gap-2">
+                  {sel.map((k) => (
+                    <div key={k} className="input-group input-group-sm" style={{ width: "auto" }}>
+                      <span className="input-group-text" style={{ color: POR_ID[k].color, fontSize: "0.75rem" }}>
+                        {POR_ID[k].label}
+                      </span>
+                      <input
+                        type="number"
+                        min={-26}
+                        max={26}
+                        step={1}
+                        className="form-control form-control-sm text-center"
+                        style={{ width: 64 }}
+                        value={desfase[k] ?? 0}
+                        onChange={(e) => setDesfase((d) => ({ ...d, [k]: Math.max(-26, Math.min(26, Math.trunc(Number(e.target.value) || 0))) }))}
+                      />
+                    </div>
+                  ))}
+                  {sel.some((k) => Number(desfase[k])) && (
+                    <button type="button" className="btn btn-link btn-sm text-decoration-none" onClick={() => setDesfase({})}>
+                      Quitar desfases
+                    </button>
+                  )}
+                </div>
+              </>
+            )}
           </div>
         </div>
 
@@ -236,7 +285,7 @@ export default function CorrelacionPage() {
                   <Tooltip content={<TooltipReal />} />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
                   {sel.map((k) => (
-                    <Line key={k} type="monotone" dataKey={indice ? `i_${k}` : k} name={POR_ID[k].label} stroke={POR_ID[k].color} strokeWidth={2} dot={false} connectNulls />
+                    <Line key={k} type="monotone" dataKey={indice ? `i_${k}` : k} name={`${POR_ID[k].label}${Number(desfase[k]) ? ` (${Number(desfase[k]) > 0 ? "+" : ""}${desfase[k]} sem.)` : ""}`} stroke={POR_ID[k].color} strokeWidth={2} dot={false} connectNulls />
                   ))}
                 </LineChart>
               </ResponsiveContainer>
