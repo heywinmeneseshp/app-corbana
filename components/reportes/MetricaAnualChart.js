@@ -433,12 +433,16 @@ export default function MetricaAnualChart({
 
   // Solo Aprovechamiento ajusta el eje Y del punto más bajo al más alto de lo
   // visible (con marcas parejas); el resto (Cajas, Ratio) conserva su eje.
-  const ajustarEje = arrayField === "aprovechamientoAnual";
-  // Líneas adicionales de la métrica (ej. cajas de fincas externas y total), en el mismo gráfico.
+  const ajustarEje = arrayField === "aprovechamientoAnual" || !!metricaSel?.ajustarEje;
+  // Líneas adicionales de la métrica (ej. cajas de fincas externas y total), en el mismo gráfico. Las de `ejeDerecho` van en
+  // un eje propio a la derecha (valores mucho más chicos que la métrica, que si no aplastarían la escala).
   const lineasExtra = filtrarExtra(metricaSel?.lineasExtra || []);
+  const lineasIzq = lineasExtra.filter((l) => !l.ejeDerecho);
+  const lineasDer = lineasExtra.filter((l) => l.ejeDerecho);
   const ejeSimple = ajustarEje
-    ? ejeAjustado(filtrarSemanas(puntos, rangoSemanas).flatMap((p) => [p[metricKey], ...lineasExtra.map((l) => p[l.key])]))
+    ? ejeAjustado(filtrarSemanas(puntos, rangoSemanas).flatMap((p) => [p[metricKey], ...lineasIzq.map((l) => p[l.key])]))
     : null;
+  const ejeDer = lineasDer.length ? ejeAjustado(filtrarSemanas(puntos, rangoSemanas).flatMap((p) => lineasDer.map((l) => p[l.key]))) : null;
   const ejeComparacion = ajustarEje
     ? ejeAjustado(filtrarSemanas(chartDataComparacion, rangoSemanas).flatMap((f) => seriesList.map((s) => f[s.key])))
     : null;
@@ -551,6 +555,9 @@ export default function MetricaAnualChart({
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis dataKey="numeroSemana" tick={{ fontSize: 11 }} {...ejeSemanas} />
                 <YAxis tick={{ fontSize: 11 }} width={45} domain={ejeSimple ? ejeSimple.domain : yDomain || ["auto", "auto"]} ticks={ejeSimple?.ticks} unit={yUnit || ""} />
+                {ejeDer && (
+                  <YAxis yAxisId="der" orientation="right" width={45} tick={{ fontSize: 11, fill: lineasDer[0].color }} axisLine={{ stroke: lineasDer[0].color }} domain={ejeDer.domain} ticks={ejeDer.ticks} />
+                )}
                 <Tooltip
                   content={
                     <ChartTooltip
@@ -565,6 +572,7 @@ export default function MetricaAnualChart({
                 {lineasExtra.map((l) => (
                   <Line
                     key={l.key}
+                    yAxisId={l.ejeDerecho ? "der" : 0}
                     type="monotone"
                     dataKey={l.key}
                     name={l.name}

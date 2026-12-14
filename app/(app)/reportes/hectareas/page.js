@@ -18,10 +18,12 @@ const METRICAS = [
     prefix: "Hectáreas",
     mostrarPromedio: true,
     unidadPromedio: "ha",
+    // Eje Y ajustado a los datos (no desde 0) para que se vean los cambios semana a semana.
+    ajustarEje: true,
     // Externas sin área registrada: cajas acumuladas de las externas ÷ cajas por ha global de las propias (ver dashboard.service).
     nombreLinea: "Fincas propias",
     lineasExtra: [
-      { key: "hectareasExternas", name: "Fincas externas (estimado)", color: "#ea580c" },
+      { key: "hectareasExternas", name: "Fincas externas (estimado, eje derecho)", color: "#ea580c", ejeDerecho: true },
       { key: "hectareasTotal", name: "Total (propias + externas)", color: "#334155", dash: true },
     ],
     // Dato anual de las externas (cajas del año ÷ cajas por ha de las propias en las mismas semanas).
