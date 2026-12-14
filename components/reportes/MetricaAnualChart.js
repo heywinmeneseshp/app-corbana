@@ -261,10 +261,12 @@ export default function MetricaAnualChart({
   }, [metricaSel, puntos, rangoSemanas, metricKey]);
   const hayDatosSimple = useMemo(() => puntos.some((p) => p[metricKey] !== null && p[metricKey] !== undefined), [puntos, metricKey]);
 
+  const [conExternas, setConExternas] = useState(true);
+  const verExternas = !checkExternas || conExternas;
   const rankingSinOrdenar = useMemo(() => {
     const filas = data?.[rankingArrayField] || [];
-    return filas.filter((f) => f[rankingMetricKey] !== null && f[rankingMetricKey] !== undefined);
-  }, [data, rankingArrayField, rankingMetricKey]);
+    return filas.filter((f) => f[rankingMetricKey] !== null && f[rankingMetricKey] !== undefined && (verExternas || !f.externa));
+  }, [data, rankingArrayField, rankingMetricKey, verExternas]);
 
   const totalRanking = useMemo(
     () => (rankingMostrarParticipacion ? rankingSinOrdenar.reduce((acc, f) => acc + (f[rankingMetricKey] || 0), 0) : 0),
@@ -333,8 +335,6 @@ export default function MetricaAnualChart({
   }, [rankingMostrarParticipacion, rankingSinOrdenar, rankingPorHectareaKey, rankingMetricKey, variacionSemanalPorFinca, totalRanking, data]);
 
   const [sortRanking, setSortRanking] = useState({ field: "metrica", dir: "desc" });
-  const [conExternas, setConExternas] = useState(true);
-  const verExternas = !checkExternas || conExternas;
   // Líneas extra de externas (key con "Externas"/"Total") se ocultan sin el check.
   const filtrarExtra = (lista) => (verExternas ? lista : lista.filter((l) => !/externas|total/i.test(l.key)));
   function handleSortRanking(field) {

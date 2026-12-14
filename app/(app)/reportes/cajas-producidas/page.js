@@ -27,6 +27,7 @@ const METRICAS = [
 export default function CajasProducidasPage() {
   return (
     <MetricaAnualChart
+      checkExternas
       permCode="menu.reportes"
       icon={FiPackage}
       metricas={METRICAS}
