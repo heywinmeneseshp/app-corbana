@@ -182,12 +182,12 @@ export default function MezclasPage() {
 
         <div className="card border-0 rounded-4 overflow-hidden" style={{ boxShadow: "0 1px 3px rgba(0,0,0,.06)" }}>
           <div className="table-responsive">
-            <table className="table table-sm table-hover mb-0 align-middle tabla-tarjetas-movil">
+            <table className="table table-sm table-hover mb-0 align-middle tabla-tarjetas-movil tabla-compacta">
               <thead>
                 <tr className="table-light small text-secondary" style={{ borderBottom: "1px solid #e9ecef" }}>
                   <th className="fw-medium text-center">Código</th>
-                  <th className="fw-medium text-center">Nombre</th>
-                  <th className="fw-medium text-center">Artículo elaborado</th>
+                  <th className="fw-medium">Nombre</th>
+                  <th className="fw-medium">Artículo elaborado</th>
                   <th className="fw-medium text-center">Estado</th>
                   <th className="fw-medium text-center">Operador</th>
                   <th className="fw-medium text-center">Acciones</th>
@@ -215,11 +215,11 @@ export default function MezclasPage() {
                     const optimaSinElaborar = v?.estadoPrueba === "OPTIMA" && !m.articuloElaborado;
                     return (
                       <tr key={m.uuid} style={{ cursor: "pointer" }} onClick={() => router.push(`/inventarios/mezclas/${m.uuid}`)}>
-                        <td data-label="Código" className="small text-secondary text-center">{m.codigo || "—"}</td>
-                        <td data-label="Nombre" data-ancho className="small fw-medium text-center">
+                        <td data-label="Código" className="small text-secondary text-center text-nowrap">{m.codigo || "—"}</td>
+                        <td data-label="Nombre" data-ancho className="small fw-medium">
                           {m.nombre || <span className="text-secondary fst-italic">Sin nombre asignado</span>}
                         </td>
-                        <td data-label="Artículo elaborado" data-ancho className="small text-secondary text-center">
+                        <td data-label="Artículo elaborado" data-ancho className="small text-secondary">
                           {m.articuloElaborado?.nombre ? (
                             m.articuloElaborado.nombre
                           ) : v?.estadoPrueba === "NO_VALIDA" ? (
@@ -240,7 +240,7 @@ export default function MezclasPage() {
                             {info.label}
                           </span>
                         </td>
-                        <td data-label="Operador" className="small text-secondary text-center">
+                        <td data-label="Operador" className="small text-secondary text-center text-nowrap">
                           {v?.operador ? v.operador.nombre || v.operador.usuario : "—"}
                         </td>
                         <td className="celda-acciones" onClick={(e) => e.stopPropagation()}>

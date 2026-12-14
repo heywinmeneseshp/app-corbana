@@ -474,3 +474,15 @@ body {
 .min-h-0 { min-height: 0 !important; }
 /* Nunca scroll horizontal de la página: lo ancho (tablas) se desplaza dentro de su propio recuadro. */
 html, body { overflow-x: hidden; }
+
+/* Tabla compacta (escritorio): letra 12 px, filas bajas, textos largos en dos líneas como máximo de alto bajo. */
+@media (min-width: 768px) {
+  .tabla-compacta > :not(caption) > * > * {
+    padding: 3px 6px;
+    font-size: 12px;
+    line-height: 1.25;
+  }
+  .tabla-compacta .celda-acciones .btn {
+    padding: 0 2px;
+  }
+}
