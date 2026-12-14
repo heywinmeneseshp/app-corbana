@@ -266,11 +266,6 @@ export default function FincasPage() {
                             · Externa
                           </span>
                         )}
-                        {finca.requiereCajaNacional && (
-                          <span className="small text-secondary" title="Debe registrar caja nacional cada semana">
-                            · Caja nacional
-                          </span>
-                        )}
                         {finca.tipoAgricultura === "ORGANICA" && (
                           <span className="badge rounded-pill" style={{ backgroundColor: "#dcfce7", color: "#166534", fontSize: "0.65rem" }} title="Finca orgánica: no se le programan mezclas convencionales">
                             ORG
