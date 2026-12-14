@@ -118,6 +118,8 @@ function filasIndicadoresDe(ind) {
     ["Embolses por hectárea", n2(ind.embolsesPorHectarea)],
     ["Cajas producidas 20 kg", n0(ind.cajas), true],
     ["Cajas por hectárea", n2(ind.cajasPorHectarea)],
+    ["Cajas nacionales", n0(ind.cajasNacionales)],
+    ["Kg netos caja nacional", n2(ind.kgNetosNacionales)],
     ["Ratio", ind.ratio === null ? "—" : Number(ind.ratio).toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 }), true],
   ];
 }
@@ -529,6 +531,8 @@ export default function InformeSemanal() {
                 ["Embolses por hectárea", "embolsesPorHectarea", n2],
                 ["Cajas producidas 20 kg", "cajas", n0, { fuerte: true }],
                 ["Cajas por hectárea", "cajasPorHectarea", n2],
+                ["Cajas nacionales", "cajasNacionales", n0],
+                ["Kg netos caja nacional", "kgNetosNacionales", n2],
                 ["Ratio", "ratio", (v) => (v === null || v === undefined ? "—" : Number(v).toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })), { fuerte: true }],
               ].map(([etiqueta, clave, fmt, op = {}]) => (
                 <tr key={clave}>
