@@ -501,3 +501,50 @@ html, body { overflow-x: hidden; }
 .tabla-centrada td > .d-flex {
   justify-content: center;
 }
+
+/* Pestañas de página (nav-pills y nav-tabs) con un solo estilo en toda la app: control segmentado como las vistas de
+   Proyección y las pestañas de Reportes. Fondo verde grisáceo, la activa en blanco con texto verde en negrita. */
+.nav.nav-pills,
+.nav.nav-tabs {
+  display: inline-flex;
+  flex-wrap: wrap;
+  gap: 3px;
+  padding: 3px;
+  background: #e6eee8;
+  border: 0;
+  border-radius: 8px;
+}
+.nav.nav-pills .nav-link,
+.nav.nav-tabs .nav-link {
+  border: 0 !important;
+  margin: 0;
+  padding: 4px 12px;
+  font-size: 0.8125rem;
+  font-weight: 500;
+  color: #4b6354;
+  background: transparent;
+  border-radius: 6px !important;
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
+}
+.nav.nav-pills .nav-link:hover,
+.nav.nav-tabs .nav-link:hover {
+  background: rgba(255, 255, 255, 0.55);
+  color: #166534;
+}
+.nav.nav-pills .nav-link.active,
+.nav.nav-tabs .nav-link.active,
+.nav.nav-pills .show > .nav-link {
+  background: #fff !important;
+  color: #166534 !important;
+  font-weight: 700;
+  box-shadow: 0 1px 2px rgba(20, 83, 45, 0.18);
+}
+.nav.nav-pills .nav-link:focus-visible,
+.nav.nav-tabs .nav-link:focus-visible {
+  outline: 2px solid #16a34a;
+  outline-offset: 1px;
+  box-shadow: none;
+}

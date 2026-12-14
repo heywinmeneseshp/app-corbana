@@ -195,7 +195,7 @@ export default function SanidadGraficosPage({ tipoInicial = null } = {}) {
         </div>
 
         {!tipoInicial && (
-        <ul className="nav nav-pills mb-4 gap-2">
+        <ul className="nav nav-pills mb-3">
           {tabsVisibles.map((t) => (
             <li className="nav-item" key={t.key}>
               <button

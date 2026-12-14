@@ -29,7 +29,7 @@ export default function ReportesPage() {
           <p className="text-secondary mb-0">Descargas semanales de racimos y registro de precipitaciones.</p>
         </div>
 
-        <ul className="nav nav-pills mb-4 gap-2">
+        <ul className="nav nav-pills mb-3">
           {tabsVisibles.map((t) => (
             <li className="nav-item" key={t.key}>
               <button

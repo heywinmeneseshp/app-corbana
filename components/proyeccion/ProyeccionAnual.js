@@ -282,7 +282,7 @@ export default function ProyeccionAnual() {
             <div className="alert alert-light border py-2 small">Sin historial suficiente (usan el promedio de todas las fincas): {resultado.meta.fincasSinHistorial.join(", ")}.</div>
           )}
 
-          <div className="d-flex flex-wrap gap-3 mb-2" style={{ borderBottom: "1px solid #d5e2d9" }} role="tablist">
+          <div className="d-inline-flex flex-wrap mb-2" style={{ gap: 3, padding: 3, background: "#e6eee8", borderRadius: 8 }} role="tablist">
             {[
               ["resultados", "Resultados"],
               ["hectareas", "Hectáreas nuevas", draft.areas.length],
@@ -296,8 +296,8 @@ export default function ProyeccionAnual() {
                   type="button"
                   role="tab"
                   aria-selected={activa}
-                  className="btn btn-link text-decoration-none p-0 pb-1 d-inline-flex align-items-center gap-1"
-                  style={{ color: activa ? "#166534" : "#64748b", fontWeight: activa ? 700 : 500, fontSize: "0.82rem", borderRadius: 0, borderBottom: activa ? "2px solid #166534" : "2px solid transparent", marginBottom: -1 }}
+                  className="btn btn-sm border-0 d-inline-flex align-items-center gap-1"
+                  style={{ padding: "4px 12px", borderRadius: 6, fontSize: "0.8125rem", background: activa ? "#fff" : "transparent", color: activa ? "#166534" : "#4b6354", fontWeight: activa ? 700 : 500, boxShadow: activa ? "0 1px 2px rgba(20,83,45,0.18)" : "none" }}
                   onClick={() => setSeccion(id)}
                 >
                   {label}

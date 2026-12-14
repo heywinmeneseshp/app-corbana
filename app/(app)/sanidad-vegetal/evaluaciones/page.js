@@ -43,7 +43,7 @@ export default function SanidadEvaluacionesPage() {
           <p className="text-secondary mb-0">Detalle de evaluaciones de infección, conteo de hojas, suma bruta y emisión foliar.</p>
         </div>
 
-        <ul className="nav nav-pills mb-4 gap-2">
+        <ul className="nav nav-pills mb-3">
           <li className="nav-item">
             <button
               type="button"
