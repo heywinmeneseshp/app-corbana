@@ -244,6 +244,12 @@ export default function MetricaAnualChart({
     () => (seriesList[0]?.anio === anioActual ? recortarUltimasSemanas(puntosBase, nExcluir, (p) => p[metricKey]) : puntosBase),
     [puntosBase, seriesList, anioActual, nExcluir, metricKey],
   );
+  // Promedio de las semanas que muestra el gráfico (rango del deslizador), para las métricas con `mostrarPromedio`.
+  const promedioVisible = useMemo(() => {
+    if (!metricaSel?.mostrarPromedio) return null;
+    const vals = filtrarSemanas(puntos, rangoSemanas).map((p) => p[metricKey]).filter((v) => v != null && !Number.isNaN(Number(v)));
+    return vals.length ? vals.reduce((a, v) => a + Number(v), 0) / vals.length : null;
+  }, [metricaSel, puntos, rangoSemanas, metricKey]);
   const hayDatosSimple = useMemo(() => puntos.some((p) => p[metricKey] !== null && p[metricKey] !== undefined), [puntos, metricKey]);
 
   const rankingSinOrdenar = useMemo(() => {
@@ -404,9 +410,17 @@ export default function MetricaAnualChart({
           expandible
           acciones={
             (modoComparacion ? hayDatosComparacion : hayDatosSimple) ? (
-              <button type="button" className="btn btn-sm btn-link p-0 text-success d-flex" onClick={exportarExcel} title="Descargar en Excel lo que muestra el gráfico" aria-label="Descargar Excel">
-                <FiDownload />
-              </button>
+              <span className="d-flex align-items-center gap-3">
+                {!modoComparacion && promedioVisible != null && (
+                  <span className="small text-secondary text-nowrap" title="Promedio de las semanas que muestra el gráfico">
+                    Promedio: <strong className="text-dark">{promedioVisible.toLocaleString("es", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
+                    {metricaSel?.unidadPromedio ? ` ${metricaSel.unidadPromedio}` : ""}
+                  </span>
+                )}
+                <button type="button" className="btn btn-sm btn-link p-0 text-success d-flex" onClick={exportarExcel} title="Descargar en Excel lo que muestra el gráfico" aria-label="Descargar Excel">
+                  <FiDownload />
+                </button>
+              </span>
             ) : null
           }
         >

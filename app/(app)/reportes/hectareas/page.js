@@ -16,6 +16,8 @@ const METRICAS = [
     color: "#0f766e",
     decimal: true,
     prefix: "Hectáreas",
+    mostrarPromedio: true,
+    unidadPromedio: "ha",
   },
   {
     id: "embolsesPorHa",
