@@ -556,6 +556,8 @@ export default function MetricaAnualChart({
                 <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
                 <XAxis dataKey="numeroSemana" tick={{ fontSize: 11 }} {...ejeSemanas} />
                 <YAxis tick={{ fontSize: 11 }} width={45} domain={ejeSimple ? ejeSimple.domain : yDomain || ["auto", "auto"]} ticks={ejeSimple?.ticks} unit={yUnit || ""} />
+                {/* Eje oculto para las líneas que solo van en el tooltip: así no estiran la escala del eje principal. */}
+                {lineasExtra.some((l) => l.soloTooltip) && <YAxis yAxisId="tt" hide />}
                 {ejeDer && (
                   <YAxis yAxisId="der" orientation="right" width={45} tick={{ fontSize: 11, fill: lineasDer[0].color }} axisLine={{ stroke: lineasDer[0].color }} domain={ejeDer.domain} ticks={ejeDer.ticks} />
                 )}
@@ -573,7 +575,7 @@ export default function MetricaAnualChart({
                 {lineasExtra.map((l) => (
                   <Line
                     key={l.key}
-                    yAxisId={l.ejeDerecho ? "der" : 0}
+                    yAxisId={l.soloTooltip ? "tt" : l.ejeDerecho ? "der" : 0}
                     {...(l.soloTooltip ? { legendType: "none", activeDot: false } : {})}
                     type="monotone"
                     dataKey={l.key}
