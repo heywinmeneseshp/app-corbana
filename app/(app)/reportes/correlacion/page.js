@@ -2,7 +2,7 @@
 
 // Gráficas correlacionadas: superpone en un mismo gráfico las métricas semanales de los reportes (embolses, repiques, cortados, cajas, ratio,
 // hectáreas, por hectárea, aprovechamiento) para una finca (o todas) y un año, y calcula la correlación (Pearson) entre cada par elegido.
-// Como las métricas tienen escalas muy distintas, por defecto se dibujan como índice 0–100 (mín–máx del año); el tooltip muestra el valor real.
+// Como las métricas tienen escalas muy distintas, por defecto cada una va en su propio eje Y (con sus valores reales y su color).
 import { useEffect, useMemo, useState } from "react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { FiShuffle } from "react-icons/fi";
@@ -226,24 +226,6 @@ export default function CorrelacionPage() {
     });
   }, [filasBase, clima, desfase]);
 
-  // Índice 0–100 por métrica (mín–máx del año) para poder comparar formas con escalas distintas.
-  const datos = useMemo(() => {
-    if (!indice) return filas;
-    const rangos = Object.fromEntries(
-      sel.map((k) => {
-        const v = filas.map((f) => f[k]).filter((x) => x != null).map(Number);
-        return [k, v.length ? [Math.min(...v), Math.max(...v)] : null];
-      }),
-    );
-    return filas.map((f) => {
-      const o = { ...f };
-      sel.forEach((k) => {
-        const r = rangos[k];
-        o[`i_${k}`] = f[k] == null || !r ? null : r[1] === r[0] ? 50 : Math.round(((Number(f[k]) - r[0]) / (r[1] - r[0])) * 1000) / 10;
-      });
-      return o;
-    });
-  }, [filas, sel, indice]);
 
   const pares = useMemo(() => {
     const out = [];
@@ -324,7 +306,7 @@ export default function CorrelacionPage() {
                 <div className="form-check form-switch mb-1">
                   <input className="form-check-input" type="checkbox" role="switch" id="corrIndice" checked={indice} onChange={(e) => setIndice(e.target.checked)} />
                   <label className="form-check-label small" htmlFor="corrIndice">
-                    Escala común (índice 0–100)
+                    Un eje Y por métrica
                   </label>
                 </div>
               </div>
@@ -401,14 +383,32 @@ export default function CorrelacionPage() {
               <div className="text-secondary small text-center py-5">Cargando…</div>
             ) : (
               <ResponsiveContainer width="100%" height={380}>
-                <LineChart data={datos} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
+                <LineChart data={filas} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                   <XAxis dataKey="numeroSemana" tick={{ fontSize: 11 }} />
-                  <YAxis tick={{ fontSize: 11 }} domain={indice ? [0, 100] : ["auto", "auto"]} />
+                  {/* Escala común: cada métrica en su propio eje Y (con sus valores reales y su color), alternando izquierda/derecha.
+                      Sin escala común: un solo eje compartido. */}
+                  {indice ? (
+                    sel.map((k, i) => (
+                      <YAxis
+                        key={k}
+                        yAxisId={k}
+                        orientation={i % 2 ? "right" : "left"}
+                        width={52}
+                        tick={{ fontSize: 10, fill: POR_ID[k].color }}
+                        axisLine={{ stroke: POR_ID[k].color }}
+                        tickLine={{ stroke: POR_ID[k].color }}
+                        domain={["auto", "auto"]}
+                        tickFormatter={(v) => fmt(v, POR_ID[k].dec && Math.abs(v) < 100 ? 1 : 0)}
+                      />
+                    ))
+                  ) : (
+                    <YAxis tick={{ fontSize: 11 }} domain={["auto", "auto"]} tickFormatter={(v) => fmt(v)} />
+                  )}
                   <Tooltip content={<TooltipReal />} />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
                   {sel.map((k) => (
-                    <Line key={k} type="monotone" dataKey={indice ? `i_${k}` : k} name={`${POR_ID[k].label}${Number(desfase[k]) ? ` (${Number(desfase[k]) > 0 ? "+" : ""}${desfase[k]} sem.)` : ""}`} stroke={POR_ID[k].color} strokeWidth={2} dot={false} connectNulls />
+                    <Line key={k} yAxisId={indice ? k : undefined} type="monotone" dataKey={k} name={`${POR_ID[k].label}${Number(desfase[k]) ? ` (${Number(desfase[k]) > 0 ? "+" : ""}${desfase[k]} sem.)` : ""}`} stroke={POR_ID[k].color} strokeWidth={2} dot={false} connectNulls />
                   ))}
                 </LineChart>
               </ResponsiveContainer>
