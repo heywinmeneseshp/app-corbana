@@ -502,6 +502,15 @@ export default function MetricaAnualChart({
                     {metricaSel?.unidadPromedio ? ` ${metricaSel.unidadPromedio}` : ""}
                   </span>
                 )}
+                {!modoComparacion && metricaSel?.promedioExtra && data?.[metricaSel.promedioExtra.campo] != null && (
+                  <span className="small text-secondary text-nowrap" title="Cajas de las externas en el año ÷ cajas por hectárea de las fincas propias en las mismas semanas">
+                    {metricaSel.promedioExtra.etiqueta}:{" "}
+                    <strong style={{ color: "#ea580c" }}>
+                      {Number(data[metricaSel.promedioExtra.campo]).toLocaleString("es", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                    </strong>
+                    {metricaSel?.unidadPromedio ? ` ${metricaSel.unidadPromedio}` : ""}
+                  </span>
+                )}
                 <button type="button" className="btn btn-sm btn-link p-0 text-success d-flex" onClick={exportarExcel} title="Descargar en Excel lo que muestra el gráfico" aria-label="Descargar Excel">
                   <FiDownload />
                 </button>
