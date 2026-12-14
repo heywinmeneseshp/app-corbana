@@ -75,6 +75,8 @@ export default function CorrelacionPage() {
   const [filasBase, setFilasBase] = useState([]);
   const [estaciones, setEstaciones] = useState([]);
   const [estacion, setEstacion] = useState(null);
+  // Fuente del clima: "estacion" (estación elegida) u "openmeteo" (promedio de la finca elegida o de todas; lluvia registrada por las fincas primero).
+  const [fuenteClima, setFuenteClima] = useState("estacion");
   const [ucBase, setUcBase] = useState(14);
   const [semanasAnio, setSemanasAnio] = useState([]);
   const [clima, setClima] = useState(new Map());
@@ -91,6 +93,7 @@ export default function CorrelacionPage() {
         if (typeof c.indice === "boolean") setIndice(c.indice);
         if (c.desfase && typeof c.desfase === "object") setDesfase(c.desfase);
         if (c.estacion != null) setEstacion(c.estacion);
+        if (c.fuenteClima === "estacion" || c.fuenteClima === "openmeteo") setFuenteClima(c.fuenteClima);
       }
     } catch {
       // configuración dañada: se ignora
@@ -99,8 +102,8 @@ export default function CorrelacionPage() {
   }, [claveConfig]);
   useEffect(() => {
     if (!configCargada) return;
-    localStorage.setItem(claveConfig, JSON.stringify({ fincaUuid, sel, indice, desfase, estacion }));
-  }, [configCargada, claveConfig, fincaUuid, sel, indice, desfase, estacion]);
+    localStorage.setItem(claveConfig, JSON.stringify({ fincaUuid, sel, indice, desfase, estacion, fuenteClima }));
+  }, [configCargada, claveConfig, fincaUuid, sel, indice, desfase, estacion, fuenteClima]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -121,6 +124,37 @@ export default function CorrelacionPage() {
       .catch(() => {});
   }, []);
 
+  // Al elegir una finca se selecciona sola la estación más cercana: la que la tiene asignada o, si ninguna, la de la finca asignada
+  // más cercana por coordenadas (las estaciones no guardan ubicación propia).
+  useEffect(() => {
+    if (!fincaUuid || !estaciones.length || !fincas.length) return;
+    const f = fincas.find((x) => x.uuid === fincaUuid);
+    if (!f) return;
+    const directa = estaciones.find((e) => (e.fincas || []).some((a) => a.uuid === fincaUuid));
+    let elegida = directa;
+    if (!elegida && f.latitud != null && f.longitud != null) {
+      const coord = new Map(fincas.filter((x) => x.latitud != null && x.longitud != null).map((x) => [x.uuid, [Number(x.latitud), Number(x.longitud)]]));
+      const dist = ([a, b]) => {
+        const r = Math.PI / 180;
+        const dLat = (a - Number(f.latitud)) * r;
+        const dLon = (b - Number(f.longitud)) * r;
+        const h = Math.sin(dLat / 2) ** 2 + Math.cos(a * r) * Math.cos(Number(f.latitud) * r) * Math.sin(dLon / 2) ** 2;
+        return 2 * 6371 * Math.asin(Math.sqrt(h));
+      };
+      let mejor = Infinity;
+      for (const e of estaciones) {
+        for (const a of e.fincas || []) {
+          const c = coord.get(a.uuid);
+          if (c && dist(c) < mejor) {
+            mejor = dist(c);
+            elegida = e;
+          }
+        }
+      }
+    }
+    if (elegida) setEstacion(elegida.id);
+  }, [fincaUuid, estaciones, fincas]);
+
   useEffect(() => {
     apiFetchTodos(`/semanas?limit=100&anio=${anio}`)
       .then((l) => setSemanasAnio((l?.items || []).filter((x) => Number(x.anio) === Number(anio))))
@@ -129,6 +163,27 @@ export default function CorrelacionPage() {
 
   // Clima diario de la estación → por número de semana: UC y lluvia suman; temperaturas, humedad y viento promedian.
   useEffect(() => {
+    if (fuenteClima !== "openmeteo") return;
+    let vivo = true;
+    const q = new URLSearchParams({ anio: String(anio), base: String(ucBase) });
+    if (fincaUuid) q.set("fincaUuids", fincaUuid);
+    apiFetch(`/estacion-meteorologica/open-meteo/semanal?${q}`)
+      .then((l) => {
+        if (!vivo) return;
+        const out = new Map();
+        (l || []).forEach(({ numeroSemana, codigo, ...v }) => {
+          if (Object.keys(v).length) out.set(numeroSemana, v);
+        });
+        setClima(out);
+      })
+      .catch(() => vivo && setClima(new Map()));
+    return () => {
+      vivo = false;
+    };
+  }, [fuenteClima, anio, fincaUuid, ucBase]);
+
+  useEffect(() => {
+    if (fuenteClima !== "estacion") return;
     if (!estacion || !semanasAnio.length) return setClima(new Map());
     const desde = semanasAnio.reduce((m, x) => (x.fechaInicio < m ? x.fechaInicio : m), semanasAnio[0].fechaInicio);
     const hasta = semanasAnio.reduce((m, x) => (x.fechaFin > m ? x.fechaFin : m), semanasAnio[0].fechaFin);
@@ -165,7 +220,7 @@ export default function CorrelacionPage() {
     return () => {
       vivo = false;
     };
-  }, [estacion, semanasAnio, ucBase]);
+  }, [fuenteClima, estacion, semanasAnio, ucBase]);
 
   useEffect(() => {
     const finca = fincas.find((f) => f.uuid === fincaUuid);
@@ -292,14 +347,22 @@ export default function CorrelacionPage() {
                 </select>
               </div>
               <div className="col-6 col-md-3">
-                <label className="form-label small fw-medium mb-1">Estación (clima y UC)</label>
-                <select className="form-select form-select-sm" value={estacion ?? ""} onChange={(e) => setEstacion(Number(e.target.value))} disabled={!estaciones.length}>
-                  {!estaciones.length && <option value="">Sin estaciones</option>}
+                <label className="form-label small fw-medium mb-1">Clima y UC</label>
+                <select
+                  className="form-select form-select-sm"
+                  value={fuenteClima === "openmeteo" ? "openmeteo" : `e${estacion ?? ""}`}
+                  onChange={(e) => {
+                    if (e.target.value === "openmeteo") return setFuenteClima("openmeteo");
+                    setFuenteClima("estacion");
+                    setEstacion(Number(e.target.value.slice(1)));
+                  }}
+                >
                   {estaciones.map((e) => (
-                    <option key={e.id} value={e.id}>
-                      {e.nombre}
+                    <option key={e.id} value={`e${e.id}`}>
+                      Estación {e.nombre}
                     </option>
                   ))}
+                  <option value="openmeteo">Open-Meteo {fincaUuid ? "(finca elegida)" : "(todas las fincas)"}</option>
                 </select>
               </div>
               <div className="col-6 col-md-3 d-flex justify-content-md-end">
@@ -311,7 +374,7 @@ export default function CorrelacionPage() {
                 </div>
               </div>
             </div>
-            {[["Producción", METRICAS.filter((m) => !m.clima)], [`Clima de la estación (UC con base ${ucBase} °C)`, METRICAS.filter((m) => m.clima)]].map(([grupo, lista]) => (
+            {[["Producción", METRICAS.filter((m) => !m.clima)], [`${fuenteClima === "openmeteo" ? "Clima Open-Meteo (lluvia: primero la registrada por las fincas)" : "Clima de la estación"} · UC con base ${ucBase} °C`, METRICAS.filter((m) => m.clima)]].map(([grupo, lista]) => (
             <div key={grupo} className="mb-2">
             <div className="small fw-medium mb-1">{grupo}</div>
             <div className="d-flex flex-wrap gap-2">
