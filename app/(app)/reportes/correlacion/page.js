@@ -9,6 +9,7 @@ import { FiShuffle } from "react-icons/fi";
 import { apiFetch, apiFetchTodos } from "@/lib/api";
 import RequirePermission from "@/components/RequirePermission";
 import { getCurrentUser } from "@/lib/auth";
+import useLeyendaSolo from "@/lib/useLeyendaSolo";
 
 const METRICAS = [
   { id: "embolse", label: "Embolses", color: "#16a34a" },
@@ -75,6 +76,10 @@ export default function CorrelacionPage() {
   // UC acumuladas a una edad: el valor de la semana S es la suma de UC de las N semanas que terminan en S (las que acumula un racimo
   // embolsado en S−N+1 al llegar a edad N). Edad 1 = UC de la semana.
   const [edadUc, setEdadUc] = useState("1");
+  // Vista: "separadas" (una gráfica pequeña por métrica, alineadas por semana y con el cursor sincronizado) o "superpuestas".
+  const [vista, setVista] = useState("separadas");
+  const [foco, setFoco] = useState(null); // métrica resaltada al pasar por la leyenda (superpuestas)
+  const ley = useLeyendaSolo();
   const [filasBase, setFilasBase] = useState([]);
   const [estaciones, setEstaciones] = useState([]);
   const [estacion, setEstacion] = useState(null);
@@ -99,6 +104,7 @@ export default function CorrelacionPage() {
         if (typeof c.indice === "boolean") setIndice(c.indice);
         if (c.desfase && typeof c.desfase === "object") setDesfase(c.desfase);
         if (c.estacion != null) setEstacion(c.estacion);
+        if (c.vista === "separadas" || c.vista === "superpuestas") setVista(c.vista);
         if (c.edadUc != null) setEdadUc(String(c.edadUc));
         if (c.fuenteClima === "estacion" || c.fuenteClima === "openmeteo") setFuenteClima(c.fuenteClima);
       }
@@ -109,8 +115,8 @@ export default function CorrelacionPage() {
   }, [claveConfig]);
   useEffect(() => {
     if (!configCargada) return;
-    localStorage.setItem(claveConfig, JSON.stringify({ fincaUuid, sel, indice, desfase, estacion, fuenteClima, edadUc }));
-  }, [configCargada, claveConfig, fincaUuid, sel, indice, desfase, estacion, fuenteClima, edadUc]);
+    localStorage.setItem(claveConfig, JSON.stringify({ fincaUuid, sel, indice, desfase, estacion, fuenteClima, edadUc, vista }));
+  }, [configCargada, claveConfig, fincaUuid, sel, indice, desfase, estacion, fuenteClima, edadUc, vista]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -332,6 +338,7 @@ export default function CorrelacionPage() {
     return out.sort((x, y) => Math.abs(y.r ?? 0) - Math.abs(x.r ?? 0));
   }, [filas, sel]);
 
+  const etiqueta = (k) => `${POR_ID[k].label}${k === "uc" && Number(edadUc) > 1 ? ` acum. edad ${edadUc}` : ""}${Number(desfase[k]) ? ` (${Number(desfase[k]) > 0 ? "+" : ""}${desfase[k]} sem.)` : ""}`;
   const toggle = (id) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
   const anios = [];
   for (let i = anioActual - 5; i <= anioActual; i++) anios.push(i);
@@ -416,13 +423,12 @@ export default function CorrelacionPage() {
                   </optgroup>
                 </select>
               </div>
-              <div className="col-12 col-md-2 d-flex justify-content-md-end">
-                <div className="form-check form-switch mb-1">
-                  <input className="form-check-input" type="checkbox" role="switch" id="corrIndice" checked={indice} onChange={(e) => setIndice(e.target.checked)} />
-                  <label className="form-check-label small" htmlFor="corrIndice">
-                    Un eje Y por métrica
-                  </label>
-                </div>
+              <div className="col-12 col-md-2">
+                <label className="form-label small fw-medium mb-1">Vista</label>
+                <select className="form-select form-select-sm" value={vista} onChange={(e) => setVista(e.target.value)}>
+                  <option value="separadas">Separadas</option>
+                  <option value="superpuestas">Superpuestas</option>
+                </select>
               </div>
             </div>
 
@@ -521,12 +527,50 @@ export default function CorrelacionPage() {
             ) : loading ? (
               <div className="text-secondary small text-center py-5">Cargando…</div>
             ) : (
+              vista === "separadas" ? (
+                // Una gráfica por métrica, una debajo de otra, con el mismo eje de semanas y el cursor sincronizado (syncId).
+                <div className="d-flex flex-column gap-1">
+                  {sel.map((k, i) => (
+                    <div key={k}>
+                      <div className="d-flex align-items-center gap-2 small fw-semibold" style={{ color: POR_ID[k].color, fontSize: "0.75rem", paddingLeft: 58 }}>
+                        <span style={{ width: 8, height: 8, borderRadius: "50%", background: POR_ID[k].color }} />
+                        {etiqueta(k)}
+                      </div>
+                      <ResponsiveContainer width="100%" height={i === sel.length - 1 ? 140 : 118}>
+                        <LineChart data={filas} syncId="correlacion" margin={{ top: 4, right: 12, left: 0, bottom: 0 }}>
+                          <CartesianGrid strokeDasharray="3 3" stroke="#eef2f0" />
+                          <XAxis dataKey="numeroSemana" tick={{ fontSize: 10 }} hide={i !== sel.length - 1} />
+                          <YAxis
+                            width={58}
+                            tick={{ fontSize: 10, fill: POR_ID[k].color }}
+                            axisLine={{ stroke: POR_ID[k].color }}
+                            tickLine={false}
+                            domain={["auto", "auto"]}
+                            tickCount={4}
+                            tickFormatter={(v) => fmt(v, POR_ID[k].dec && Math.abs(v) < 100 ? 1 : 0)}
+                          />
+                          <Tooltip content={<TooltipReal />} />
+                          <Line type="monotone" dataKey={k} stroke={POR_ID[k].color} strokeWidth={2} dot={false} connectNulls isAnimationActive={false} />
+                        </LineChart>
+                      </ResponsiveContainer>
+                    </div>
+                  ))}
+                </div>
+              ) : (
+              <>
+              <div className="d-flex justify-content-end mb-1">
+                <div className="form-check form-switch mb-0">
+                  <input className="form-check-input" type="checkbox" role="switch" id="corrIndice" checked={indice} onChange={(e) => setIndice(e.target.checked)} />
+                  <label className="form-check-label small" htmlFor="corrIndice">
+                    Un eje Y por métrica
+                  </label>
+                </div>
+              </div>
               <ResponsiveContainer width="100%" height={380}>
                 <LineChart data={filas} margin={{ top: 10, right: 8, left: 0, bottom: 0 }}>
                   <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
                   <XAxis dataKey="numeroSemana" tick={{ fontSize: 11 }} />
-                  {/* Escala común: cada métrica en su propio eje Y (con sus valores reales y su color), alternando izquierda/derecha.
-                      Sin escala común: un solo eje compartido. */}
+                  {/* Un eje por métrica (con su color); con una métrica resaltada, solo se ve su eje. */}
                   {indice ? (
                     sel.map((k, i) => (
                       <YAxis
@@ -534,6 +578,7 @@ export default function CorrelacionPage() {
                         yAxisId={k}
                         orientation={i % 2 ? "right" : "left"}
                         width={52}
+                        hide={(!!foco && foco !== k) || ley.oculta("g", k)}
                         tick={{ fontSize: 10, fill: POR_ID[k].color }}
                         axisLine={{ stroke: POR_ID[k].color }}
                         tickLine={{ stroke: POR_ID[k].color }}
@@ -545,12 +590,33 @@ export default function CorrelacionPage() {
                     <YAxis tick={{ fontSize: 11 }} domain={["auto", "auto"]} tickFormatter={(v) => fmt(v)} />
                   )}
                   <Tooltip content={<TooltipReal />} />
-                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  <Legend
+                    wrapperStyle={{ fontSize: 12, cursor: "pointer" }}
+                    onMouseEnter={(o) => setFoco(o?.dataKey ?? null)}
+                    onMouseLeave={() => setFoco(null)}
+                    onClick={(o, i, e) => ley.click("g", o, e)}
+                  />
                   {sel.map((k) => (
-                    <Line key={k} yAxisId={indice ? k : undefined} type="monotone" dataKey={k} name={`${POR_ID[k].label}${k === "uc" && Number(edadUc) > 1 ? ` acum. edad ${edadUc}` : ""}${Number(desfase[k]) ? ` (${Number(desfase[k]) > 0 ? "+" : ""}${desfase[k]} sem.)` : ""}`} stroke={POR_ID[k].color} strokeWidth={2} dot={false} connectNulls />
+                    <Line
+                      key={k}
+                      yAxisId={indice ? k : undefined}
+                      type="monotone"
+                      dataKey={k}
+                      name={etiqueta(k)}
+                      stroke={POR_ID[k].color}
+                      strokeWidth={foco === k ? 3 : 2}
+                      strokeOpacity={foco && foco !== k ? 0.12 : 1}
+                      hide={ley.oculta("g", k)}
+                      dot={false}
+                      connectNulls
+                      isAnimationActive={false}
+                    />
                   ))}
                 </LineChart>
               </ResponsiveContainer>
+              <div className="form-text text-center mt-0">Pasa el mouse por la leyenda para resaltar una línea; clic para ver solo esa (Ctrl + clic suma otras).</div>
+              </>
+              )
             )}
           </div>
         </div>
