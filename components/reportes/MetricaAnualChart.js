@@ -88,6 +88,8 @@ export default function MetricaAnualChart({
   tablaHectareas = false,
   // Muestra un check "Con fincas externas": al quitarlo se ocultan las líneas, el dato anual y las filas de las externas.
   checkExternas = false,
+  // Columnas de cajas por semestre en el ranking (1.º = semanas 1–26, 2.º = 27 en adelante).
+  rankingSemestres = false,
   rankingMetricKey,
   rankingUnit,
   rankingMostrarParticipacion = false,
@@ -287,9 +289,10 @@ export default function MetricaAnualChart({
       let cajas = 0;
       let cortados = 0;
       for (const f of rankingSinOrdenar) {
-        if (f.ratio > 0 && f.cajas > 0) {
-          cajas += f.cajas;
-          cortados += f.cajas / f.ratio;
+        const c = f.cajasRatio ?? f.cajas; // cajas de las semanas con racimos cortados (base del ratio)
+        if (f.ratio > 0 && c > 0) {
+          cajas += c;
+          cortados += c / f.ratio;
         }
       }
       return { soloGlobal: true, total: cortados > 0 ? Math.round((cajas / cortados) * 100) / 100 : null };
@@ -353,6 +356,8 @@ export default function MetricaAnualChart({
       metrica: (f) => f[rankingMetricKey],
       participacion: (f) => (totalRanking > 0 ? f[rankingMetricKey] / totalRanking : null),
       porHectarea: (f) => (rankingPorHectareaKey ? f[rankingPorHectareaKey] ?? null : null),
+      semestre1: (f) => f.cajasSemestre1 ?? null,
+      semestre2: (f) => f.cajasSemestre2 ?? null,
       actual: (f) => variacionSemanalPorFinca.get(f.fincaId)?.actual ?? null,
       anterior: (f) => variacionSemanalPorFinca.get(f.fincaId)?.anterior ?? null,
       variacion: (f) => variacionSemanalPorFinca.get(f.fincaId)?.variacionPct ?? null,
@@ -693,6 +698,12 @@ export default function MetricaAnualChart({
                     <SortableTh label="Finca" field="nombre" sort={sortRanking} onSort={handleSortRanking} align="start" />
                     <SortableTh label={`${titulo} (${seriesList[0]?.anio})`} field="metrica" sort={sortRanking} onSort={handleSortRanking} />
                     {rankingMostrarParticipacion && <SortableTh label="Participación" field="participacion" sort={sortRanking} onSort={handleSortRanking} />}
+                    {rankingSemestres && (
+                      <>
+                        <SortableTh label="1.er semestre" field="semestre1" sort={sortRanking} onSort={handleSortRanking} />
+                        <SortableTh label="2.º semestre" field="semestre2" sort={sortRanking} onSort={handleSortRanking} />
+                      </>
+                    )}
                     {rankingPorHectareaKey && <SortableTh label={`${titulo} por ha (${seriesList[0]?.anio})`} field="porHectarea" sort={sortRanking} onSort={handleSortRanking} />}
                     {data.rankingSemanal && (
                       <>
@@ -725,6 +736,12 @@ export default function MetricaAnualChart({
                           <td className="text-end text-secondary">
                             {totalRanking > 0 ? `${((f[rankingMetricKey] / totalRanking) * 100).toFixed(1)}%` : "—"}
                           </td>
+                        )}
+                        {rankingSemestres && (
+                          <>
+                            <td className="text-end">{f.cajasSemestre1 == null ? "—" : Number(f.cajasSemestre1).toLocaleString("es")}</td>
+                            <td className="text-end">{f.cajasSemestre2 == null ? "—" : Number(f.cajasSemestre2).toLocaleString("es")}</td>
+                          </>
                         )}
                         {rankingPorHectareaKey && (
                           <td className="text-end fw-medium" title={f.externa ? "Estimado: las externas no tienen área registrada; se asume el rendimiento global de las fincas propias" : "Total del año ÷ promedio de hectáreas en producción"}>
@@ -779,6 +796,12 @@ export default function MetricaAnualChart({
                         {rankingUnit || ""}
                       </td>
                       {rankingMostrarParticipacion && <td className="text-end text-secondary fw-medium">100%</td>}
+                      {rankingSemestres && (
+                        <>
+                          <td className="text-end fw-bold">{rankingSinOrdenar.reduce((t, f) => t + (Number(f.cajasSemestre1) || 0), 0).toLocaleString("es")}</td>
+                          <td className="text-end fw-bold">{rankingSinOrdenar.reduce((t, f) => t + (Number(f.cajasSemestre2) || 0), 0).toLocaleString("es")}</td>
+                        </>
+                      )}
                       {rankingPorHectareaKey && (
                         <td className="text-end fw-bold" title="Total de cajas del año ÷ hectáreas en producción del año (promedio semanal)">
                           {totalesRanking.porHa == null ? "—" : Number(totalesRanking.porHa).toLocaleString("es-CO", { maximumFractionDigits: 0 })}

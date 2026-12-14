@@ -28,6 +28,7 @@ export default function CajasProducidasPage() {
   return (
     <MetricaAnualChart
       checkExternas
+      rankingSemestres
       permCode="menu.reportes"
       icon={FiPackage}
       metricas={METRICAS}
