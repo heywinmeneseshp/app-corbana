@@ -212,7 +212,7 @@ export default function FincasPage() {
                     onChange={toggleSelectAll}
                   />
                 </th>
-                <th className="fw-medium text-center">Finca</th>
+                <th className="fw-medium" style={{ textAlign: "left" }}>Finca</th>
                 <th className="fw-medium text-center">
                   <button
                     type="button"
@@ -257,8 +257,8 @@ export default function FincasPage() {
                         onChange={() => toggleSelected(finca.uuid)}
                       />
                     </td>
-                    <td>
-                      <p className="fw-medium mb-0 d-flex align-items-center justify-content-center gap-2 text-nowrap">
+                    <td style={{ textAlign: "left" }}>
+                      <p className="fw-medium mb-0 d-flex align-items-center gap-2 text-nowrap">
                         {finca.nombre}
                         <span className="small text-secondary fw-normal">{finca.codigo}</span>
                         {finca.esExterna && (
