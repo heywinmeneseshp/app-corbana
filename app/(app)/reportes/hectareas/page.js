@@ -52,5 +52,5 @@ const METRICAS = [
 ];
 
 export default function HectareasPage() {
-  return <MetricaAnualChart permCode="menu.reportes" icon={FiMaximize} metricas={METRICAS} />;
+  return <MetricaAnualChart tablaHectareas permCode="menu.reportes" icon={FiMaximize} metricas={METRICAS} />;
 }

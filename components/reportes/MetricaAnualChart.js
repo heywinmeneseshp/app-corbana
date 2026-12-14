@@ -85,6 +85,7 @@ export default function MetricaAnualChart({
   yUnit,
   referenceLineAt,
   rankingArrayField,
+  tablaHectareas = false,
   rankingMetricKey,
   rankingUnit,
   rankingMostrarParticipacion = false,
@@ -756,6 +757,68 @@ export default function MetricaAnualChart({
             </div>
           </CollapsibleCard>
         )}
+
+        {/* Hectáreas por finca (Reportes → Hectáreas): propias con su área real, externas estimadas con regla de tres sobre cajas. */}
+        {tablaHectareas && !modoComparacion && data?.rankingHectareas?.length > 0 && (() => {
+          const filasHa = data.rankingHectareas;
+          const totalHa = filasHa.reduce((t, f) => t + (f.hectareas || 0), 0);
+          const totalProp = filasHa.filter((f) => !f.externa).reduce((t, f) => t + (f.hectareas || 0), 0);
+          const totalUlt = filasHa.reduce((t, f) => t + (f.hectareasUltimaSemana || 0), 0);
+          const n2 = (v) => (v == null ? "—" : Number(v).toLocaleString("es", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
+          return (
+            <CollapsibleCard titulo={`Hectáreas por finca — ${seriesList[0]?.anio}`} subtitulo="Propias: promedio de sus hectáreas en producción en el año. Externas: estimadas con sus cajas ÷ cajas por hectárea de las propias en las mismas semanas." className="mt-3">
+              <div className="table-responsive">
+                <table className="table table-sm table-borderless mb-0" style={{ fontSize: "0.8125rem" }}>
+                  <thead>
+                    <tr className="text-secondary" style={{ fontSize: "0.7rem", textTransform: "uppercase", letterSpacing: "0.03em" }}>
+                      <th style={{ width: "3rem" }}>#</th>
+                      <th>Finca</th>
+                      <th className="text-end">Hectáreas ({seriesList[0]?.anio})</th>
+                      <th className="text-end">Participación</th>
+                      <th className="text-end">Última semana</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {filasHa.map((f, i) => (
+                      <tr key={`${f.externa ? "e" : "p"}${f.fincaId}`} style={{ borderTop: "1px solid #e2e8f0" }}>
+                        <td className="text-secondary fw-medium">{i + 1}</td>
+                        <td>
+                          <span className="fw-medium">{f.nombre}</span>
+                          {f.externa && (
+                            <span className="badge rounded-pill ms-2" style={{ background: "#ffedd5", color: "#c2410c", fontSize: "0.65rem" }} title={`Estimado con ${Number(f.cajas || 0).toLocaleString("es")} cajas en ${f.semanas} semanas`}>
+                              Externa · estimado
+                            </span>
+                          )}
+                        </td>
+                        <td className="text-end fw-bold" style={{ color: f.externa ? "#ea580c" : color }}>{n2(f.hectareas)}</td>
+                        <td className="text-end text-secondary">{totalHa > 0 ? `${((f.hectareas / totalHa) * 100).toFixed(1)}%` : "—"}</td>
+                        <td className="text-end fw-medium">{f.externa ? <span className="text-secondary">—</span> : n2(f.hectareasUltimaSemana)}</td>
+                      </tr>
+                    ))}
+                  </tbody>
+                  <tfoot>
+                    {filasHa.some((f) => f.externa) && (
+                      <tr style={{ borderTop: "2px solid #cbd5e1" }}>
+                        <td />
+                        <td className="fw-semibold">Fincas propias</td>
+                        <td className="text-end fw-semibold">{n2(totalProp)}</td>
+                        <td className="text-end text-secondary">{totalHa > 0 ? `${((totalProp / totalHa) * 100).toFixed(1)}%` : "—"}</td>
+                        <td className="text-end fw-semibold">{n2(totalUlt)}</td>
+                      </tr>
+                    )}
+                    <tr style={{ borderTop: "2px solid #166534", background: "#f1f5f2" }}>
+                      <td />
+                      <td className="fw-bold">Total</td>
+                      <td className="text-end fw-bold" style={{ color }}>{n2(totalHa)}</td>
+                      <td className="text-end text-secondary fw-medium">100%</td>
+                      <td className="text-end fw-bold">{n2(totalUlt)}</td>
+                    </tr>
+                  </tfoot>
+                </table>
+              </div>
+            </CollapsibleCard>
+          );
+        })()}
       </div>
 
       <style jsx>{`
