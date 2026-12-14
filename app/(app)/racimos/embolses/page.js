@@ -344,7 +344,7 @@ export default function RegistrarEmbolsePage() {
                         <th>#</th>
                         <th style={{ minWidth: "9rem" }}>Lote</th>
                         <th style={{ minWidth: "8rem" }}>Cantidad de racimos</th>
-                        <th className="text-end">Acciones</th>
+                        <th className="text-end" style={{ width: 48 }} />
                       </tr>
                     </thead>
                     <tbody>
@@ -385,8 +385,9 @@ export default function RegistrarEmbolsePage() {
                           <td className="text-end">
                             <button
                               type="button"
-                              className="btn btn-sm btn-outline-danger"
+                              className="btn btn-link btn-sm text-danger p-0"
                               onClick={() => removeRow(row.key)}
+                              disabled={rows.length === 1}
                               title="Eliminar línea"
                             >
                               <FiTrash2 />
@@ -408,30 +409,34 @@ export default function RegistrarEmbolsePage() {
                 </button>
               </div>
 
-              <div className="card border-0 shadow-sm rounded-4 p-3 mt-4 d-flex flex-row align-items-center justify-content-between">
-                <span className="fw-medium text-success d-flex align-items-center gap-2">
-                  <FiPackage /> Total de racimos a registrar
-                </span>
-                <span className="fs-4 fw-bold">{totalRacimos}</span>
-              </div>
-
               {!puedeRegistrar && (
-                <div className="alert alert-warning py-2 small mt-4 mb-0">
+                <div className="alert alert-warning py-2 small mt-3 mb-0">
                   Falta completar: {camposFaltantes.join(", ")}.
                 </div>
               )}
-              <div className="d-flex justify-content-end gap-2 mt-3">
-                <button type="button" className="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-2" onClick={handleLimpiar}>
-                  <FiRotateCcw /> Limpiar
-                </button>
-                <button
-                  type="button"
-                  className="btn btn-brand btn-sm rounded-3 d-flex align-items-center gap-2"
-                  onClick={handleSubmit}
-                  disabled={!puedeRegistrar || saving}
-                >
-                  <FiSave /> {saving ? "Registrando..." : "Registrar embolses"}
-                </button>
+              {/* Barra de acciones: total a la izquierda; Limpiar y Registrar juntos a la derecha. */}
+              <div
+                className="card border-0 shadow-sm rounded-4 px-3 py-2 mt-3 d-flex flex-row flex-wrap align-items-center gap-2 position-sticky bg-white"
+                style={{ bottom: 8, zIndex: 5 }}
+              >
+                <span className="small fw-medium text-success d-flex align-items-center gap-2">
+                  <FiPackage /> Total de racimos
+                </span>
+                <span className="fs-5 fw-bold">{totalRacimos}</span>
+                {prematuro && <span className="badge rounded-pill" style={{ backgroundColor: "#fef3c7", color: "#92400e" }}>Prematuro</span>}
+                <div className="ms-auto d-flex gap-2">
+                  <button type="button" className="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-2" onClick={handleLimpiar}>
+                    <FiRotateCcw /> Limpiar
+                  </button>
+                  <button
+                    type="button"
+                    className="btn btn-brand btn-sm rounded-3 d-flex align-items-center gap-2"
+                    onClick={handleSubmit}
+                    disabled={!puedeRegistrar || saving}
+                  >
+                    <FiSave /> {saving ? "Registrando..." : "Registrar embolses"}
+                  </button>
+                </div>
               </div>
             </div>
           </div>
