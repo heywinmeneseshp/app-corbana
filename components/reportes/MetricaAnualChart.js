@@ -437,7 +437,8 @@ export default function MetricaAnualChart({
   // Líneas adicionales de la métrica (ej. cajas de fincas externas y total), en el mismo gráfico. Las de `ejeDerecho` van en
   // un eje propio a la derecha (valores mucho más chicos que la métrica, que si no aplastarían la escala).
   const lineasExtra = filtrarExtra(metricaSel?.lineasExtra || []);
-  const lineasIzq = lineasExtra.filter((l) => !l.ejeDerecho);
+  // `soloTooltip`: no se dibuja ni ajusta el eje; solo aparece su valor al pasar el mouse.
+  const lineasIzq = lineasExtra.filter((l) => !l.ejeDerecho && !l.soloTooltip);
   const lineasDer = lineasExtra.filter((l) => l.ejeDerecho);
   const ejeSimple = ajustarEje
     ? ejeAjustado(filtrarSemanas(puntos, rangoSemanas).flatMap((p) => [p[metricKey], ...lineasIzq.map((l) => p[l.key])]))
@@ -573,13 +574,14 @@ export default function MetricaAnualChart({
                   <Line
                     key={l.key}
                     yAxisId={l.ejeDerecho ? "der" : 0}
+                    {...(l.soloTooltip ? { stroke: "transparent", legendType: "none", activeDot: false } : {})}
                     type="monotone"
                     dataKey={l.key}
                     name={l.name}
                     stroke={l.color}
                     strokeWidth={2}
                     strokeDasharray={l.dash ? "5 4" : undefined}
-                    dot={(p) => (p.payload?.[l.key] != null ? <circle key={`${l.key}-${p.index}`} cx={p.cx} cy={p.cy} r={2.5} fill={l.color} /> : null)}
+                    dot={(p) => (!l.soloTooltip && p.payload?.[l.key] != null ? <circle key={`${l.key}-${p.index}`} cx={p.cx} cy={p.cy} r={2.5} fill={l.color} /> : null)}
                     connectNulls={false}
                   />
                 ))}

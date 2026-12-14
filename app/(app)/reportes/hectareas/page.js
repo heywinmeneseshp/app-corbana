@@ -23,7 +23,8 @@ const METRICAS = [
     // Externas sin área registrada: cada semana, sus cajas ÷ cajas por ha de las propias esa semana (ver dashboard.service).
     nombreLinea: "Fincas propias",
     lineasExtra: [
-      { key: "hectareasExternas", name: "Fincas externas (estimado, eje derecho)", color: "#ea580c", ejeDerecho: true },
+      // Las externas no se dibujan (en la misma escala aplastarían el eje); su valor sale al pasar el mouse y en la línea Total.
+      { key: "hectareasExternas", name: "Fincas externas (estimado)", color: "#ea580c", soloTooltip: true },
       { key: "hectareasTotal", name: "Total (propias + externas)", color: "#334155", dash: true },
     ],
     // Dato anual de las externas (cajas del año ÷ cajas por ha de las propias en las mismas semanas).
