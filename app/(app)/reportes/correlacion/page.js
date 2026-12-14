@@ -22,7 +22,7 @@ const METRICAS = [
   { id: "cajasPorHa", label: "Cajas por hectárea", color: "#1d4ed8", dec: 2 },
   { id: "aprovechamiento", label: "Aprovechamiento (%)", color: "#be185d", dec: 2 },
   // Clima de la estación elegida, agregado por semana (días de la semana entre fecha_inicio y fecha_fin).
-  { id: "uc", label: "Unidades calóricas", color: "#b45309", dec: 1, clima: true },
+  { id: "uc", label: "Unidades calóricas", conEdad: true, color: "#b45309", dec: 1, clima: true },
   { id: "lluvia", label: "Lluvia (mm)", color: "#0284c7", dec: 1, clima: true },
   { id: "tMedia", label: "Temperatura media", color: "#f97316", dec: 1, clima: true },
   { id: "tMax", label: "Temperatura máxima", color: "#e11d48", dec: 1, clima: true },
@@ -72,6 +72,9 @@ export default function CorrelacionPage() {
   const [indice, setIndice] = useState(true);
   // Desfase en semanas por métrica: +N corre la línea N semanas a la derecha (el valor de la semana S se dibuja en S+N), −N a la izquierda.
   const [desfase, setDesfase] = useState({});
+  // UC acumuladas a una edad: el valor de la semana S es la suma de UC de las N semanas que terminan en S (las que acumula un racimo
+  // embolsado en S−N+1 al llegar a edad N). Edad 1 = UC de la semana.
+  const [edadUc, setEdadUc] = useState("1");
   const [filasBase, setFilasBase] = useState([]);
   const [estaciones, setEstaciones] = useState([]);
   const [estacion, setEstacion] = useState(null);
@@ -93,6 +96,7 @@ export default function CorrelacionPage() {
         if (typeof c.indice === "boolean") setIndice(c.indice);
         if (c.desfase && typeof c.desfase === "object") setDesfase(c.desfase);
         if (c.estacion != null) setEstacion(c.estacion);
+        if (c.edadUc != null) setEdadUc(String(c.edadUc));
         if (c.fuenteClima === "estacion" || c.fuenteClima === "openmeteo") setFuenteClima(c.fuenteClima);
       }
     } catch {
@@ -102,8 +106,8 @@ export default function CorrelacionPage() {
   }, [claveConfig]);
   useEffect(() => {
     if (!configCargada) return;
-    localStorage.setItem(claveConfig, JSON.stringify({ fincaUuid, sel, indice, desfase, estacion, fuenteClima }));
-  }, [configCargada, claveConfig, fincaUuid, sel, indice, desfase, estacion, fuenteClima]);
+    localStorage.setItem(claveConfig, JSON.stringify({ fincaUuid, sel, indice, desfase, estacion, fuenteClima, edadUc }));
+  }, [configCargada, claveConfig, fincaUuid, sel, indice, desfase, estacion, fuenteClima, edadUc]);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -271,6 +275,24 @@ export default function CorrelacionPage() {
     for (const [n, c] of clima) if (!unidas.has(n)) unidas.set(n, { numeroSemana: n, codigo: `S${n}`, ...c });
     const base = [...unidas.values()].sort((a, b) => a.numeroSemana - b.numeroSemana);
     const porNum = new Map(base.map((f) => [f.numeroSemana, f]));
+    const edad = Math.max(1, Math.min(30, Math.trunc(Number(edadUc)) || 1));
+    if (edad > 1) {
+      // Se calcula sobre las UC semanales originales; sin las N semanas completas queda vacío.
+      const ucSemana = new Map(base.map((f) => [f.numeroSemana, f.uc]));
+      for (const f of base) {
+        let suma = 0;
+        let completo = true;
+        for (let i = 0; i < edad; i++) {
+          const v = ucSemana.get(f.numeroSemana - i);
+          if (v == null) {
+            completo = false;
+            break;
+          }
+          suma += Number(v);
+        }
+        f.uc = completo ? Math.round(suma * 10) / 10 : null;
+      }
+    }
     return base.map((f) => {
       const o = { ...f };
       METRICAS.forEach(({ id }) => {
@@ -279,7 +301,7 @@ export default function CorrelacionPage() {
       });
       return o;
     });
-  }, [filasBase, clima, desfase]);
+  }, [filasBase, clima, desfase, edadUc]);
 
 
   const pares = useMemo(() => {
@@ -400,8 +422,25 @@ export default function CorrelacionPage() {
               ].map(([grupo, lista, col]) => (
                 <div key={grupo} className={col}>
                   <div className="border rounded-3 p-2 h-100" style={{ background: "#fafcfb" }}>
-                    <div className="text-uppercase fw-semibold text-secondary mb-2" style={{ fontSize: "0.68rem", letterSpacing: "0.04em" }}>
-                      {grupo}
+                    <div className="d-flex align-items-center justify-content-between gap-2 mb-2">
+                      <div className="text-uppercase fw-semibold text-secondary" style={{ fontSize: "0.68rem", letterSpacing: "0.04em" }}>
+                        {grupo}
+                      </div>
+                      {lista.some((m) => m.conEdad) && (
+                        <div className="d-flex align-items-center gap-1" title="UC acumuladas en las N semanas que terminan en cada semana (edad 1 = UC de la semana)">
+                          <span className="small text-secondary" style={{ fontSize: "0.72rem" }}>UC acumuladas a edad</span>
+                          <input
+                            type="number"
+                            min={1}
+                            max={30}
+                            className="form-control form-control-sm text-center py-0"
+                            style={{ width: 52, fontSize: "0.75rem" }}
+                            value={edadUc}
+                            onChange={(e) => setEdadUc(e.target.value)}
+                            onBlur={(e) => setEdadUc(String(Math.max(1, Math.min(30, Math.trunc(Number(e.target.value)) || 1))))}
+                          />
+                        </div>
+                      )}
                     </div>
                     {/* Todas las métricas del mismo ancho (cuadrícula de columnas iguales). */}
                     <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(175px, 1fr))", gap: 4 }}>
@@ -486,7 +525,7 @@ export default function CorrelacionPage() {
                   <Tooltip content={<TooltipReal />} />
                   <Legend wrapperStyle={{ fontSize: 12 }} />
                   {sel.map((k) => (
-                    <Line key={k} yAxisId={indice ? k : undefined} type="monotone" dataKey={k} name={`${POR_ID[k].label}${Number(desfase[k]) ? ` (${Number(desfase[k]) > 0 ? "+" : ""}${desfase[k]} sem.)` : ""}`} stroke={POR_ID[k].color} strokeWidth={2} dot={false} connectNulls />
+                    <Line key={k} yAxisId={indice ? k : undefined} type="monotone" dataKey={k} name={`${POR_ID[k].label}${k === "uc" && Number(edadUc) > 1 ? ` acum. edad ${edadUc}` : ""}${Number(desfase[k]) ? ` (${Number(desfase[k]) > 0 ? "+" : ""}${desfase[k]} sem.)` : ""}`} stroke={POR_ID[k].color} strokeWidth={2} dot={false} connectNulls />
                   ))}
                 </LineChart>
               </ResponsiveContainer>
