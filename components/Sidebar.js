@@ -203,7 +203,7 @@ const NAV = [
   {
     type: "section",
     key: "reportesProduccion",
-    label: "Producción",
+    label: "Reportes",
     icon: FiBarChart2,
     permKey: "reportesMenu",
     ordenFijo: true,

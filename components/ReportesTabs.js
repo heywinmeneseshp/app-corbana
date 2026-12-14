@@ -25,8 +25,8 @@ const TABS = [
 
 export default function ReportesTabs() {
   const pathname = usePathname();
-  // En la sección Reportes estas vistas son opciones del submenú Producción; en las demás (Fincas) van como pestañas.
-  if (getArea() === "reportes") return null;
+  // Las vistas de Producción son opciones del submenú Producción en todas las secciones (Fincas y Reportes): sin pestañas.
+  if (getArea() !== "con-pestanas") return null; // ninguna sección usa ya las pestañas
   const visibles = TABS.filter((t) => hasPermission(t.permCode));
   if (visibles.length < 2) return null;
 
