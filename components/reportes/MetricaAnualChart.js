@@ -274,6 +274,35 @@ export default function MetricaAnualChart({
     return map;
   }, [data, rankingSemanalKey]);
 
+  // Fila de totales del ranking (métricas que se suman, p. ej. cajas): total, por hectárea global y semanas.
+  // Por ha global = total ÷ suma de las hectáreas promedio de cada finca (cada una sale de su total ÷ su valor por ha).
+  const totalesRanking = useMemo(() => {
+    if (!rankingMostrarParticipacion || !rankingSinOrdenar.length) return null;
+    let num = 0;
+    let ha = 0;
+    for (const f of rankingSinOrdenar) {
+      const ph = rankingPorHectareaKey ? Number(f[rankingPorHectareaKey]) : 0;
+      if (ph > 0 && f[rankingMetricKey] > 0) {
+        num += f[rankingMetricKey];
+        ha += f[rankingMetricKey] / ph;
+      }
+    }
+    let actual = null;
+    let anterior = null;
+    for (const f of rankingSinOrdenar) {
+      const m = variacionSemanalPorFinca.get(f.fincaId);
+      if (m?.actual != null) actual = (actual || 0) + Number(m.actual);
+      if (m?.anterior != null) anterior = (anterior || 0) + Number(m.anterior);
+    }
+    return {
+      total: totalRanking,
+      porHa: ha > 0 ? num / ha : null,
+      actual,
+      anterior,
+      variacionPct: actual != null && anterior ? Math.round(((actual - anterior) / anterior) * 10000) / 100 : null,
+    };
+  }, [rankingMostrarParticipacion, rankingSinOrdenar, rankingPorHectareaKey, rankingMetricKey, variacionSemanalPorFinca, totalRanking]);
+
   const [sortRanking, setSortRanking] = useState({ field: "metrica", dir: "desc" });
   function handleSortRanking(field) {
     setSortRanking((prev) => (prev.field === field ? { field, dir: prev.dir === "asc" ? "desc" : "asc" } : { field, dir: "desc" }));
@@ -652,6 +681,33 @@ export default function MetricaAnualChart({
                     );
                   })}
                 </tbody>
+                {totalesRanking && (
+                  <tfoot>
+                    <tr style={{ borderTop: "2px solid #166534", background: "#f1f5f2" }}>
+                      <td />
+                      <td className="fw-bold">Total</td>
+                      <td className="text-end fw-bold" style={{ color }}>
+                        {totalesRanking.total.toLocaleString("es")}
+                        {rankingUnit || ""}
+                      </td>
+                      {rankingMostrarParticipacion && <td className="text-end text-secondary fw-medium">100%</td>}
+                      {rankingPorHectareaKey && (
+                        <td className="text-end fw-bold" title="Total de las fincas ÷ suma de sus hectáreas promedio en producción">
+                          {totalesRanking.porHa == null ? "—" : Number(totalesRanking.porHa).toLocaleString("es-CO", { maximumFractionDigits: 0 })}
+                        </td>
+                      )}
+                      {data.rankingSemanal && (
+                        <>
+                          <td className="text-end fw-bold">{totalesRanking.actual == null ? "—" : totalesRanking.actual.toLocaleString("es")}</td>
+                          <td className="text-end fw-medium text-secondary">{totalesRanking.anterior == null ? "—" : totalesRanking.anterior.toLocaleString("es")}</td>
+                          <td className="text-end">
+                            <VariacionBadge pct={totalesRanking.variacionPct} />
+                          </td>
+                        </>
+                      )}
+                    </tr>
+                  </tfoot>
+                )}
               </table>
             </div>
           </CollapsibleCard>
