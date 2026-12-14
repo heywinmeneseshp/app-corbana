@@ -766,7 +766,7 @@ export default function MetricaAnualChart({
           const totalUlt = filasHa.reduce((t, f) => t + (f.hectareasUltimaSemana || 0), 0);
           const n2 = (v) => (v == null ? "—" : Number(v).toLocaleString("es", { minimumFractionDigits: 2, maximumFractionDigits: 2 }));
           return (
-            <CollapsibleCard titulo={`Hectáreas por finca — ${seriesList[0]?.anio}`} subtitulo="Propias: promedio de sus hectáreas en producción en el año. Externas: estimadas con sus cajas ÷ cajas por hectárea de las propias en las mismas semanas." className="mt-3">
+            <CollapsibleCard titulo={`Hectáreas por finca — ${seriesList[0]?.anio}`} subtitulo="Propias: promedio de sus hectáreas en producción en las semanas del año (0 en las semanas sin área), su suma es el promedio del gráfico. Externas: estimadas con sus cajas ÷ cajas por hectárea de las propias en las mismas semanas." className="mt-3">
               <div className="table-responsive">
                 <table className="table table-sm table-borderless mb-0" style={{ fontSize: "0.8125rem" }}>
                   <thead>
