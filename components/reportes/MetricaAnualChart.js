@@ -721,8 +721,10 @@ export default function MetricaAnualChart({
                           </td>
                         )}
                         {rankingPorHectareaKey && (
-                          <td className="text-end fw-medium" title="Total del año ÷ promedio de hectáreas en producción">
-                            {f[rankingPorHectareaKey] === null || f[rankingPorHectareaKey] === undefined
+                          <td className="text-end fw-medium" title={f.externa ? "Estimado: las externas no tienen área registrada; se asume el rendimiento global de las fincas propias" : "Total del año ÷ promedio de hectáreas en producción"}>
+                            {f.externa && totalesRanking?.porHa != null
+                              ? <span className="fst-italic" style={{ color: "#c2410c" }}>≈ {Number(totalesRanking.porHa).toLocaleString("es-CO", { maximumFractionDigits: 0 })}</span>
+                              : f[rankingPorHectareaKey] === null || f[rankingPorHectareaKey] === undefined
                               ? "—"
                               : Number(f[rankingPorHectareaKey]).toLocaleString("es-CO", { maximumFractionDigits: 0 })}
                           </td>
