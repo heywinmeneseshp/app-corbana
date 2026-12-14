@@ -101,7 +101,7 @@ export default function CajaNacionalPage() {
 
   return (
     <RequirePermission code="menu.caja_nacional">
-      <div className="p-3 p-md-4">
+      <div className="px-2 px-md-3 py-2">
         <h1 className="h4 fw-bold mb-0 d-flex align-items-center gap-2">
           <FiBox /> Caja nacional
         </h1>

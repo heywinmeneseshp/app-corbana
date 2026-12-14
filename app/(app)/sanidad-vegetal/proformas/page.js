@@ -143,7 +143,7 @@ export default function ProformasPage() {
 
   return (
     <RequirePermission code="menu.sanidad_vegetal.comprobantes_aspersion">
-      <div className="container-fluid py-3">
+      <div className="px-2 px-md-3 py-2">
         <div className="d-flex align-items-center gap-2 mb-3">
           <h2 className="h4 fw-bold mb-0">Proformas</h2>
           <FiInfo

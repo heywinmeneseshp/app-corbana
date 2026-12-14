@@ -48,7 +48,7 @@ export default function AppLayout({ children }) {
           <AvisoSinConexion />
           <main
             className="flex-grow-1 min-w-0"
-            style={{ backgroundColor: "var(--brand-50)", overflowX: "hidden", overflowY: "auto", minHeight: 0 }}
+            style={{ backgroundColor: "var(--brand-50)", overflowX: "hidden", overflowY: "auto", minHeight: 0, padding: "8px 8px 0" }}
           >
             <SelectorArea>{children}</SelectorArea>
           </main>
