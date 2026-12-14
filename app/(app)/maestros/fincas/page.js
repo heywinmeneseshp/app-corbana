@@ -266,6 +266,11 @@ export default function FincasPage() {
                             · Externa
                           </span>
                         )}
+                        {finca.requiereCajaNacional && (
+                          <span className="small text-secondary" title="Debe registrar caja nacional cada semana">
+                            · Caja nacional
+                          </span>
+                        )}
                         {finca.tipoAgricultura === "ORGANICA" && (
                           <span className="badge rounded-pill" style={{ backgroundColor: "#dcfce7", color: "#166534", fontSize: "0.65rem" }} title="Finca orgánica: no se le programan mezclas convencionales">
                             ORG
@@ -436,6 +441,7 @@ function FincaModal({ finca, onClose, onSaved }) {
   const [codigo, setCodigo] = useState(finca?.codigo || "");
   const [estado, setEstado] = useState(finca ? finca.estado : true);
   const [esExterna, setEsExterna] = useState(finca?.esExterna || false);
+  const [requiereCajaNacional, setRequiereCajaNacional] = useState(finca?.requiereCajaNacional || false);
   // Orgánica o convencional: a una finca orgánica no se le programan mezclas convencionales.
   const [tipoAgricultura, setTipoAgricultura] = useState(finca?.tipoAgricultura || "CONVENCIONAL");
   const [permiteAsistencia, setPermiteAsistencia] = useState(finca?.permiteAsistencia ?? true);
@@ -484,7 +490,7 @@ function FincaModal({ finca, onClose, onSaved }) {
         setSaving(false);
         return;
       }
-      const payload = { nombre, codigo, estado, esExterna, tipoAgricultura, permiteAsistencia, grupoFincaUuid: grupoFincaUuid || null, latitud: lat, longitud: lng };
+      const payload = { nombre, codigo, estado, esExterna, requiereCajaNacional, tipoAgricultura, permiteAsistencia, grupoFincaUuid: grupoFincaUuid || null, latitud: lat, longitud: lng };
       await apiFetch(finca ? `/fincas/${finca.uuid}` : "/fincas", {
         method: finca ? "PUT" : "POST",
         body: JSON.stringify(payload),
@@ -611,6 +617,13 @@ function FincaModal({ finca, onClose, onSaved }) {
             No es propia — exporta cajas a través nuestro (aparece en Programación de Corte) pero no le hacemos
             seguimiento de labores, racimos, precipitación, etc. Se oculta de esos selectores.
           </div>
+        </div>
+        <div className="form-check mb-3">
+          <input type="checkbox" className="form-check-input" id="fincaCajaNacional" checked={requiereCajaNacional} onChange={(e) => setRequiereCajaNacional(e.target.checked)} />
+          <label className="form-check-label small" htmlFor="fincaCajaNacional">
+            Caja nacional
+          </label>
+          <div className="form-text">Debe registrar caja nacional cada semana; sin ese registro no podrá registrar racimos de la semana siguiente.</div>
         </div>
         <div className="form-check mb-3">
           <input type="checkbox" className="form-check-input" id="fincaPermiteAsistencia" checked={permiteAsistencia} onChange={(e) => setPermiteAsistencia(e.target.checked)} />

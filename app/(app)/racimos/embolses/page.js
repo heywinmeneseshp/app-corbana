@@ -172,6 +172,12 @@ export default function RegistrarEmbolsePage() {
       setRows([emptyRow()]);
       borrador.descartar();
     } catch (err) {
+      // Finca con caja nacional obligatoria: falta registrar la caja nacional de la semana anterior.
+      if ((err.errores || []).some((e) => e.codigo === "CAJA_NACIONAL_PENDIENTE")) {
+        if (confirm(`${err.message}\n\n¿Deseas ir a registrarla ahora?`)) window.location.href = "/caja-nacional";
+        setError(err.message);
+        return;
+      }
       const falta = (err.errores || []).find((e) => e.codigo === "AREA_PRODUCCION_CERO");
       if (falta) {
         setAreaFaltante({ loteUuid: falta.loteUuid, loteNombre: falta.loteNombre });

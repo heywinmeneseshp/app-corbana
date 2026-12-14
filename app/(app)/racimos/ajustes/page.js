@@ -224,6 +224,12 @@ export default function RegistrarAjustesPage() {
       setSuccess(`${rows.length} ajuste(s) registrado(s) correctamente.`);
       setRows([emptyRow()]);
     } catch (err) {
+      // Finca con caja nacional obligatoria: falta registrar la caja nacional de la semana anterior.
+      if ((err.errores || []).some((e) => e.codigo === "CAJA_NACIONAL_PENDIENTE")) {
+        if (confirm(`${err.message}\n\n¿Deseas ir a registrarla ahora?`)) window.location.href = "/caja-nacional";
+        setError(err.message);
+        return;
+      }
       setError(err.message);
     } finally {
       setSaving(false);
