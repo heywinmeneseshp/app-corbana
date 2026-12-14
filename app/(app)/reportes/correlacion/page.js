@@ -83,6 +83,9 @@ export default function CorrelacionPage() {
   const [ucBase, setUcBase] = useState(14);
   const [semanasAnio, setSemanasAnio] = useState([]);
   const [clima, setClima] = useState(new Map());
+  // UC semanales del año anterior (en orden), para que las UC acumuladas de las primeras semanas del año no queden vacías.
+  const [ucPrevio, setUcPrevio] = useState([]);
+  const [semanasPrev, setSemanasPrev] = useState([]);
 
   // Configuración guardada por usuario en este navegador (finca, estación, métricas, escala y desfases).
   const claveConfig = `correlacion-config:${getCurrentUser()?.uuid || getCurrentUser()?.id || "anon"}`;
@@ -163,6 +166,9 @@ export default function CorrelacionPage() {
     apiFetchTodos(`/semanas?limit=100&anio=${anio}`)
       .then((l) => setSemanasAnio((l?.items || []).filter((x) => Number(x.anio) === Number(anio))))
       .catch(() => setSemanasAnio([]));
+    apiFetchTodos(`/semanas?limit=100&anio=${anio - 1}`)
+      .then((l) => setSemanasPrev((l?.items || []).filter((x) => Number(x.anio) === Number(anio) - 1).sort((a, b) => a.numeroSemana - b.numeroSemana)))
+      .catch(() => setSemanasPrev([]));
   }, [anio]);
 
   // Clima diario de la estación → por número de semana: UC y lluvia suman; temperaturas, humedad y viento promedian.
@@ -171,6 +177,11 @@ export default function CorrelacionPage() {
     let vivo = true;
     const q = new URLSearchParams({ anio: String(anio), base: String(ucBase) });
     if (fincaUuid) q.set("fincaUuids", fincaUuid);
+    const qp = new URLSearchParams(q);
+    qp.set("anio", String(anio - 1));
+    apiFetch(`/estacion-meteorologica/open-meteo/semanal?${qp}`)
+      .then((l) => vivo && setUcPrevio((l || []).sort((a, b) => a.numeroSemana - b.numeroSemana).map((x) => x.uc ?? null)))
+      .catch(() => vivo && setUcPrevio([]));
     apiFetch(`/estacion-meteorologica/open-meteo/semanal?${q}`)
       .then((l) => {
         if (!vivo) return;
@@ -189,13 +200,20 @@ export default function CorrelacionPage() {
   useEffect(() => {
     if (fuenteClima !== "estacion") return;
     if (!estacion || !semanasAnio.length) return setClima(new Map());
-    const desde = semanasAnio.reduce((m, x) => (x.fechaInicio < m ? x.fechaInicio : m), semanasAnio[0].fechaInicio);
+    const desde = [...semanasPrev, ...semanasAnio].reduce((m, x) => (x.fechaInicio < m ? x.fechaInicio : m), semanasAnio[0].fechaInicio);
     const hasta = semanasAnio.reduce((m, x) => (x.fechaFin > m ? x.fechaFin : m), semanasAnio[0].fechaFin);
     let vivo = true;
     apiFetch(`/estacion-meteorologica/historico?estacion=${estacion}&fechaDesde=${desde}&fechaHasta=${hasta}`)
       .then((res) => {
         if (!vivo) return;
         const dias = res?.items || res || [];
+        const ucDe = (sem) => {
+          const v = dias
+            .filter((x) => x.fecha >= sem.fechaInicio && x.fecha <= sem.fechaFin && x.temperaturaMaxima != null && x.temperaturaMinima != null)
+            .map((x) => (Number(x.temperaturaMaxima) + Number(x.temperaturaMinima)) / 2 - ucBase);
+          return v.length ? Math.round(v.reduce((a, b) => a + b, 0) * 10) / 10 : null;
+        };
+        setUcPrevio(semanasPrev.map(ucDe));
         const out = new Map();
         for (const sem of semanasAnio) {
           const d = dias.filter((x) => x.fecha >= sem.fechaInicio && x.fecha <= sem.fechaFin);
@@ -224,7 +242,7 @@ export default function CorrelacionPage() {
     return () => {
       vivo = false;
     };
-  }, [fuenteClima, estacion, semanasAnio, ucBase]);
+  }, [fuenteClima, estacion, semanasAnio, semanasPrev, ucBase]);
 
   useEffect(() => {
     const finca = fincas.find((f) => f.uuid === fincaUuid);
@@ -278,12 +296,16 @@ export default function CorrelacionPage() {
     const edad = Math.max(1, Math.min(30, Math.trunc(Number(edadUc)) || 1));
     if (edad > 1) {
       // Se calcula sobre las UC semanales originales; sin las N semanas completas queda vacío.
+      // Secuencia continua: semanas del año anterior + semanas del año, para acumular cruzando el cambio de año.
       const ucSemana = new Map(base.map((f) => [f.numeroSemana, f.uc]));
+      const maxN = base.length ? base[base.length - 1].numeroSemana : 0;
+      const seq = [...ucPrevio, ...Array.from({ length: maxN }, (_, i) => ucSemana.get(i + 1) ?? null)];
       for (const f of base) {
         let suma = 0;
         let completo = true;
+        const g = ucPrevio.length + f.numeroSemana - 1;
         for (let i = 0; i < edad; i++) {
-          const v = ucSemana.get(f.numeroSemana - i);
+          const v = seq[g - i];
           if (v == null) {
             completo = false;
             break;
@@ -301,7 +323,7 @@ export default function CorrelacionPage() {
       });
       return o;
     });
-  }, [filasBase, clima, desfase, edadUc]);
+  }, [filasBase, clima, desfase, edadUc, ucPrevio]);
 
 
   const pares = useMemo(() => {
