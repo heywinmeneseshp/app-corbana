@@ -327,7 +327,14 @@ export default function MetricaAnualChart({
     const haAnio = haSemanas.length ? haSemanas.reduce((t, v) => t + Number(v), 0) / haSemanas.length : ha;
     return {
       total: totalRanking,
-      porHa: haAnio > 0 && rankingPorHectareaKey ? totalRanking / haAnio : null,
+      // Solo fincas propias (las externas no tienen área): cajas propias ÷ hectáreas del año. Para cajas lo da la API.
+      porHa: !rankingPorHectareaKey
+        ? null
+        : rankingMetricKey === "cajas" && data?.cajasPorHaGlobal != null
+          ? Number(data.cajasPorHaGlobal)
+          : haAnio > 0
+            ? rankingSinOrdenar.filter((f) => !f.externa).reduce((t, f) => t + (f[rankingMetricKey] || 0), 0) / haAnio
+            : null,
       actual,
       anterior,
       variacionPct: actual != null && anterior ? Math.round(((actual - anterior) / anterior) * 10000) / 100 : null,
