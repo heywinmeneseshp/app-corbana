@@ -20,7 +20,7 @@ const METRICAS = [
     unidadPromedio: "ha",
     // Eje Y ajustado a los datos (no desde 0) para que se vean los cambios semana a semana.
     ajustarEje: true,
-    // Externas sin área registrada: cada semana, sus cajas ÷ cajas por ha de las propias esa semana (ver dashboard.service).
+    // Externas sin área registrada: el mismo estimado anual en todas las semanas (cajas del año ÷ cajas/ha global de las propias).
     nombreLinea: "Fincas propias",
     lineasExtra: [
       // Las externas no se dibujan (en la misma escala aplastarían el eje); su valor sale al pasar el mouse y en la línea Total.
