@@ -91,7 +91,11 @@ export default function MetricaAnualChart({
   // Columna extra «por hectárea del año» (ej. cajasPorHaAnio): total del año ÷ promedio de hectáreas en producción.
   rankingPorHectareaKey = null,
   rankingSemanalKey,
+  // Opcional: check «Ver también … por hectárea» que agrega debajo un segundo gráfico (como en Gráfico de embolses).
+  // { etiqueta, arrayField, metricKey }
+  graficoPorHa = null,
 }) {
+  const [verPorHa, setVerPorHa] = useState(false);
   const ley = useLeyendaSolo();
   // Rango visible del eje X (barra inferior de la gráfica): null = todo el año.
   // Con el año completo se mantienen los ticks fijos 1, 10, 20...; al acotar el
@@ -308,6 +312,21 @@ export default function MetricaAnualChart({
     };
   }, [seriesData, arrayField, metricKey, anioActual, nExcluir]);
 
+  // Segundo gráfico «por hectárea»: una línea por serie (año / selección), mismas semanas visibles.
+  const porHaData = useMemo(() => {
+    if (!graficoPorHa || !verPorHa) return [];
+    const fuentes = seriesData ? seriesData : data ? [{ serie: seriesList[0], res: data }] : [];
+    const porSemana = new Map();
+    for (const { serie, res } of fuentes) {
+      if (!serie) continue;
+      for (const p of res[graficoPorHa.arrayField] || []) {
+        if (!porSemana.has(p.numeroSemana)) porSemana.set(p.numeroSemana, { numeroSemana: p.numeroSemana, semanaCodigo: p.semanaCodigo });
+        porSemana.get(p.numeroSemana)[serie.key] = p[graficoPorHa.metricKey];
+      }
+    }
+    return [...porSemana.values()].sort((a, b) => a.numeroSemana - b.numeroSemana);
+  }, [graficoPorHa, verPorHa, seriesData, data, seriesList]);
+
   // Excel con lo que muestra el gráfico: mismas semanas (rango del deslizador y semanas excluidas) y mismas series. Con una sola serie
   // agrega cajas y racimos cuando el punto los trae (Ratio), para poder rehacer el cálculo.
   async function exportarExcel() {
@@ -399,6 +418,14 @@ export default function MetricaAnualChart({
                 width="9rem"
                 limit={50}
               />
+            </div>
+          )}
+          {graficoPorHa && (
+            <div className="form-check mb-2 ms-2">
+              <input type="checkbox" className="form-check-input" id="ver-por-ha" checked={verPorHa} onChange={(e) => setVerPorHa(e.target.checked)} />
+              <label className="form-check-label small" htmlFor="ver-por-ha">
+                Ver también {graficoPorHa.etiqueta.toLowerCase()} por hectárea
+              </label>
             </div>
           )}
         </div>
@@ -519,6 +546,37 @@ export default function MetricaAnualChart({
           <RangoSemanasSlider value={rangoSemanas} onChange={setRangoSemanas} excluirUltimas={excluirUltimas} onExcluirChange={setExcluirUltimas} anioExcluir={anioActual} />
         )}
         </CollapsibleCard>
+
+        {graficoPorHa && verPorHa && porHaData.length > 0 && (
+          <CollapsibleCard titulo={`${graficoPorHa.etiqueta} por hectárea`} subtitulo="Por semana, con los mismos filtros (fincas propias)" expandible className="mt-3">
+            <div style={{ height: 380 }}>
+              <ResponsiveContainer width="100%" height="100%">
+                <LineChart data={filtrarSemanas(porHaData, rangoSemanas)} margin={{ top: 10, right: 20, left: 0, bottom: 10 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e2e8f0" />
+                  <XAxis dataKey="numeroSemana" tick={{ fontSize: 11 }} {...ejeSemanas} />
+                  <YAxis tick={{ fontSize: 11 }} width={50} domain={["auto", "auto"]} />
+                  <Tooltip
+                    formatter={(v, nombre) => [v == null ? "—" : `${Number(v).toLocaleString("es", { maximumFractionDigits: 2 })} / ha`, nombre]}
+                    labelFormatter={(l) => `Semana ${l}`}
+                  />
+                  <Legend wrapperStyle={{ fontSize: "0.75rem" }} />
+                  {seriesList.map((serie, i) => (
+                    <Line
+                      key={serie.key}
+                      type="monotone"
+                      dataKey={serie.key}
+                      name={modoComparacion ? serie.label : `${graficoPorHa.etiqueta} / ha ${serie.anio}`}
+                      stroke={modoComparacion ? SERIE_COLORS[i % SERIE_COLORS.length] : color}
+                      strokeWidth={2}
+                      dot={{ r: 3 }}
+                      connectNulls={false}
+                    />
+                  ))}
+                </LineChart>
+              </ResponsiveContainer>
+            </div>
+          </CollapsibleCard>
+        )}
 
         {!modoComparacion && conRanking && ranking.length > 0 && (
           <CollapsibleCard
