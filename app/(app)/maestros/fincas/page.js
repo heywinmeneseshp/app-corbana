@@ -499,7 +499,7 @@ function FincaModal({ finca, onClose, onSaved }) {
   };
 
   return (
-    <ModalShell title={finca ? "Editar Finca" : "Nueva Finca"} onClose={onClose}>
+    <ModalShell title={finca ? "Editar Finca" : "Nueva Finca"} onClose={onClose} size="lg">
       <form onSubmit={handleSubmit}>
         <div className="mb-3">
           <label className="form-label small fw-medium">Nombre de la finca</label>
