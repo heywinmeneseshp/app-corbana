@@ -277,6 +277,18 @@ export default function MetricaAnualChart({
   // Fila de totales del ranking (métricas que se suman, p. ej. cajas): total, por hectárea global y semanas.
   // Por ha global = total ÷ suma de las hectáreas promedio de cada finca (cada una sale de su total ÷ su valor por ha).
   const totalesRanking = useMemo(() => {
+    // Ratio: no se suma; el global es total de cajas ÷ total de racimos cortados (cortados de cada finca = cajas ÷ ratio).
+    if (rankingMetricKey === "ratio" && rankingSinOrdenar.length) {
+      let cajas = 0;
+      let cortados = 0;
+      for (const f of rankingSinOrdenar) {
+        if (f.ratio > 0 && f.cajas > 0) {
+          cajas += f.cajas;
+          cortados += f.cajas / f.ratio;
+        }
+      }
+      return { soloGlobal: true, total: cortados > 0 ? Math.round((cajas / cortados) * 100) / 100 : null };
+    }
     if (!rankingMostrarParticipacion || !rankingSinOrdenar.length) return null;
     let num = 0;
     let ha = 0;
@@ -681,7 +693,19 @@ export default function MetricaAnualChart({
                     );
                   })}
                 </tbody>
-                {totalesRanking && (
+                {totalesRanking?.soloGlobal && (
+                  <tfoot>
+                    <tr style={{ borderTop: "2px solid #166534", background: "#f1f5f2" }}>
+                      <td />
+                      <td className="fw-bold">Global</td>
+                      <td className="text-end fw-bold" style={{ color }} title="Total de cajas ÷ total de racimos cortados de las fincas">
+                        {totalesRanking.total == null ? "—" : totalesRanking.total.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                      </td>
+                      {data.rankingSemanal && <td colSpan={3} />}
+                    </tr>
+                  </tfoot>
+                )}
+                {totalesRanking && !totalesRanking.soloGlobal && (
                   <tfoot>
                     <tr style={{ borderTop: "2px solid #166534", background: "#f1f5f2" }}>
                       <td />

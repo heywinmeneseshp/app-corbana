@@ -316,6 +316,25 @@ export default function GraficoMovimientoAnual({
 
   const totalRanking = (data?.rankingFincas || []).reduce((acc, f) => acc + f.totalEmbolsado, 0);
   const variacionPorFinca = new Map((data?.rankingSemanal?.fincas || []).map((f) => [f.fincaId, f]));
+  // Fila Total del ranking: por ha global de cada año = total del año ÷ promedio de hectáreas de las semanas con registro (misma regla
+  // que cada finca, sobre la serie agregada de la selección); semanas sumadas.
+  const totalFilaRanking = (() => {
+    if (!data?.rankingFincas?.length) return null;
+    const porHa = {};
+    for (const a of data.anios || []) {
+      const conDato = (a.puntos || []).filter((p) => p.totalEmbolsado != null && p.hectareas > 0);
+      const haProm = conDato.length ? conDato.reduce((t, p) => t + Number(p.hectareas), 0) / conDato.length : 0;
+      const tot = (a.puntos || []).reduce((t, p) => t + (p.totalEmbolsado || 0), 0);
+      porHa[a.anio] = haProm > 0 ? tot / haProm : null;
+    }
+    let actual = null;
+    let anterior = null;
+    for (const m of variacionPorFinca.values()) {
+      if (m.actual != null) actual = (actual || 0) + Number(m.actual);
+      if (m.anterior != null) anterior = (anterior || 0) + Number(m.anterior);
+    }
+    return { porHa, actual, anterior, variacionPct: actual != null && anterior ? Math.round(((actual - anterior) / anterior) * 10000) / 100 : null };
+  })();
 
   const ranking = useMemo(() => {
     const filas = data?.rankingFincas || [];
@@ -565,6 +584,13 @@ export default function GraficoMovimientoAnual({
                               </tr>
                             ))}
                           </tbody>
+                          <tfoot>
+                            <tr style={{ borderTop: "2px solid #166534", background: "#f1f5f2" }}>
+                              <td className="fw-bold">Total</td>
+                              <td className="text-end fw-bold" style={{ color: colorPrincipal }}>{totalLotes.toLocaleString("es")}</td>
+                              <td className="text-end text-secondary fw-medium">100%</td>
+                            </tr>
+                          </tfoot>
                         </table>
                       </div>
                     </>
@@ -740,6 +766,32 @@ export default function GraficoMovimientoAnual({
                           );
                         })}
                       </tbody>
+                      {totalFilaRanking && (
+                        <tfoot>
+                          <tr style={{ borderTop: "2px solid #166534", background: "#f1f5f2" }}>
+                            <td />
+                            <td className="fw-bold">Total</td>
+                            <td className="text-end fw-bold" style={{ color: colorPrincipal }}>
+                              {totalRanking.toLocaleString("es")}
+                            </td>
+                            <td className="text-end text-secondary fw-medium">100%</td>
+                            {data.anios.map((a) => (
+                              <td key={a.anio} className="text-end fw-bold" title="Total de la selección ÷ promedio de hectáreas en producción">
+                                {totalFilaRanking.porHa[a.anio] != null ? Number(totalFilaRanking.porHa[a.anio]).toLocaleString("es", { maximumFractionDigits: 0 }) : "—"}
+                              </td>
+                            ))}
+                            {data.rankingSemanal && (
+                              <>
+                                <td className="text-end fw-bold">{totalFilaRanking.actual == null ? "—" : totalFilaRanking.actual.toLocaleString("es")}</td>
+                                <td className="text-end text-secondary fw-medium">{totalFilaRanking.anterior == null ? "—" : totalFilaRanking.anterior.toLocaleString("es")}</td>
+                                <td className="text-end">
+                                  <VariacionBadge pct={totalFilaRanking.variacionPct} />
+                                </td>
+                              </>
+                            )}
+                          </tr>
+                        </tfoot>
+                      )}
                     </table>
                   </div>
                 </CollapsibleCard>
