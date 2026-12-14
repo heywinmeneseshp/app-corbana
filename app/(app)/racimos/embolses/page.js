@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { FiPlus, FiTrash2, FiSave, FiRotateCcw, FiPackage, FiCheckCircle, FiAlertTriangle } from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
+import { COLOR_HEX } from "@/lib/semanaColor";
 import RequirePermission from "@/components/RequirePermission";
 import { useBorradorLocal } from "@/lib/useBorradorLocal";
 
@@ -309,7 +310,15 @@ export default function RegistrarEmbolsePage() {
                           {sig ? (
                             <>
                               <strong>{sig.codigo}</strong>
-                              {sig.color && <span>(cinta {sig.color})</span>}
+                              {sig.color && (
+                                <span className="d-inline-flex align-items-center gap-1">
+                                  <span
+                                    className="d-inline-block rounded-circle"
+                                    style={{ width: 12, height: 12, backgroundColor: COLOR_HEX[sig.color] || "#94a3b8", border: "1px solid #94a3b8" }}
+                                  />
+                                  {sig.color}
+                                </span>
+                              )}
                             </>
                           ) : (
                             <strong>de la semana siguiente</strong>
