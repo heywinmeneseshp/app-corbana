@@ -570,7 +570,10 @@ export default function Sidebar() {
     if (!perms) return [];
     // Configuración solo en la pantalla de secciones (sin sección elegida). Sin sección elegida el menú solo lleva las secciones y Configuración (Mi perfil y Cerrar sesión van en el banner superior).
     const enArea = (entry) => buscandoTodo || (area ? area.nav.includes(entry.key) || (NAV_COMUNES.includes(entry.key) && entry.key !== "configuracion" && !(area.sinMaestros && entry.key === "maestros")) : entry.key === "configuracion");
-    return NAV.filter(enArea).map((entry) => {
+    // Secciones con `ordenNav`: el menú sigue el orden de area.nav (no el de NAV).
+    const enOrden = (lista) =>
+      area?.ordenNav && !buscandoTodo ? [...lista].sort((a, b) => (area.nav.indexOf(a.key) + 1 || 999) - (area.nav.indexOf(b.key) + 1 || 999)) : lista;
+    return enOrden(NAV.filter(enArea)).map((entry) => {
       if (entry.type === "link") {
         return { ...entry, visible: entry.permKey === null || perms[entry.permKey] };
       }
