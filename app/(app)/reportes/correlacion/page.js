@@ -6,7 +6,7 @@
 import { useEffect, useMemo, useState } from "react";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
 import { FiShuffle } from "react-icons/fi";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, apiFetchTodos } from "@/lib/api";
 import RequirePermission from "@/components/RequirePermission";
 
 const METRICAS = [
@@ -20,6 +20,14 @@ const METRICAS = [
   { id: "embolsesPorHa", label: "Embolses por hectárea", color: "#15803d", dec: 2 },
   { id: "cajasPorHa", label: "Cajas por hectárea", color: "#1d4ed8", dec: 2 },
   { id: "aprovechamiento", label: "Aprovechamiento (%)", color: "#be185d", dec: 2 },
+  // Clima de la estación elegida, agregado por semana (días de la semana entre fecha_inicio y fecha_fin).
+  { id: "uc", label: "Unidades calóricas", color: "#b45309", dec: 1, clima: true },
+  { id: "lluvia", label: "Lluvia (mm)", color: "#0284c7", dec: 1, clima: true },
+  { id: "tMedia", label: "Temperatura media", color: "#f97316", dec: 1, clima: true },
+  { id: "tMax", label: "Temperatura máxima", color: "#e11d48", dec: 1, clima: true },
+  { id: "tMin", label: "Temperatura mínima", color: "#6366f1", dec: 1, clima: true },
+  { id: "humedad", label: "Humedad relativa (%)", color: "#0d9488", dec: 1, clima: true },
+  { id: "viento", label: "Viento (km/h)", color: "#64748b", dec: 1, clima: true },
 ];
 const POR_ID = Object.fromEntries(METRICAS.map((m) => [m.id, m]));
 
@@ -64,6 +72,11 @@ export default function CorrelacionPage() {
   // Desfase en semanas por métrica: +N corre la línea N semanas a la derecha (el valor de la semana S se dibuja en S+N), −N a la izquierda.
   const [desfase, setDesfase] = useState({});
   const [filasBase, setFilasBase] = useState([]);
+  const [estaciones, setEstaciones] = useState([]);
+  const [estacion, setEstacion] = useState(null);
+  const [ucBase, setUcBase] = useState(14);
+  const [semanasAnio, setSemanasAnio] = useState([]);
+  const [clima, setClima] = useState(new Map());
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
 
@@ -71,7 +84,64 @@ export default function CorrelacionPage() {
     apiFetch("/fincas?limit=100")
       .then((r) => setFincas((r.items || []).filter((f) => !f.esExterna)))
       .catch((e) => setError(e.message));
+    // Estaciones activas y base de UC (si no hay permiso de estación, las métricas de clima quedan sin datos).
+    apiFetch("/estacion-meteorologica/estaciones")
+      .then((l) => {
+        const act = (l || []).filter((e) => e.estado);
+        setEstaciones(act);
+        if (act.length) setEstacion(act[0].id);
+      })
+      .catch(() => {});
+    apiFetch("/estacion-meteorologica/uc-bases")
+      .then((b) => Array.isArray(b) && b.length && setUcBase(Number(b[0])))
+      .catch(() => {});
   }, []);
+
+  useEffect(() => {
+    apiFetchTodos(`/semanas?limit=100&anio=${anio}`)
+      .then((l) => setSemanasAnio((l?.items || []).filter((x) => Number(x.anio) === Number(anio))))
+      .catch(() => setSemanasAnio([]));
+  }, [anio]);
+
+  // Clima diario de la estación → por número de semana: UC y lluvia suman; temperaturas, humedad y viento promedian.
+  useEffect(() => {
+    if (!estacion || !semanasAnio.length) return setClima(new Map());
+    const desde = semanasAnio.reduce((m, x) => (x.fechaInicio < m ? x.fechaInicio : m), semanasAnio[0].fechaInicio);
+    const hasta = semanasAnio.reduce((m, x) => (x.fechaFin > m ? x.fechaFin : m), semanasAnio[0].fechaFin);
+    let vivo = true;
+    apiFetch(`/estacion-meteorologica/historico?estacion=${estacion}&fechaDesde=${desde}&fechaHasta=${hasta}`)
+      .then((res) => {
+        if (!vivo) return;
+        const dias = res?.items || res || [];
+        const out = new Map();
+        for (const sem of semanasAnio) {
+          const d = dias.filter((x) => x.fecha >= sem.fechaInicio && x.fecha <= sem.fechaFin);
+          if (!d.length) continue;
+          const prom = (k) => {
+            const v = d.map((x) => x[k]).filter((x) => x != null).map(Number);
+            return v.length ? Math.round((v.reduce((a, b) => a + b, 0) / v.length) * 10) / 10 : null;
+          };
+          const suma = (f) => {
+            const v = d.map(f).filter((x) => x != null && !Number.isNaN(x));
+            return v.length ? Math.round(v.reduce((a, b) => a + b, 0) * 10) / 10 : null;
+          };
+          out.set(sem.numeroSemana, {
+            uc: suma((x) => (x.temperaturaMaxima == null || x.temperaturaMinima == null ? null : (Number(x.temperaturaMaxima) + Number(x.temperaturaMinima)) / 2 - ucBase)),
+            lluvia: suma((x) => (x.mm == null ? null : Number(x.mm))),
+            tMedia: prom("temperatura"),
+            tMax: prom("temperaturaMaxima"),
+            tMin: prom("temperaturaMinima"),
+            humedad: prom("humedadRelativa"),
+            viento: prom("vientoVelocidad"),
+          });
+        }
+        setClima(out);
+      })
+      .catch(() => vivo && setClima(new Map()));
+    return () => {
+      vivo = false;
+    };
+  }, [estacion, semanasAnio, ucBase]);
 
   useEffect(() => {
     const finca = fincas.find((f) => f.uuid === fincaUuid);
@@ -113,8 +183,12 @@ export default function CorrelacionPage() {
 
   // Filas con el desfase aplicado a cada métrica (lo usan la gráfica, el tooltip y la correlación).
   const filas = useMemo(() => {
-    const porNum = new Map(filasBase.map((f) => [f.numeroSemana, f]));
-    return filasBase.map((f) => {
+    // Une producción y clima por número de semana.
+    const unidas = new Map(filasBase.map((f) => [f.numeroSemana, { ...f, ...(clima.get(f.numeroSemana) || {}) }]));
+    for (const [n, c] of clima) if (!unidas.has(n)) unidas.set(n, { numeroSemana: n, codigo: `S${n}`, ...c });
+    const base = [...unidas.values()].sort((a, b) => a.numeroSemana - b.numeroSemana);
+    const porNum = new Map(base.map((f) => [f.numeroSemana, f]));
+    return base.map((f) => {
       const o = { ...f };
       METRICAS.forEach(({ id }) => {
         const d = Number(desfase[id]) || 0;
@@ -122,7 +196,7 @@ export default function CorrelacionPage() {
       });
       return o;
     });
-  }, [filasBase, desfase]);
+  }, [filasBase, clima, desfase]);
 
   // Índice 0–100 por métrica (mín–máx del año) para poder comparar formas con escalas distintas.
   const datos = useMemo(() => {
@@ -187,7 +261,7 @@ export default function CorrelacionPage() {
           <div className="card-body p-3">
             <div className="row g-2 align-items-end mb-3">
               <div className="col-12 col-md-4">
-                <label className="form-label small fw-medium mb-1">Finca</label>
+                <label className="form-label small fw-medium mb-1">Finca (producción)</label>
                 <select className="form-select form-select-sm" value={fincaUuid} onChange={(e) => setFincaUuid(e.target.value)}>
                   <option value="">Todas las fincas</option>
                   {fincas.map((f) => (
@@ -207,7 +281,18 @@ export default function CorrelacionPage() {
                   ))}
                 </select>
               </div>
-              <div className="col-6 col-md-6 d-flex justify-content-md-end">
+              <div className="col-6 col-md-3">
+                <label className="form-label small fw-medium mb-1">Estación (clima y UC)</label>
+                <select className="form-select form-select-sm" value={estacion ?? ""} onChange={(e) => setEstacion(Number(e.target.value))} disabled={!estaciones.length}>
+                  {!estaciones.length && <option value="">Sin estaciones</option>}
+                  {estaciones.map((e) => (
+                    <option key={e.id} value={e.id}>
+                      {e.nombre}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="col-6 col-md-3 d-flex justify-content-md-end">
                 <div className="form-check form-switch mb-1">
                   <input className="form-check-input" type="checkbox" role="switch" id="corrIndice" checked={indice} onChange={(e) => setIndice(e.target.checked)} />
                   <label className="form-check-label small" htmlFor="corrIndice">
@@ -216,9 +301,11 @@ export default function CorrelacionPage() {
                 </div>
               </div>
             </div>
-            <div className="small fw-medium mb-1">Métricas a comparar</div>
+            {[["Producción", METRICAS.filter((m) => !m.clima)], [`Clima de la estación (UC con base ${ucBase} °C)`, METRICAS.filter((m) => m.clima)]].map(([grupo, lista]) => (
+            <div key={grupo} className="mb-2">
+            <div className="small fw-medium mb-1">{grupo}</div>
             <div className="d-flex flex-wrap gap-2">
-              {METRICAS.map((m) => {
+              {lista.map((m) => {
                 const on = sel.includes(m.id);
                 return (
                   <button
@@ -234,6 +321,8 @@ export default function CorrelacionPage() {
                 );
               })}
             </div>
+            </div>
+            ))}
             {sel.length > 0 && (
               <>
                 <div className="small fw-medium mt-3 mb-1">
