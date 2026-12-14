@@ -58,7 +58,7 @@ export default function ReportesTabs() {
           padding: 4px;
           background: #f1f5f9;
           border: 1px solid #e2e8f0;
-          border-radius: 12px;
+          border-radius: 6px;
           overflow-x: auto;
           scrollbar-width: thin;
         }
@@ -68,7 +68,7 @@ export default function ReportesTabs() {
           justify-content: center;
           gap: 6px;
           padding: 6px 12px;
-          border-radius: 8px;
+          border-radius: 4px;
           font-size: 0.8125rem;
           color: #475569;
           white-space: nowrap;
