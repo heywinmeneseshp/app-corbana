@@ -324,7 +324,8 @@ export default function CorrelacionPage() {
 
         <div className="card border-0 shadow-sm rounded-4 mb-3">
           <div className="card-body p-3">
-            <div className="row g-2 align-items-end mb-3">
+            {/* Filtros */}
+            <div className="row g-2 align-items-end pb-3 mb-3 border-bottom">
               <div className="col-12 col-md-4">
                 <label className="form-label small fw-medium mb-1">Finca (producción)</label>
                 <select className="form-select form-select-sm" value={fincaUuid} onChange={(e) => setFincaUuid(e.target.value)}>
@@ -336,7 +337,7 @@ export default function CorrelacionPage() {
                   ))}
                 </select>
               </div>
-              <div className="col-6 col-md-2">
+              <div className="col-4 col-md-2">
                 <label className="form-label small fw-medium mb-1">Año</label>
                 <select className="form-select form-select-sm" value={anio} onChange={(e) => setAnio(Number(e.target.value))}>
                   {anios.map((a) => (
@@ -346,7 +347,7 @@ export default function CorrelacionPage() {
                   ))}
                 </select>
               </div>
-              <div className="col-6 col-md-3">
+              <div className="col-8 col-md-4">
                 <label className="form-label small fw-medium mb-1">Clima y UC</label>
                 <select
                   className="form-select form-select-sm"
@@ -357,15 +358,21 @@ export default function CorrelacionPage() {
                     setEstacion(Number(e.target.value.slice(1)));
                   }}
                 >
-                  {estaciones.map((e) => (
-                    <option key={e.id} value={`e${e.id}`}>
-                      Estación {e.nombre}
-                    </option>
-                  ))}
-                  <option value="openmeteo">Open-Meteo {fincaUuid ? "(finca elegida)" : "(todas las fincas)"}</option>
+                  {estaciones.length > 0 && (
+                    <optgroup label="Estaciones">
+                      {estaciones.map((e) => (
+                        <option key={e.id} value={`e${e.id}`}>
+                          {e.nombre}
+                        </option>
+                      ))}
+                    </optgroup>
+                  )}
+                  <optgroup label="Open-Meteo">
+                    <option value="openmeteo">Open-Meteo {fincaUuid ? "(finca elegida)" : "(todas las fincas)"}</option>
+                  </optgroup>
                 </select>
               </div>
-              <div className="col-6 col-md-3 d-flex justify-content-md-end">
+              <div className="col-12 col-md-2 d-flex justify-content-md-end">
                 <div className="form-check form-switch mb-1">
                   <input className="form-check-input" type="checkbox" role="switch" id="corrIndice" checked={indice} onChange={(e) => setIndice(e.target.checked)} />
                   <label className="form-check-label small" htmlFor="corrIndice">
@@ -374,65 +381,72 @@ export default function CorrelacionPage() {
                 </div>
               </div>
             </div>
-            {[["Producción", METRICAS.filter((m) => !m.clima)], [`${fuenteClima === "openmeteo" ? "Clima Open-Meteo (lluvia: primero la registrada por las fincas)" : "Clima de la estación"} · UC con base ${ucBase} °C`, METRICAS.filter((m) => m.clima)]].map(([grupo, lista]) => (
-            <div key={grupo} className="mb-2">
-            <div className="small fw-medium mb-1">{grupo}</div>
-            <div className="d-flex flex-wrap gap-2">
-              {lista.map((m) => {
-                const on = sel.includes(m.id);
-                return (
-                  <button
-                    key={m.id}
-                    type="button"
-                    className="btn btn-sm d-inline-flex align-items-center gap-1"
-                    style={{ border: `1px solid ${on ? m.color : "#d1d5db"}`, background: on ? `${m.color}1a` : "#fff", color: on ? m.color : "#64748b", fontWeight: on ? 600 : 400 }}
-                    onClick={() => toggle(m.id)}
-                  >
-                    <span style={{ width: 8, height: 8, borderRadius: "50%", background: on ? m.color : "#cbd5e1" }} />
-                    {m.label}
-                  </button>
-                );
-              })}
+
+            {/* Métricas: producción y clima lado a lado. Una métrica elegida muestra su desfase (semanas) dentro del mismo chip. */}
+            <div className="d-flex align-items-center justify-content-between mb-2">
+              <span className="small text-secondary">
+                Elige las métricas a comparar. En cada una elegida puedes poner un <strong>desfase</strong> en semanas (+N la corre a la derecha, −N a la izquierda).
+              </span>
+              {sel.some((k) => Number(desfase[k])) && (
+                <button type="button" className="btn btn-link btn-sm text-decoration-none p-0 ms-2 text-nowrap" onClick={() => setDesfase({})}>
+                  Quitar desfases
+                </button>
+              )}
             </div>
-            </div>
-            ))}
-            {sel.length > 0 && (
-              <>
-                <div className="small fw-medium mt-3 mb-1">
-                  Desfase semanal <span className="text-secondary fw-normal">(+N corre la línea N semanas a la derecha, −N a la izquierda)</span>
-                </div>
-                <div className="d-flex flex-wrap gap-2">
-                  {sel.map((k) => (
-                    <div key={k} className="input-group input-group-sm" style={{ width: "auto" }}>
-                      <span className="input-group-text" style={{ color: POR_ID[k].color, fontSize: "0.75rem" }}>
-                        {POR_ID[k].label}
-                      </span>
-                      <input
-                        type="number"
-                        min={-26}
-                        max={26}
-                        step={1}
-                        className="form-control form-control-sm text-center"
-                        style={{ width: 64 }}
-                        placeholder="0"
-                        value={desfase[k] ?? ""}
-                        // Se guarda el texto tal cual (para poder borrar el 0 o escribir el signo −); al salir se ajusta a −26…26.
-                        onChange={(e) => setDesfase((d) => ({ ...d, [k]: e.target.value }))}
-                        onBlur={(e) => {
-                          const n = Math.trunc(Number(e.target.value));
-                          setDesfase((d) => ({ ...d, [k]: Number.isFinite(n) && n !== 0 ? String(Math.max(-26, Math.min(26, n))) : "" }));
-                        }}
-                      />
+            <div className="row g-3">
+              {[
+                ["Producción", METRICAS.filter((m) => !m.clima), "col-12 col-xl-7"],
+                [fuenteClima === "openmeteo" ? `Clima Open-Meteo · UC base ${ucBase} °C` : `Clima de la estación · UC base ${ucBase} °C`, METRICAS.filter((m) => m.clima), "col-12 col-xl-5"],
+              ].map(([grupo, lista, col]) => (
+                <div key={grupo} className={col}>
+                  <div className="border rounded-3 p-2 h-100" style={{ background: "#fafcfb" }}>
+                    <div className="text-uppercase fw-semibold text-secondary mb-2" style={{ fontSize: "0.68rem", letterSpacing: "0.04em" }}>
+                      {grupo}
                     </div>
-                  ))}
-                  {sel.some((k) => Number(desfase[k])) && (
-                    <button type="button" className="btn btn-link btn-sm text-decoration-none" onClick={() => setDesfase({})}>
-                      Quitar desfases
-                    </button>
-                  )}
+                    <div className="d-flex flex-wrap gap-1">
+                      {lista.map((m) => {
+                        const on = sel.includes(m.id);
+                        return (
+                          <div
+                            key={m.id}
+                            className="d-inline-flex align-items-center rounded-pill"
+                            style={{ border: `1px solid ${on ? m.color : "#d1d5db"}`, background: on ? `${m.color}14` : "#fff", overflow: "hidden" }}
+                          >
+                            <button
+                              type="button"
+                              className="btn btn-sm border-0 d-inline-flex align-items-center gap-1"
+                              style={{ fontSize: "0.75rem", padding: "2px 9px", color: on ? m.color : "#64748b", fontWeight: on ? 600 : 400, background: "transparent" }}
+                              onClick={() => toggle(m.id)}
+                            >
+                              <span style={{ width: 7, height: 7, borderRadius: "50%", background: on ? m.color : "#cbd5e1" }} />
+                              {m.label}
+                            </button>
+                            {on && (
+                              <input
+                                type="number"
+                                min={-26}
+                                max={26}
+                                step={1}
+                                title="Desfase en semanas"
+                                placeholder="±0"
+                                className="border-0 text-center"
+                                style={{ width: 42, fontSize: "0.72rem", padding: "2px 2px", background: "#fff", borderLeft: `1px solid ${m.color}55`, outline: "none", color: m.color }}
+                                value={desfase[m.id] ?? ""}
+                                onChange={(e) => setDesfase((d) => ({ ...d, [m.id]: e.target.value }))}
+                                onBlur={(e) => {
+                                  const n = Math.trunc(Number(e.target.value));
+                                  setDesfase((d) => ({ ...d, [m.id]: Number.isFinite(n) && n !== 0 ? String(Math.max(-26, Math.min(26, n))) : "" }));
+                                }}
+                              />
+                            )}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  </div>
                 </div>
-              </>
-            )}
+              ))}
+            </div>
           </div>
         </div>
 
