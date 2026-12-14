@@ -33,7 +33,7 @@ export default function ReportesTabs() {
   // Control segmentado: fondo gris suave, todas del mismo ancho; la activa en blanco con texto verde y sombra (se distingue
   // del hover, que solo tiñe de verde claro). Con scroll horizontal si no caben.
   return (
-    <nav className="reportes-tabs mb-3" aria-label="Vistas de reportes">
+    <nav className="reportes-tabs mt-3 mb-3" aria-label="Vistas de reportes">
       {visibles.map((t) => {
         const activo = pathname === t.href;
         return (
