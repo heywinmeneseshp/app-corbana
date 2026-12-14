@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-10",
+ "generado": "2026-12-14",
  "pdf": "/manuales/manual-corbana.pdf",
  "novedades": {
   "fecha": "Diciembre de 2026",
@@ -165,6 +165,27 @@
       {
        "titulo": "Sincronización con Logística",
        "texto": "Elige los combos de Logística que quieres traer como productos."
+      }
+     ]
+    },
+    {
+     "ruta": "/maestros/cajas-nacionales",
+     "titulo": "Cajas nacionales",
+     "resumen": "Tipos de caja nacional con su peso bruto y neto (los usa el registro de Caja nacional).",
+     "secciones": [
+      {
+       "titulo": "Datos",
+       "items": [
+        "Nombre de la caja.",
+        "Peso bruto y peso neto en kg (el neto no puede ser mayor que el bruto)."
+       ]
+      },
+      {
+       "titulo": "Cómo usarlo",
+       "items": [
+        "«Nueva caja» crea un tipo de caja; el lápiz la edita.",
+        "Una caja que ya tiene registros no se puede eliminar; si ya no se usa, desactívala."
+       ]
       }
      ]
     },
@@ -629,6 +650,39 @@
         "«Vista previa» muestra las cajas por producto y semana (y por mes) antes de descargar el Excel.",
         "Productos sin peso neto configurado se avisan, porque no se pueden pasar a kilos."
        ]
+      }
+     ]
+    },
+    {
+     "ruta": "/caja-nacional",
+     "titulo": "Caja nacional",
+     "resumen": "Registro de las cajas nacionales que saca cada finca por semana, con sus kilos.",
+     "secciones": [
+      {
+       "titulo": "Registrar",
+       "items": [
+        "Elige primero la semana, luego la finca y la fecha.",
+        "Agrega una línea por tipo de caja con la cantidad; los kilos brutos y netos se calculan con los pesos del maestro (Maestros → Cajas nacionales).",
+        "«Registrar» guarda todas las líneas."
+       ]
+      },
+      {
+       "titulo": "Registros",
+       "items": [
+        "Consulta lo registrado por finca y rango de semanas, con los totales de cajas y kilos.",
+        "La papelera elimina un registro (requiere permiso)."
+       ]
+      },
+      {
+       "titulo": "Fincas con caja nacional obligatoria",
+       "items": [
+        "En Maestros → Fincas, la opción «Caja nacional» obliga a la finca a registrar caja nacional cada semana.",
+        "Si a la última semana con racimos le falta la caja nacional, no se pueden registrar racimos (embolse, repique, corte, ajustes) de la semana siguiente; sale un aviso que lleva a esta página."
+       ]
+      },
+      {
+       "titulo": "Dónde se ve",
+       "texto": "En el Resumen semanal, como «Cajas nacionales» y «Kg netos caja nacional»."
       }
      ]
     },
