@@ -55,10 +55,9 @@ export default function ReportesTabs() {
           grid-auto-flow: column;
           grid-auto-columns: 1fr;
           gap: 4px;
-          padding: 4px;
-          background: #f1f5f9;
-          border: 1px solid #e2e8f0;
-          border-radius: 6px;
+          padding: 3px;
+          background: #e6eee8;
+          border-radius: 8px;
           overflow-x: auto;
           scrollbar-width: thin;
         }
@@ -68,22 +67,23 @@ export default function ReportesTabs() {
           justify-content: center;
           gap: 6px;
           padding: 6px 12px;
-          border-radius: 4px;
+          border-radius: 6px;
           font-size: 0.8125rem;
-          color: #475569;
+          color: #4b6354;
+          font-weight: 500;
           white-space: nowrap;
           text-decoration: none;
           transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
         }
         .reportes-tab:hover {
-          background: #dcfce7;
+          background: rgba(255, 255, 255, 0.55);
           color: #166534;
         }
         .reportes-tab.activo {
           background: #fff;
           color: #166534;
-          font-weight: 600;
-          box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12), inset 0 -2px 0 #16a34a;
+          font-weight: 700;
+          box-shadow: 0 1px 2px rgba(20, 83, 45, 0.18);
         }
         .reportes-tab:focus-visible {
           outline: 2px solid #16a34a;
