@@ -557,10 +557,19 @@ function FincaModal({ finca, onClose, onSaved }) {
 
           {/* Opciones (interruptores con su explicación) */}
           <div className="col-12 col-lg-5">
+            {/* Estado de la finca, aparte de las opciones */}
+            <div className="border rounded-3 px-3 py-2 mb-3">
+              <div className="form-check form-switch mb-0">
+                <input type="checkbox" role="switch" className="form-check-input" id="fincaEstado" checked={estado} onChange={(e) => setEstado(e.target.checked)} />
+                <label className="form-check-label small fw-medium" htmlFor="fincaEstado">
+                  Activa
+                </label>
+              </div>
+              <div className="form-text mt-0" style={{ fontSize: "0.75rem" }}>Las fincas inactivas no aparecen en los selectores.</div>
+            </div>
             <div className="small fw-semibold text-uppercase text-secondary mb-2" style={{ letterSpacing: "0.04em", fontSize: "0.7rem" }}>Opciones</div>
             <div className="border rounded-3 bg-light-subtle">
               {[
-                ["fincaEstado", "Activa", estado, setEstado, "Las fincas inactivas no aparecen en los selectores."],
                 ["fincaExterna", "Finca externa", esExterna, setEsExterna, "No es propia: exporta cajas a través nuestro (aparece en Programación de Corte), sin seguimiento de labores, racimos ni precipitación."],
                 ["fincaCajaNacional", "Caja nacional", requiereCajaNacional, setRequiereCajaNacional, "Debe registrar caja nacional cada semana; sin ese registro no podrá registrar racimos de la semana siguiente."],
                 ["fincaPermiteAsistencia", "Permite tomar asistencia", permiteAsistencia, setPermiteAsistencia, "Si la desmarcas, la finca no aparece en la app para marcar asistencia y se rechazan las marcaciones nuevas."],
