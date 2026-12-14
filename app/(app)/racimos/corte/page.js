@@ -108,7 +108,7 @@ export default function RegistrarCortePage() {
       return;
     }
     // Solo lotes habilitados (activos).
-    apiFetch(`/lotes?fincaUuid=${fincaUuid}&limit=500`)
+    apiFetch(`/lotes?fincaUuid=${fincaUuid}&limit=100`)
       .then((res) => setLotes((res.items || []).filter((l) => l.estado !== false)))
       .catch((err) => setError(err.message));
   }, [fincaUuid]);
