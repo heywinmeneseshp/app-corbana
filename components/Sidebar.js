@@ -50,8 +50,7 @@ import {
   FiUserCheck,
   FiBookOpen,
   FiTag,
-  FiLock,
-} from "react-icons/fi";
+  FiLock, FiShuffle } from "react-icons/fi";
 import { GiFarmTractor, GiBananaBunch, GiCancel, GiScissors, GiFruitBowl, GiWeightScale, GiCargoShip } from "react-icons/gi";
 import { hasPermission } from "@/lib/auth";
 import { esAdministrador } from "@/lib/laborEstados";
@@ -197,7 +196,7 @@ const NAV = [
     icon: FiBarChart2,
     permKey: "reportesMenu",
     href: "/reportes/detalle-semanal",
-    activoEn: ["/reportes/detalle-semanal", "/reportes/grafico-embolses", "/reportes/grafico-repiques", "/reportes/cajas-producidas", "/reportes/ratio", "/reportes/aprovechamiento", "/reportes/hectareas", "/reportes/uc-embolse"],
+    activoEn: ["/reportes/detalle-semanal", "/reportes/grafico-embolses", "/reportes/grafico-repiques", "/reportes/cajas-producidas", "/reportes/ratio", "/reportes/aprovechamiento", "/reportes/hectareas", "/reportes/uc-embolse", "/reportes/correlacion"],
   },
   // Reportes: Producción como submenú con cada vista que antes eran botones arriba de cada reporte ahora son opciones del submenú.
   {
@@ -207,7 +206,7 @@ const NAV = [
     icon: FiBarChart2,
     permKey: "reportesMenu",
     ordenFijo: true,
-    pathPrefixes: ["/reportes/detalle-semanal", "/reportes/grafico-embolses", "/reportes/grafico-repiques", "/reportes/cajas-producidas", "/reportes/ratio", "/reportes/aprovechamiento", "/reportes/hectareas", "/reportes/uc-embolse"],
+    pathPrefixes: ["/reportes/detalle-semanal", "/reportes/grafico-embolses", "/reportes/grafico-repiques", "/reportes/cajas-producidas", "/reportes/ratio", "/reportes/aprovechamiento", "/reportes/hectareas", "/reportes/uc-embolse", "/reportes/correlacion"],
     items: [
       { key: "repSaldoMovimientos", label: "Saldo y movimientos", icon: FiBarChart2, permKey: "racimoMovimientosSemana", href: "/reportes/detalle-semanal" },
       { key: "repGraficoEmbolses", label: "Gráfico de embolses", icon: FiTrendingUp, permKey: "racimoReporteEmbolses", href: "/reportes/grafico-embolses" },
@@ -217,6 +216,7 @@ const NAV = [
       { key: "repAprovechamiento", label: "Aprovechamiento", icon: FiCheckCircle, permKey: "reportes", href: "/reportes/aprovechamiento" },
       { key: "repHectareas", label: "Hectáreas", icon: FiMaximize, permKey: "reportes", href: "/reportes/hectareas" },
       { key: "repUcEmbolse", label: "UC por embolse", icon: FiThermometer, permKey: "reportes", href: "/reportes/uc-embolse" },
+      { key: "repCorrelacion", label: "Gráficas correlacionadas", icon: FiShuffle, permKey: "reportes", href: "/reportes/correlacion" },
     ],
   },
   // Gráficos de Sanidad vegetal, uno por opción (misma página de Gráficos, sin pestañas).

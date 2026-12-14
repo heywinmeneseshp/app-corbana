@@ -1,0 +1,313 @@
+"use client";
+
+// Gráficas correlacionadas: superpone en un mismo gráfico las métricas semanales de los reportes (embolses, repiques, cortados, cajas, ratio,
+// hectáreas, por hectárea, aprovechamiento) para una finca (o todas) y un año, y calcula la correlación (Pearson) entre cada par elegido.
+// Como las métricas tienen escalas muy distintas, por defecto se dibujan como índice 0–100 (mín–máx del año); el tooltip muestra el valor real.
+import { useEffect, useMemo, useState } from "react";
+import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer } from "recharts";
+import { FiShuffle } from "react-icons/fi";
+import { apiFetch } from "@/lib/api";
+import RequirePermission from "@/components/RequirePermission";
+
+const METRICAS = [
+  { id: "embolse", label: "Embolses", color: "#16a34a" },
+  { id: "repique", label: "Repiques", color: "#dc2626" },
+  { id: "racimosCortados", label: "Racimos cortados", color: "#7c3aed" },
+  { id: "cajas", label: "Cajas producidas", color: "#2563eb" },
+  { id: "cajasExternas", label: "Cajas fincas externas", color: "#ea580c" },
+  { id: "ratio", label: "Ratio", color: "#0891b2", dec: 2 },
+  { id: "hectareas", label: "Hectáreas en producción", color: "#65a30d", dec: 2 },
+  { id: "embolsesPorHa", label: "Embolses por hectárea", color: "#15803d", dec: 2 },
+  { id: "cajasPorHa", label: "Cajas por hectárea", color: "#1d4ed8", dec: 2 },
+  { id: "aprovechamiento", label: "Aprovechamiento (%)", color: "#be185d", dec: 2 },
+];
+const POR_ID = Object.fromEntries(METRICAS.map((m) => [m.id, m]));
+
+// Coeficiente de correlación de Pearson con las semanas donde ambas métricas tienen dato.
+function pearson(filas, a, b) {
+  const pares = filas.filter((f) => f[a] != null && f[b] != null).map((f) => [Number(f[a]), Number(f[b])]);
+  const n = pares.length;
+  if (n < 3) return { r: null, n };
+  const ma = pares.reduce((t, p) => t + p[0], 0) / n;
+  const mb = pares.reduce((t, p) => t + p[1], 0) / n;
+  let num = 0, da = 0, db = 0;
+  for (const [x, y] of pares) {
+    num += (x - ma) * (y - mb);
+    da += (x - ma) ** 2;
+    db += (y - mb) ** 2;
+  }
+  return { r: da && db ? num / Math.sqrt(da * db) : null, n };
+}
+
+const fmt = (v, dec = 0) => (v == null ? "—" : Number(v).toLocaleString("es-CO", { minimumFractionDigits: dec, maximumFractionDigits: dec }));
+
+function colorR(r) {
+  if (r == null) return { background: "#f8fafc", color: "#94a3b8" };
+  const a = Math.min(Math.abs(r), 1);
+  return r >= 0 ? { background: `rgba(22,163,74,${0.12 + a * 0.6})`, color: a > 0.6 ? "#fff" : "#14532d" } : { background: `rgba(220,38,38,${0.12 + a * 0.6})`, color: a > 0.6 ? "#fff" : "#7f1d1d" };
+}
+
+function fuerza(r) {
+  if (r == null) return "sin datos suficientes";
+  const a = Math.abs(r);
+  const f = a >= 0.7 ? "fuerte" : a >= 0.4 ? "moderada" : a >= 0.2 ? "débil" : "casi nula";
+  return `${f} ${r >= 0 ? "positiva" : "negativa"}`;
+}
+
+export default function CorrelacionPage() {
+  const anioActual = new Date().getFullYear();
+  const [fincas, setFincas] = useState([]);
+  const [fincaUuid, setFincaUuid] = useState("");
+  const [anio, setAnio] = useState(anioActual);
+  const [sel, setSel] = useState(["embolse", "cajas", "ratio"]);
+  const [indice, setIndice] = useState(true);
+  const [filas, setFilas] = useState([]);
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    apiFetch("/fincas?limit=100")
+      .then((r) => setFincas((r.items || []).filter((f) => !f.esExterna)))
+      .catch((e) => setError(e.message));
+  }, []);
+
+  useEffect(() => {
+    const finca = fincas.find((f) => f.uuid === fincaUuid);
+    if (fincaUuid && !finca) return;
+    let vivo = true;
+    setLoading(true);
+    setError("");
+    const pd = new URLSearchParams({ anio: String(anio) });
+    if (finca) pd.set("fincas", String(finca.id));
+    const pr = new URLSearchParams({ anios: String(anio), tipo: "REPIQUE" });
+    if (finca) pr.set("fincaUuids", finca.uuid);
+    Promise.all([apiFetch(`/dashboard/resumen?${pd}`), apiFetch(`/racimo-movimientos/reporte-embolses?${pr}`).catch(() => null)])
+      .then(([res, rep]) => {
+        if (!vivo) return;
+        const porSemana = new Map();
+        const fila = (n, codigo) => {
+          if (!porSemana.has(n)) porSemana.set(n, { numeroSemana: n, codigo: codigo || `S${n}` });
+          return porSemana.get(n);
+        };
+        const volcar = (arr, claves) =>
+          (arr || []).forEach((p) => {
+            const f = fila(p.numeroSemana, p.semanaCodigo);
+            claves.forEach((k) => (f[k] = p[k] ?? null));
+          });
+        volcar(res.ratioAnual, ["cajas", "cajasExternas", "racimosCortados", "ratio"]);
+        volcar(res.embolseAnual, ["embolse"]);
+        volcar(res.hectareasAnual, ["hectareas", "embolsesPorHa", "cajasPorHa"]);
+        volcar(res.aprovechamientoAnual, ["aprovechamiento"]);
+        const anioRep = rep?.anios?.find((a) => a.anio === anio) || rep?.anios?.[0];
+        (anioRep?.puntos || []).forEach((p) => (fila(p.numeroSemana, p.codigo).repique = p.totalEmbolsado ?? null));
+        setFilas([...porSemana.values()].sort((a, b) => a.numeroSemana - b.numeroSemana));
+      })
+      .catch((e) => vivo && setError(e.message))
+      .finally(() => vivo && setLoading(false));
+    return () => {
+      vivo = false;
+    };
+  }, [fincaUuid, anio, fincas]);
+
+  // Índice 0–100 por métrica (mín–máx del año) para poder comparar formas con escalas distintas.
+  const datos = useMemo(() => {
+    if (!indice) return filas;
+    const rangos = Object.fromEntries(
+      sel.map((k) => {
+        const v = filas.map((f) => f[k]).filter((x) => x != null).map(Number);
+        return [k, v.length ? [Math.min(...v), Math.max(...v)] : null];
+      }),
+    );
+    return filas.map((f) => {
+      const o = { ...f };
+      sel.forEach((k) => {
+        const r = rangos[k];
+        o[`i_${k}`] = f[k] == null || !r ? null : r[1] === r[0] ? 50 : Math.round(((Number(f[k]) - r[0]) / (r[1] - r[0])) * 1000) / 10;
+      });
+      return o;
+    });
+  }, [filas, sel, indice]);
+
+  const pares = useMemo(() => {
+    const out = [];
+    for (let i = 0; i < sel.length; i++) for (let j = i + 1; j < sel.length; j++) out.push({ a: sel[i], b: sel[j], ...pearson(filas, sel[i], sel[j]) });
+    return out.sort((x, y) => Math.abs(y.r ?? 0) - Math.abs(x.r ?? 0));
+  }, [filas, sel]);
+
+  const toggle = (id) => setSel((s) => (s.includes(id) ? s.filter((x) => x !== id) : [...s, id]));
+  const anios = [];
+  for (let i = anioActual - 5; i <= anioActual; i++) anios.push(i);
+
+  const TooltipReal = ({ active, payload, label }) => {
+    if (!active || !payload?.length) return null;
+    const f = payload[0].payload;
+    return (
+      <div className="bg-white border rounded-3 shadow-sm p-2 small">
+        <div className="fw-semibold mb-1">{f.codigo || `Semana ${label}`}</div>
+        {sel.map((k) => (
+          <div key={k} className="d-flex align-items-center gap-2">
+            <span style={{ color: POR_ID[k].color }}>●</span>
+            <span>{POR_ID[k].label}:</span>
+            <span className="fw-bold">{fmt(f[k], POR_ID[k].dec)}</span>
+          </div>
+        ))}
+      </div>
+    );
+  };
+
+  return (
+    <RequirePermission code="menu.reportes">
+      <div className="px-2 px-md-3 py-2">
+        <div className="mb-3">
+          <h1 className="fw-bold h3 mb-1 d-flex align-items-center gap-2">
+            <FiShuffle /> Gráficas correlacionadas
+          </h1>
+          <p className="text-secondary mb-0">Superpone las métricas de los reportes por semana y mide qué tanto se mueven juntas.</p>
+        </div>
+
+        <div className="card border-0 shadow-sm rounded-4 mb-3">
+          <div className="card-body p-3">
+            <div className="row g-2 align-items-end mb-3">
+              <div className="col-12 col-md-4">
+                <label className="form-label small fw-medium mb-1">Finca</label>
+                <select className="form-select form-select-sm" value={fincaUuid} onChange={(e) => setFincaUuid(e.target.value)}>
+                  <option value="">Todas las fincas</option>
+                  {fincas.map((f) => (
+                    <option key={f.uuid} value={f.uuid}>
+                      {f.nombre}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="col-6 col-md-2">
+                <label className="form-label small fw-medium mb-1">Año</label>
+                <select className="form-select form-select-sm" value={anio} onChange={(e) => setAnio(Number(e.target.value))}>
+                  {anios.map((a) => (
+                    <option key={a} value={a}>
+                      {a}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="col-6 col-md-6 d-flex justify-content-md-end">
+                <div className="form-check form-switch mb-1">
+                  <input className="form-check-input" type="checkbox" role="switch" id="corrIndice" checked={indice} onChange={(e) => setIndice(e.target.checked)} />
+                  <label className="form-check-label small" htmlFor="corrIndice">
+                    Escala común (índice 0–100)
+                  </label>
+                </div>
+              </div>
+            </div>
+            <div className="small fw-medium mb-1">Métricas a comparar</div>
+            <div className="d-flex flex-wrap gap-2">
+              {METRICAS.map((m) => {
+                const on = sel.includes(m.id);
+                return (
+                  <button
+                    key={m.id}
+                    type="button"
+                    className="btn btn-sm d-inline-flex align-items-center gap-1"
+                    style={{ border: `1px solid ${on ? m.color : "#d1d5db"}`, background: on ? `${m.color}1a` : "#fff", color: on ? m.color : "#64748b", fontWeight: on ? 600 : 400 }}
+                    onClick={() => toggle(m.id)}
+                  >
+                    <span style={{ width: 8, height: 8, borderRadius: "50%", background: on ? m.color : "#cbd5e1" }} />
+                    {m.label}
+                  </button>
+                );
+              })}
+            </div>
+          </div>
+        </div>
+
+        {error && <div className="alert alert-danger small py-2">{error}</div>}
+
+        <div className="card border-0 shadow-sm rounded-4 mb-3">
+          <div className="card-body p-3">
+            {sel.length === 0 ? (
+              <div className="text-secondary small text-center py-5">Elige al menos una métrica.</div>
+            ) : loading ? (
+              <div className="text-secondary small text-center py-5">Cargando…</div>
+            ) : (
+              <ResponsiveContainer width="100%" height={380}>
+                <LineChart data={datos} margin={{ top: 10, right: 20, left: 0, bottom: 0 }}>
+                  <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                  <XAxis dataKey="numeroSemana" tick={{ fontSize: 11 }} />
+                  <YAxis tick={{ fontSize: 11 }} domain={indice ? [0, 100] : ["auto", "auto"]} />
+                  <Tooltip content={<TooltipReal />} />
+                  <Legend wrapperStyle={{ fontSize: 12 }} />
+                  {sel.map((k) => (
+                    <Line key={k} type="monotone" dataKey={indice ? `i_${k}` : k} name={POR_ID[k].label} stroke={POR_ID[k].color} strokeWidth={2} dot={false} connectNulls />
+                  ))}
+                </LineChart>
+              </ResponsiveContainer>
+            )}
+          </div>
+        </div>
+
+        {sel.length >= 2 && !loading && (
+          <div className="row g-3">
+            <div className="col-12 col-xl-7">
+              <div className="card border-0 shadow-sm rounded-4 h-100">
+                <div className="card-body p-3">
+                  <div className="fw-semibold small mb-2">Matriz de correlación</div>
+                  <div className="table-responsive">
+                    <table className="table table-sm table-bordered small mb-0 text-center align-middle">
+                      <thead>
+                        <tr>
+                          <th />
+                          {sel.map((k) => (
+                            <th key={k} className="fw-semibold" style={{ fontSize: "0.72rem" }}>
+                              {POR_ID[k].label}
+                            </th>
+                          ))}
+                        </tr>
+                      </thead>
+                      <tbody>
+                        {sel.map((a) => (
+                          <tr key={a}>
+                            <th className="text-start fw-semibold" style={{ fontSize: "0.72rem" }}>
+                              {POR_ID[a].label}
+                            </th>
+                            {sel.map((b) => {
+                              const r = a === b ? 1 : pearson(filas, a, b).r;
+                              return (
+                                <td key={b} style={colorR(r)} title={fuerza(r)}>
+                                  {r == null ? "—" : r.toFixed(2)}
+                                </td>
+                              );
+                            })}
+                          </tr>
+                        ))}
+                      </tbody>
+                    </table>
+                  </div>
+                  <div className="form-text">1 = se mueven igual · 0 = sin relación · −1 = cuando una sube la otra baja. Correlación no implica causa.</div>
+                </div>
+              </div>
+            </div>
+            <div className="col-12 col-xl-5">
+              <div className="card border-0 shadow-sm rounded-4 h-100">
+                <div className="card-body p-3">
+                  <div className="fw-semibold small mb-2">Pares más relacionados</div>
+                  <ul className="list-unstyled small mb-0">
+                    {pares.map((p) => (
+                      <li key={`${p.a}-${p.b}`} className="d-flex align-items-center justify-content-between gap-2 py-1 border-bottom">
+                        <span>
+                          {POR_ID[p.a].label} ↔ {POR_ID[p.b].label}
+                          <span className="text-secondary"> · {fuerza(p.r)} ({p.n} sem.)</span>
+                        </span>
+                        <span className="badge rounded-pill" style={colorR(p.r)}>
+                          {p.r == null ? "—" : p.r.toFixed(2)}
+                        </span>
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              </div>
+            </div>
+          </div>
+        )}
+      </div>
+    </RequirePermission>
+  );
+}
