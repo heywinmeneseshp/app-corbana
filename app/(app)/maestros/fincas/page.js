@@ -501,139 +501,91 @@ function FincaModal({ finca, onClose, onSaved }) {
   return (
     <ModalShell title={finca ? "Editar Finca" : "Nueva Finca"} onClose={onClose} width="70vw">
       <form onSubmit={handleSubmit}>
-        <div className="mb-3">
-          <label className="form-label small fw-medium">Nombre de la finca</label>
-          <input
-            type="text"
-            required
-            className="form-control rounded-3"
-            placeholder="Ej: Finca La Esmeralda"
-            value={nombre}
-            onChange={(e) => setNombre(e.target.value)}
-          />
-        </div>
-        <div className="mb-3">
-          <label className="form-label small fw-medium">Código</label>
-          <input
-            type="text"
-            required
-            className="form-control rounded-3"
-            placeholder="Ej: F-03"
-            value={codigo}
-            onChange={(e) => setCodigo(e.target.value)}
-          />
-        </div>
-        <div className="mb-3">
-          <label className="form-label small fw-medium">Grupo de Finca (opcional)</label>
-          <select
-            className="form-select rounded-3"
-            value={grupoFincaUuid}
-            onChange={(e) => setGrupoFincaUuid(e.target.value)}
-          >
-            <option value="">Ninguno</option>
-            {grupos.map((g) => (
-              <option key={g.uuid} value={g.uuid}>
-                {g.nombre}
-              </option>
-            ))}
-          </select>
-          <div className="form-text">
-            Para fincas que en realidad son una sola dividida en varios registros: seleccionar cualquiera trae los
-            lotes y datos de todo el grupo.
+        <div className="row g-4">
+          {/* Datos de la finca */}
+          <div className="col-12 col-lg-7">
+            <div className="small fw-semibold text-uppercase text-secondary mb-2" style={{ letterSpacing: "0.04em", fontSize: "0.7rem" }}>Datos de la finca</div>
+            <div className="row g-2 mb-3">
+              <div className="col-8">
+                <label className="form-label small fw-medium mb-1">Nombre de la finca</label>
+                <input type="text" required className="form-control form-control-sm" placeholder="Ej: Finca La Esmeralda" value={nombre} onChange={(e) => setNombre(e.target.value)} />
+              </div>
+              <div className="col-4">
+                <label className="form-label small fw-medium mb-1">Código</label>
+                <input type="text" required className="form-control form-control-sm" placeholder="Ej: F-03" value={codigo} onChange={(e) => setCodigo(e.target.value)} />
+              </div>
+            </div>
+            <div className="row g-2 mb-3">
+              <div className="col-6">
+                <label className="form-label small fw-medium mb-1">Tipo de finca</label>
+                <select className="form-select form-select-sm" value={tipoAgricultura} onChange={(e) => setTipoAgricultura(e.target.value)}>
+                  <option value="CONVENCIONAL">Convencional</option>
+                  <option value="ORGANICA">Orgánica</option>
+                </select>
+              </div>
+              <div className="col-6">
+                <label className="form-label small fw-medium mb-1">Grupo de finca (opcional)</label>
+                <select className="form-select form-select-sm" value={grupoFincaUuid} onChange={(e) => setGrupoFincaUuid(e.target.value)}>
+                  <option value="">Ninguno</option>
+                  {grupos.map((g) => (
+                    <option key={g.uuid} value={g.uuid}>
+                      {g.nombre}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              <div className="col-12 form-text mt-1">
+                Orgánica: no se le pueden programar mezclas convencionales. Grupo: para una finca dividida en varios registros; seleccionar cualquiera trae los lotes y datos de todo el grupo.
+              </div>
+              {fincasHermanas.length > 0 && (
+                <div className="col-12">
+                  <div className="alert alert-info py-1 px-2 small mb-0">También comparten este grupo: {fincasHermanas.map((f) => f.nombre).join(", ")}</div>
+                </div>
+              )}
+            </div>
+            <label className="form-label small fw-medium mb-1">Coordenadas (opcional)</label>
+            <div className="row g-2">
+              <div className="col-6">
+                <input type="number" step="any" min="-90" max="90" className="form-control form-control-sm" placeholder="Latitud (ej. 7.8800)" value={latitud} onChange={(e) => setLatitud(e.target.value)} />
+              </div>
+              <div className="col-6">
+                <input type="number" step="any" min="-180" max="180" className="form-control form-control-sm" placeholder="Longitud (ej. -76.6300)" value={longitud} onChange={(e) => setLongitud(e.target.value)} />
+              </div>
+            </div>
+            <div className="form-text">Se usan para consultar el clima de la finca en Estación Meteorológica &gt; Open-Meteo.</div>
           </div>
-          {fincasHermanas.length > 0 && (
-            <div className="alert alert-info py-2 small mt-2 mb-0">
-              También comparten este grupo: {fincasHermanas.map((f) => f.nombre).join(", ")}
+
+          {/* Opciones (interruptores con su explicación) */}
+          <div className="col-12 col-lg-5">
+            <div className="small fw-semibold text-uppercase text-secondary mb-2" style={{ letterSpacing: "0.04em", fontSize: "0.7rem" }}>Opciones</div>
+            <div className="border rounded-3 bg-light-subtle">
+              {[
+                ["fincaEstado", "Activa", estado, setEstado, "Las fincas inactivas no aparecen en los selectores."],
+                ["fincaExterna", "Finca externa", esExterna, setEsExterna, "No es propia: exporta cajas a través nuestro (aparece en Programación de Corte), sin seguimiento de labores, racimos ni precipitación."],
+                ["fincaCajaNacional", "Caja nacional", requiereCajaNacional, setRequiereCajaNacional, "Debe registrar caja nacional cada semana; sin ese registro no podrá registrar racimos de la semana siguiente."],
+                ["fincaPermiteAsistencia", "Permite tomar asistencia", permiteAsistencia, setPermiteAsistencia, "Si la desmarcas, la finca no aparece en la app para marcar asistencia y se rechazan las marcaciones nuevas."],
+              ].map(([id, etiqueta, valor, setValor, ayuda], i) => (
+                <div key={id} className={`px-3 py-2 ${i ? "border-top" : ""}`}>
+                  <div className="form-check form-switch mb-0">
+                    <input type="checkbox" role="switch" className="form-check-input" id={id} checked={valor} onChange={(e) => setValor(e.target.checked)} />
+                    <label className="form-check-label small fw-medium" htmlFor={id}>
+                      {etiqueta}
+                    </label>
+                  </div>
+                  <div className="form-text mt-0" style={{ fontSize: "0.75rem" }}>{ayuda}</div>
+                </div>
+              ))}
             </div>
-          )}
-        </div>
-        <div className="mb-3">
-          <label className="form-label small fw-medium">Coordenadas (opcional)</label>
-          <div className="row g-2">
-            <div className="col-6">
-              <input
-                type="number"
-                step="any"
-                min="-90"
-                max="90"
-                className="form-control rounded-3"
-                placeholder="Latitud (ej. 7.8800)"
-                value={latitud}
-                onChange={(e) => setLatitud(e.target.value)}
-              />
-            </div>
-            <div className="col-6">
-              <input
-                type="number"
-                step="any"
-                min="-180"
-                max="180"
-                className="form-control rounded-3"
-                placeholder="Longitud (ej. -76.6300)"
-                value={longitud}
-                onChange={(e) => setLongitud(e.target.value)}
-              />
-            </div>
-          </div>
-          <div className="form-text">Se usan para consultar el clima de la finca en Estación Meteorológica &gt; Open-Meteo.</div>
-        </div>
-        <div className="form-check mb-3">
-          <input
-            type="checkbox"
-            className="form-check-input"
-            id="fincaEstado"
-            checked={estado}
-            onChange={(e) => setEstado(e.target.checked)}
-          />
-          <label className="form-check-label small" htmlFor="fincaEstado">
-            Activo
-          </label>
-        </div>
-        <div className="mb-3">
-          <label className="form-label small fw-medium mb-1">Tipo de finca</label>
-          <select className="form-select form-select-sm" value={tipoAgricultura} onChange={(e) => setTipoAgricultura(e.target.value)}>
-            <option value="CONVENCIONAL">Convencional</option>
-            <option value="ORGANICA">Orgánica</option>
-          </select>
-          <div className="form-text">A una finca orgánica no se le pueden programar mezclas convencionales.</div>
-        </div>
-        <div className="form-check mb-3">
-          <input
-            type="checkbox"
-            className="form-check-input"
-            id="fincaExterna"
-            checked={esExterna}
-            onChange={(e) => setEsExterna(e.target.checked)}
-          />
-          <label className="form-check-label small" htmlFor="fincaExterna">
-            Finca externa
-          </label>
-          <div className="form-text">
-            No es propia — exporta cajas a través nuestro (aparece en Programación de Corte) pero no le hacemos
-            seguimiento de labores, racimos, precipitación, etc. Se oculta de esos selectores.
           </div>
         </div>
-        <div className="form-check mb-3">
-          <input type="checkbox" className="form-check-input" id="fincaCajaNacional" checked={requiereCajaNacional} onChange={(e) => setRequiereCajaNacional(e.target.checked)} />
-          <label className="form-check-label small" htmlFor="fincaCajaNacional">
-            Caja nacional
-          </label>
-          <div className="form-text">Debe registrar caja nacional cada semana; sin ese registro no podrá registrar racimos de la semana siguiente.</div>
-        </div>
-        <div className="form-check mb-3">
-          <input type="checkbox" className="form-check-input" id="fincaPermiteAsistencia" checked={permiteAsistencia} onChange={(e) => setPermiteAsistencia(e.target.checked)} />
-          <label className="form-check-label small" htmlFor="fincaPermiteAsistencia">
-            Permite tomar asistencia
-          </label>
-          <div className="form-text">Si la desmarcas, la finca no aparece en la app para marcar asistencia y se rechazan las marcaciones nuevas.</div>
-        </div>
-        {error && <div className="alert alert-danger py-2 small">{error}</div>}
-        <div className="d-flex gap-2">
-          <button type="button" className="btn btn-outline-secondary btn-sm rounded-3 flex-grow-1 d-flex align-items-center justify-content-center gap-1" onClick={onClose}>
+
+        {error && <div className="alert alert-danger py-2 small mt-3 mb-0">{error}</div>}
+        <div className="d-flex justify-content-end gap-2 mt-4 pt-3 border-top">
+          <button type="button" className="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1 px-3" onClick={onClose}>
             <FiX /> Cancelar
           </button>
-          <button type="submit" disabled={saving} className="btn btn-brand btn-sm rounded-3 flex-grow-1 d-flex align-items-center justify-content-center gap-1">
-            <FiSave /> {saving ? "Guardando..." : "Guardar Finca"}
+          <button type="submit" disabled={saving} className="btn btn-brand btn-sm d-flex align-items-center gap-1 px-3">
+            <FiSave /> {saving ? "Guardando..." : "Guardar finca"}
           </button>
         </div>
       </form>
