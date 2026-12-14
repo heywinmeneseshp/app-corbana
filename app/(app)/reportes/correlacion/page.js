@@ -403,19 +403,20 @@ export default function CorrelacionPage() {
                     <div className="text-uppercase fw-semibold text-secondary mb-2" style={{ fontSize: "0.68rem", letterSpacing: "0.04em" }}>
                       {grupo}
                     </div>
-                    <div className="d-flex flex-wrap gap-1">
+                    {/* Todas las métricas del mismo ancho (cuadrícula de columnas iguales). */}
+                    <div style={{ display: "grid", gridTemplateColumns: "repeat(auto-fill, minmax(175px, 1fr))", gap: 4 }}>
                       {lista.map((m) => {
                         const on = sel.includes(m.id);
                         return (
                           <div
                             key={m.id}
-                            className="d-inline-flex align-items-center rounded-pill"
+                            className="d-flex align-items-center rounded-pill"
                             style={{ border: `1px solid ${on ? m.color : "#d1d5db"}`, background: on ? `${m.color}14` : "#fff", overflow: "hidden" }}
                           >
                             <button
                               type="button"
-                              className="btn btn-sm border-0 d-inline-flex align-items-center gap-1"
-                              style={{ fontSize: "0.75rem", padding: "2px 9px", color: on ? m.color : "#64748b", fontWeight: on ? 600 : 400, background: "transparent" }}
+                              className="btn btn-sm border-0 d-flex align-items-center gap-1 flex-grow-1 text-start text-truncate"
+                              style={{ minWidth: 0, fontSize: "0.75rem", padding: "2px 9px", color: on ? m.color : "#64748b", fontWeight: on ? 600 : 400, background: "transparent" }}
                               onClick={() => toggle(m.id)}
                             >
                               <span style={{ width: 7, height: 7, borderRadius: "50%", background: on ? m.color : "#cbd5e1" }} />
