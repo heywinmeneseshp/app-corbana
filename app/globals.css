@@ -548,3 +548,18 @@ html, body { overflow-x: hidden; }
   outline-offset: 1px;
   box-shadow: none;
 }
+
+/* Pestañas principales de una página: ocupan todo el ancho del contenedor, todas del mismo ancho (como Reportes). */
+.nav.pestanas-pagina {
+  display: grid;
+  grid-auto-flow: column;
+  grid-auto-columns: 1fr;
+  width: 100%;
+  overflow-x: auto;
+}
+.nav.pestanas-pagina .nav-item,
+.nav.pestanas-pagina .nav-link {
+  width: 100%;
+  justify-content: center;
+  white-space: nowrap;
+}

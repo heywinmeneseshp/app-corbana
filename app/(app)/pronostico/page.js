@@ -1591,7 +1591,7 @@ export default function PronosticoPage() {
   return (
     <RequirePermission code="menu.pronostico">
       <div className="px-2 px-md-3 py-2">
-        <ul className="nav nav-pills gap-1 mb-3">
+        <ul className="nav nav-pills pestanas-pagina mt-2 mb-3">
           {pestanas.map((p) => (
             <li key={p.key} className="nav-item">
               <button type="button" className={`nav-link btn-sm py-1 px-3 ${vista === p.key ? "active" : ""}`} onClick={() => setVista(p.key)}>
