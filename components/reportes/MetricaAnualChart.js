@@ -86,6 +86,8 @@ export default function MetricaAnualChart({
   referenceLineAt,
   rankingArrayField,
   tablaHectareas = false,
+  // Muestra un check "Con fincas externas": al quitarlo se ocultan las líneas, el dato anual y las filas de las externas.
+  checkExternas = false,
   rankingMetricKey,
   rankingUnit,
   rankingMostrarParticipacion = false,
@@ -331,6 +333,10 @@ export default function MetricaAnualChart({
   }, [rankingMostrarParticipacion, rankingSinOrdenar, rankingPorHectareaKey, rankingMetricKey, variacionSemanalPorFinca, totalRanking, data]);
 
   const [sortRanking, setSortRanking] = useState({ field: "metrica", dir: "desc" });
+  const [conExternas, setConExternas] = useState(true);
+  const verExternas = !checkExternas || conExternas;
+  // Líneas extra de externas (key con "Externas"/"Total") se ocultan sin el check.
+  const filtrarExtra = (lista) => (verExternas ? lista : lista.filter((l) => !/externas|total/i.test(l.key)));
   function handleSortRanking(field) {
     setSortRanking((prev) => (prev.field === field ? { field, dir: prev.dir === "asc" ? "desc" : "asc" } : { field, dir: "desc" }));
   }
@@ -398,7 +404,7 @@ export default function MetricaAnualChart({
     } else {
       const datos = filtrarSemanas(puntos, rangoSemanas);
       const extras = [
-        ...(metricaSel?.lineasExtra || []).map((l) => [l.key, l.name]),
+        ...filtrarExtra(metricaSel?.lineasExtra || []).map((l) => [l.key, l.name]),
         ["cajas", "Cajas"],
         ["racimosCortados", "Racimos cosechados"],
       ].filter(([k], i, arr) => k !== metricKey && arr.findIndex(([x]) => x === k) === i && datos.some((p) => p[k] != null));
@@ -429,7 +435,7 @@ export default function MetricaAnualChart({
   // visible (con marcas parejas); el resto (Cajas, Ratio) conserva su eje.
   const ajustarEje = arrayField === "aprovechamientoAnual";
   // Líneas adicionales de la métrica (ej. cajas de fincas externas y total), en el mismo gráfico.
-  const lineasExtra = metricaSel?.lineasExtra || [];
+  const lineasExtra = filtrarExtra(metricaSel?.lineasExtra || []);
   const ejeSimple = ajustarEje
     ? ejeAjustado(filtrarSemanas(puntos, rangoSemanas).flatMap((p) => [p[metricKey], ...lineasExtra.map((l) => p[l.key])]))
     : null;
@@ -507,7 +513,15 @@ export default function MetricaAnualChart({
                     {metricaSel?.unidadPromedio ? ` ${metricaSel.unidadPromedio}` : ""}
                   </span>
                 )}
-                {!modoComparacion && metricaSel?.promedioExtra && data?.[metricaSel.promedioExtra.campo] != null && (
+                {checkExternas && !modoComparacion && (
+                  <div className="form-check form-switch mb-0 small text-nowrap">
+                    <input className="form-check-input" type="checkbox" role="switch" id="chkConExternas" checked={conExternas} onChange={(e) => setConExternas(e.target.checked)} />
+                    <label className="form-check-label text-secondary" htmlFor="chkConExternas">
+                      Con fincas externas
+                    </label>
+                  </div>
+                )}
+                {verExternas && !modoComparacion && metricaSel?.promedioExtra && data?.[metricaSel.promedioExtra.campo] != null && (
                   <span className="small text-secondary text-nowrap" title="Total de cajas de las externas en el año ÷ cajas por hectárea global de las fincas propias">
                     {metricaSel.promedioExtra.etiqueta}:{" "}
                     <strong style={{ color: "#ea580c" }}>
@@ -764,7 +778,7 @@ export default function MetricaAnualChart({
 
         {/* Hectáreas por finca (Reportes → Hectáreas): propias con su área real, externas estimadas con regla de tres sobre cajas. */}
         {tablaHectareas && !modoComparacion && data?.rankingHectareas?.length > 0 && (() => {
-          const filasHa = data.rankingHectareas;
+          const filasHa = verExternas ? data.rankingHectareas : data.rankingHectareas.filter((f) => !f.externa);
           const totalHa = filasHa.reduce((t, f) => t + (f.hectareas || 0), 0);
           const totalProp = filasHa.filter((f) => !f.externa).reduce((t, f) => t + (f.hectareas || 0), 0);
           const totalUlt = filasHa.reduce((t, f) => t + (f.hectareasUltimaSemana || 0), 0);
