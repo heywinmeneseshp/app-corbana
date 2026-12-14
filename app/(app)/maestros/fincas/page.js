@@ -201,7 +201,7 @@ export default function FincasPage() {
 
       <div className="card border-0 rounded-4 overflow-hidden" style={{ boxShadow: "0 1px 3px rgba(0,0,0,.06)" }}>
         <div className="table-responsive">
-          <table className="table table-hover mb-0 align-middle tabla-compacta">
+          <table className="table table-hover mb-0 align-middle tabla-compacta tabla-centrada">
             <thead>
               <tr className="table-light small text-secondary" style={{ borderBottom: "1px solid #e9ecef" }}>
                 <th className="fw-medium" style={{ width: "2.5rem" }}>
@@ -212,7 +212,7 @@ export default function FincasPage() {
                     onChange={toggleSelectAll}
                   />
                 </th>
-                <th className="fw-medium">Finca</th>
+                <th className="fw-medium text-center">Finca</th>
                 <th className="fw-medium text-center">
                   <button
                     type="button"
@@ -223,9 +223,9 @@ export default function FincasPage() {
                     Coordenadas
                   </button>
                 </th>
-                <th className="fw-medium text-end">Área bruta (Ha)</th>
-                <th className="fw-medium text-end">En producción (Ha)</th>
-                <th className="fw-medium text-end">Fumigación (Ha)</th>
+                <th className="fw-medium text-center">Área bruta (Ha)</th>
+                <th className="fw-medium text-center">En producción (Ha)</th>
+                <th className="fw-medium text-center">Fumigación (Ha)</th>
                 <th className="fw-medium text-center">Plot</th>
                 <th className="fw-medium text-center">Acciones</th>
                 <th className="fw-medium text-center">Estado</th>
@@ -258,7 +258,7 @@ export default function FincasPage() {
                       />
                     </td>
                     <td>
-                      <p className="fw-medium mb-0 d-flex align-items-center gap-2 text-nowrap">
+                      <p className="fw-medium mb-0 d-flex align-items-center justify-content-center gap-2 text-nowrap">
                         {finca.nombre}
                         <span className="small text-secondary fw-normal">{finca.codigo}</span>
                         {finca.esExterna && (
@@ -287,13 +287,13 @@ export default function FincasPage() {
                         <span className="text-secondary">—</span>
                       )}
                     </td>
-                    <td className="text-end small text-nowrap" title={`Suma de los ${finca.totalLotes ?? 0} lote(s) activos`}>
+                    <td className="text-center small text-nowrap" title={`Suma de los ${finca.totalLotes ?? 0} lote(s) activos`}>
                       {Number(finca.areaTotal) > 0 ? Number(finca.areaTotal).toLocaleString("es", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ""}
                     </td>
-                    <td className="text-end small text-nowrap" title="Suma de la última área en producción registrada de cada lote activo">
+                    <td className="text-center small text-nowrap" title="Suma de la última área en producción registrada de cada lote activo">
                       {Number(finca.areaProduccion) > 0 ? Number(finca.areaProduccion).toLocaleString("es", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ""}
                     </td>
-                    <td className="text-end small text-nowrap" title="Suma del área de fumigación de cada lote activo">
+                    <td className="text-center small text-nowrap" title="Suma del área de fumigación de cada lote activo">
                       {Number(finca.areaFumigacion) > 0 ? Number(finca.areaFumigacion).toLocaleString("es", { minimumFractionDigits: 2, maximumFractionDigits: 2 }) : ""}
                     </td>
                     <td className="text-center">

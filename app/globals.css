@@ -493,3 +493,11 @@ html, body { overflow-x: hidden; }
     font-size: 12px;
   }
 }
+
+/* Tabla con todo el contenido centrado (encabezados y celdas, incluidos los grupos de botones). */
+.tabla-centrada > :not(caption) > * > * {
+  text-align: center;
+}
+.tabla-centrada td > .d-flex {
+  justify-content: center;
+}
