@@ -65,7 +65,7 @@ export default function CajaNacionalPage() {
     (a, l) => ({ cajas: a.cajas + Number(l.cantidad), neto: a.neto + Number(l.cantidad) * (cajaDe(l.cajaUuid)?.pesoNeto || 0) }),
     { cajas: 0, neto: 0 },
   );
-  const faltan = [!fincaUuid && "finca", !fecha && "fecha", !semanaUuid && "semana", lineasValidas.length === 0 && "al menos una caja con cantidad"].filter(Boolean);
+  const faltan = [!semanaUuid && "semana", !fincaUuid && "finca", !fecha && "fecha", lineasValidas.length === 0 && "al menos una caja con cantidad"].filter(Boolean);
 
   async function registrar() {
     setGuardando(true);
@@ -108,79 +108,100 @@ export default function CajaNacionalPage() {
         {mensaje && <div className="alert alert-success py-2 small">{mensaje}</div>}
 
         {puedeCrear && (
-          <div className="card border-0 shadow-sm rounded-3 p-3 mb-3">
-            {/* Todo en una grilla de 12 columnas con anchos acotados: finca y fecha arriba; debajo, una fila por caja. */}
-            <div style={{ maxWidth: 860 }}>
-              <div className="row g-2 mb-3">
-                <div className="col-12 col-md-5">
+          <>
+            {/* Mismo estilo que Registro de racimos: «Información general» y luego las cajas, con barra de acciones abajo. */}
+            <div className="card border-0 shadow-sm rounded-4 p-4 mb-3">
+              <h6 className="fw-bold mb-3">Información general</h6>
+              <div className="row g-3">
+                <div className="col-12 col-md-4">
+                  <label className="form-label small fw-medium mb-1">Semana <span className="text-danger">*</span></label>
+                  <select className="form-select form-select-sm rounded-3" value={semanaUuid} onChange={(e) => setSemanaUuid(e.target.value)}>
+                    <option value="">Selecciona una semana</option>
+                    {semanas.map((x) => (
+                      <option key={x.uuid} value={x.uuid}>{x.codigo}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="col-12 col-md-4">
                   <label className="form-label small fw-medium mb-1">Finca <span className="text-danger">*</span></label>
-                  <select className="form-select form-select-sm" value={fincaUuid} onChange={(e) => setFincaUuid(e.target.value)}>
+                  <select className="form-select form-select-sm rounded-3" value={fincaUuid} onChange={(e) => setFincaUuid(e.target.value)}>
                     <option value="">Selecciona una finca</option>
                     {fincas.map((f) => (
                       <option key={f.uuid} value={f.uuid}>{f.nombre}</option>
                     ))}
                   </select>
                 </div>
-                <div className="col-6 col-md-3">
+                <div className="col-12 col-md-4">
                   <label className="form-label small fw-medium mb-1">Fecha <span className="text-danger">*</span></label>
-                  <input type="date" className="form-control form-control-sm" value={fecha} onChange={(e) => setFecha(e.target.value)} />
-                </div>
-                <div className="col-6 col-md-3">
-                  <label className="form-label small fw-medium mb-1">Semana <span className="text-danger">*</span></label>
-                  <select className="form-select form-select-sm" value={semanaUuid} onChange={(e) => setSemanaUuid(e.target.value)}>
-                    <option value="">Selecciona</option>
-                    {semanas.map((x) => (
-                      <option key={x.uuid} value={x.uuid}>{x.codigo}</option>
-                    ))}
-                  </select>
+                  <input type="date" className="form-control form-control-sm rounded-3" value={fecha} onChange={(e) => setFecha(e.target.value)} />
                 </div>
               </div>
+            </div>
 
-              <div className="row g-2 small text-secondary fw-medium d-none d-md-flex mb-1">
-                <div className="col-md-6">Caja</div>
-                <div className="col-md-3">Cantidad</div>
-                <div className="col-md-2 text-end">Kg netos</div>
+            <div className="card border-0 shadow-sm rounded-4 p-4">
+              <h6 className="fw-bold text-success mb-1">Cajas y cantidades</h6>
+              <p className="text-secondary small mb-3">Ingresa las cajas nacionales y la cantidad de cada una.</p>
+              <div className="table-responsive">
+                <table className="table align-middle mb-0">
+                  <thead>
+                    <tr className="small text-secondary">
+                      <th>#</th>
+                      <th style={{ minWidth: "12rem" }}>Caja</th>
+                      <th style={{ minWidth: "8rem" }}>Cantidad</th>
+                      <th className="text-end" style={{ minWidth: "7rem" }}>Kg netos</th>
+                      <th className="text-end" style={{ width: 48 }} />
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {lineas.map((l, idx) => {
+                      const c = cajaDe(l.cajaUuid);
+                      return (
+                        <tr key={l.key}>
+                          <td className="small text-secondary">{idx + 1}</td>
+                          <td>
+                            <select className="form-select form-select-sm rounded-3" value={l.cajaUuid} onChange={(e) => setLineas((ls) => ls.map((x) => (x.key === l.key ? { ...x, cajaUuid: e.target.value } : x)))}>
+                              <option value="">Selecciona</option>
+                              {cajas.map((cj) => (
+                                <option key={cj.uuid} value={cj.uuid}>{cj.nombre} ({kg(cj.pesoNeto)} kg neto)</option>
+                              ))}
+                            </select>
+                          </td>
+                          <td>
+                            <input type="number" min={1} className="form-control form-control-sm rounded-3" value={l.cantidad} onChange={(e) => setLineas((ls) => ls.map((x) => (x.key === l.key ? { ...x, cantidad: e.target.value } : x)))} />
+                          </td>
+                          <td className="text-end small">{c && Number(l.cantidad) > 0 ? kg(Number(l.cantidad) * c.pesoNeto) : "—"}</td>
+                          <td className="text-end">
+                            <button type="button" className="btn btn-link btn-sm text-danger p-0" title="Quitar línea" disabled={lineas.length === 1} onClick={() => setLineas((ls) => ls.filter((x) => x.key !== l.key))}>
+                              <FiTrash2 />
+                            </button>
+                          </td>
+                        </tr>
+                      );
+                    })}
+                  </tbody>
+                </table>
               </div>
-              {lineas.map((l) => {
-                const c = cajaDe(l.cajaUuid);
-                return (
-                  <div key={l.key} className="row g-2 align-items-center mb-2">
-                    <div className="col-12 col-md-6">
-                      <select className="form-select form-select-sm" value={l.cajaUuid} onChange={(e) => setLineas((ls) => ls.map((x) => (x.key === l.key ? { ...x, cajaUuid: e.target.value } : x)))}>
-                        <option value="">Selecciona una caja</option>
-                        {cajas.map((cj) => (
-                          <option key={cj.uuid} value={cj.uuid}>{cj.nombre} ({kg(cj.pesoNeto)} kg neto)</option>
-                        ))}
-                      </select>
-                    </div>
-                    <div className="col-5 col-md-3">
-                      <input type="number" min={1} placeholder="Cantidad" className="form-control form-control-sm" value={l.cantidad} onChange={(e) => setLineas((ls) => ls.map((x) => (x.key === l.key ? { ...x, cantidad: e.target.value } : x)))} />
-                    </div>
-                    <div className="col-5 col-md-2 text-end small">{c && Number(l.cantidad) > 0 ? `${kg(Number(l.cantidad) * c.pesoNeto)} kg` : "—"}</div>
-                    <div className="col-2 col-md-1 text-end">
-                      <button type="button" className="btn btn-link btn-sm text-danger p-0" title="Quitar línea" disabled={lineas.length === 1} onClick={() => setLineas((ls) => ls.filter((x) => x.key !== l.key))}>
-                        <FiTrash2 />
-                      </button>
-                    </div>
-                  </div>
-                );
-              })}
-              <button type="button" className="btn btn-link btn-sm text-decoration-none px-0 d-inline-flex align-items-center gap-1" onClick={() => setLineas((ls) => [...ls, nuevaLinea()])}>
+              <button type="button" className="btn btn-link btn-sm text-decoration-none d-inline-flex align-items-center gap-1 px-0 mt-2" style={{ width: "fit-content" }} onClick={() => setLineas((ls) => [...ls, nuevaLinea()])}>
                 <FiPlus /> Agregar otra caja
               </button>
             </div>
 
-            <div className="d-flex flex-wrap align-items-center gap-3 border-top pt-2 mt-2">
-              <span className="small text-secondary">Total: <strong className="text-dark">{num(total.cajas)}</strong> cajas · <strong className="text-dark">{kg(total.neto)}</strong> kg netos</span>
-              {faltan.length > 0 && <span className="small text-warning">Falta: {faltan.join(", ")}</span>}
-              <button type="button" className="btn btn-brand btn-sm rounded-3 ms-auto d-flex align-items-center gap-1" disabled={faltan.length > 0 || guardando} onClick={registrar}>
-                <FiSave /> {guardando ? "Registrando..." : "Registrar"}
-              </button>
+            {faltan.length > 0 && <div className="alert alert-warning py-2 small mt-3 mb-0">Falta completar: {faltan.join(", ")}.</div>}
+            <div className="card border-0 shadow-sm rounded-4 px-3 py-2 mt-3 mb-4 d-flex flex-row flex-wrap align-items-center gap-2 position-sticky bg-white" style={{ bottom: 8, zIndex: 5 }}>
+              <span className="small fw-medium text-success">Total</span>
+              <span className="fs-5 fw-bold">{num(total.cajas)}</span>
+              <span className="small text-secondary">cajas · {kg(total.neto)} kg netos</span>
+              <div className="ms-auto d-flex gap-2">
+                <button type="button" className="btn btn-outline-secondary btn-sm rounded-3" onClick={() => setLineas([nuevaLinea()])}>Limpiar</button>
+                <button type="button" className="btn btn-brand btn-sm rounded-3 d-flex align-items-center gap-1" disabled={faltan.length > 0 || guardando} onClick={registrar}>
+                  <FiSave /> {guardando ? "Registrando..." : "Registrar"}
+                </button>
+              </div>
             </div>
-          </div>
+          </>
         )}
 
-        <div className="card border-0 shadow-sm rounded-3">
+        <div className="card border-0 shadow-sm rounded-4">
           <form
             className="p-3 pb-2 row g-2 align-items-end"
             onSubmit={(e) => {
