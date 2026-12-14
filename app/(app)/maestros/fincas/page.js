@@ -201,7 +201,7 @@ export default function FincasPage() {
 
       <div className="card border-0 rounded-4 overflow-hidden" style={{ boxShadow: "0 1px 3px rgba(0,0,0,.06)" }}>
         <div className="table-responsive">
-          <table className="table table-hover mb-0 align-middle">
+          <table className="table table-hover mb-0 align-middle tabla-compacta">
             <thead>
               <tr className="table-light small text-secondary" style={{ borderBottom: "1px solid #e9ecef" }}>
                 <th className="fw-medium" style={{ width: "2.5rem" }}>
@@ -258,8 +258,9 @@ export default function FincasPage() {
                       />
                     </td>
                     <td>
-                      <p className="fw-medium mb-0 d-flex align-items-center gap-2">
+                      <p className="fw-medium mb-0 d-flex align-items-center gap-2 text-nowrap">
                         {finca.nombre}
+                        <span className="small text-secondary fw-normal">{finca.codigo}</span>
                         {finca.esExterna && (
                           <span className="small text-secondary" title="No es propia — sin seguimiento de labores/racimos/lluvias">
                             · Externa
@@ -271,7 +272,6 @@ export default function FincasPage() {
                           </span>
                         )}
                       </p>
-                      <p className="small text-secondary mb-0">Código: {finca.codigo}</p>
                     </td>
                     <td className="text-center small text-nowrap">
                       {finca.latitud != null && finca.longitud != null ? (

@@ -482,7 +482,14 @@ html, body { overflow-x: hidden; }
     font-size: 12px;
     line-height: 1.25;
   }
-  .tabla-compacta .celda-acciones .btn {
-    padding: 0 2px;
+  .tabla-compacta .celda-acciones .btn,
+  .tabla-compacta td .btn-link,
+  .tabla-compacta td .btn-sm {
+    padding: 0 3px;
+    font-size: 12px;
+  }
+  .tabla-compacta td p,
+  .tabla-compacta td .small {
+    font-size: 12px;
   }
 }
