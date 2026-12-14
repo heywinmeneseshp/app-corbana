@@ -258,7 +258,7 @@ export default function FincasPage() {
                       />
                     </td>
                     <td style={{ textAlign: "left" }}>
-                      <p className="fw-medium mb-0 d-flex align-items-center gap-2 text-nowrap">
+                      <p className="fw-medium mb-0 d-flex align-items-center justify-content-start gap-2 text-nowrap">
                         {finca.nombre}
                         <span className="small text-secondary fw-normal">{finca.codigo}</span>
                         {finca.esExterna && (
