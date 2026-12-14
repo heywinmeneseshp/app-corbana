@@ -252,35 +252,6 @@ export default function RegistrarEmbolsePage() {
                         Embolse prematuro
                       </label>
                     </div>
-                    {prematuro && (() => {
-                      const actual = semanas.find((s) => s.uuid === semanaEmbolseUuid);
-                      if (!actual) return <div className="small text-secondary mt-1">Selecciona la semana en que se hizo el embolse (semana cero).</div>;
-                      const d = new Date(`${String(actual.fechaInicio).slice(0, 10)}T12:00:00Z`);
-                      d.setUTCDate(d.getUTCDate() + 7);
-                      const sig = semanas.find((s) => String(s.fechaInicio).slice(0, 10) === d.toISOString().slice(0, 10));
-                      return (
-                        <div className="small text-secondary mt-1 d-flex align-items-center gap-1">
-                          Se hizo en la {actual.codigo} (semana cero) y se registrará con la cinta y semana de embolse{" "}
-                          {sig ? (
-                            <>
-                              <strong>{sig.codigo}</strong>
-                              {sig.color && (
-                                <span className="d-inline-flex align-items-center gap-1">
-                                  <span
-                                    className="d-inline-block rounded-circle"
-                                    style={{ width: 12, height: 12, backgroundColor: COLOR_HEX[sig.color] || "#94a3b8", border: "1px solid #94a3b8" }}
-                                  />
-                                  {sig.color}
-                                </span>
-                              )}
-                            </>
-                          ) : (
-                            <strong>de la semana siguiente</strong>
-                          )}
-                          .
-                        </div>
-                      );
-                    })()}
                   </div>
                   <div className="col-12 col-md-4">
                     <label className="form-label small fw-medium">
@@ -327,6 +298,37 @@ export default function RegistrarEmbolsePage() {
                       value={fechaRegistro}
                       onChange={(e) => setFechaRegistro(e.target.value)}
                     />
+                  </div>
+                  <div className="col-12 mt-1">
+                    {prematuro && (() => {
+                      const actual = semanas.find((s) => s.uuid === semanaEmbolseUuid);
+                      if (!actual) return <div className="small text-secondary ">Selecciona la semana en que se hizo el embolse (semana cero).</div>;
+                      const d = new Date(`${String(actual.fechaInicio).slice(0, 10)}T12:00:00Z`);
+                      d.setUTCDate(d.getUTCDate() + 7);
+                      const sig = semanas.find((s) => String(s.fechaInicio).slice(0, 10) === d.toISOString().slice(0, 10));
+                      return (
+                        <div className="small text-secondary mt-1 d-flex align-items-center gap-1">
+                          Se hizo en la {actual.codigo} (semana cero) y se registrará con la cinta y semana de embolse{" "}
+                          {sig ? (
+                            <>
+                              <strong>{sig.codigo}</strong>
+                              {sig.color && (
+                                <span className="d-inline-flex align-items-center gap-1">
+                                  <span
+                                    className="d-inline-block rounded-circle"
+                                    style={{ width: 12, height: 12, backgroundColor: COLOR_HEX[sig.color] || "#94a3b8", border: "1px solid #94a3b8" }}
+                                  />
+                                  {sig.color}
+                                </span>
+                              )}
+                            </>
+                          ) : (
+                            <strong>de la semana siguiente</strong>
+                          )}
+                          .
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               </div>
