@@ -30,46 +30,66 @@ export default function ReportesTabs() {
   const visibles = TABS.filter((t) => hasPermission(t.permCode));
   if (visibles.length < 2) return null;
 
-  // Pestañas con subrayado: la activa en verde; las demás en gris que se resalta al pasar el mouse.
+  // Control segmentado: fondo gris suave, todas del mismo ancho; la activa en blanco con texto verde y sombra (se distingue
+  // del hover, que solo tiñe de verde claro). Con scroll horizontal si no caben.
   return (
-    <div className="reportes-tabs mb-2" style={{ display: "grid", gridAutoFlow: "column", gridAutoColumns: "1fr", boxShadow: "inset 0 -1px 0 #e2e8f0", gap: 0, overflowX: "auto", overflowY: "hidden", scrollbarWidth: "thin" }}>
+    <nav className="reportes-tabs mb-3" aria-label="Vistas de reportes">
       {visibles.map((t) => {
         const activo = pathname === t.href;
         return (
           <Link
             key={t.href}
             href={t.href}
-            className={`reportes-tab d-flex align-items-center justify-content-center gap-1 px-2 py-1 small text-nowrap text-decoration-none ${activo ? "activo" : ""}`}
+            className={`reportes-tab ${activo ? "activo" : ""}`}
             aria-current={activo ? "page" : undefined}
+            title={t.label}
           >
-            <t.icon size={13} /> {t.label}
+            <t.icon size={14} className="flex-shrink-0" />
+            <span>{t.label}</span>
           </Link>
         );
       })}
       <style jsx global>{`
+        .reportes-tabs {
+          display: grid;
+          grid-auto-flow: column;
+          grid-auto-columns: 1fr;
+          gap: 4px;
+          padding: 4px;
+          background: #f1f5f9;
+          border: 1px solid #e2e8f0;
+          border-radius: 12px;
+          overflow-x: auto;
+          scrollbar-width: thin;
+        }
         .reportes-tab {
-          color: #64748b;
-          border-bottom: 2px solid transparent;
-          transition: color 0.15s ease, background-color 0.15s ease, border-color 0.15s ease;
-        }
-        /* Centradas; con margen automático (y no justify-content) para que, si no caben, el scroll no corte las primeras. */
-        a.reportes-tab:first-of-type {
-          margin-left: auto;
-        }
-        a.reportes-tab:last-of-type {
-          margin-right: auto;
+          display: flex;
+          align-items: center;
+          justify-content: center;
+          gap: 6px;
+          padding: 6px 12px;
+          border-radius: 8px;
+          font-size: 0.8125rem;
+          color: #475569;
+          white-space: nowrap;
+          text-decoration: none;
+          transition: background-color 0.15s ease, color 0.15s ease, box-shadow 0.15s ease;
         }
         .reportes-tab:hover {
-          color: #fff;
-          background: #166534;
+          background: #dcfce7;
+          color: #166534;
         }
         .reportes-tab.activo {
-          color: #fff;
-          background: #166534;
+          background: #fff;
+          color: #166534;
           font-weight: 600;
-          border-bottom-color: #166534;
+          box-shadow: 0 1px 3px rgba(15, 23, 42, 0.12), inset 0 -2px 0 #16a34a;
+        }
+        .reportes-tab:focus-visible {
+          outline: 2px solid #16a34a;
+          outline-offset: 1px;
         }
       `}</style>
-    </div>
+    </nav>
   );
 }
