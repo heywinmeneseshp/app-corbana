@@ -482,6 +482,14 @@ export default function MetricaAnualChart({
               />
             </div>
           )}
+          {checkExternas && !modoComparacion && (
+            <div className="form-check mb-2 ms-2">
+              <input type="checkbox" className="form-check-input" id="chkConExternas" checked={conExternas} onChange={(e) => setConExternas(e.target.checked)} />
+              <label className="form-check-label small" htmlFor="chkConExternas">
+                Con fincas externas
+              </label>
+            </div>
+          )}
           {graficoPorHa && (
             <div className="form-check mb-2 ms-2">
               <input type="checkbox" className="form-check-input" id="ver-por-ha" checked={verPorHa} onChange={(e) => setVerPorHa(e.target.checked)} />
@@ -512,14 +520,6 @@ export default function MetricaAnualChart({
                     Promedio: <strong className="text-dark">{promedioVisible.toLocaleString("es", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}</strong>
                     {metricaSel?.unidadPromedio ? ` ${metricaSel.unidadPromedio}` : ""}
                   </span>
-                )}
-                {checkExternas && !modoComparacion && (
-                  <div className="form-check form-switch mb-0 small text-nowrap">
-                    <input className="form-check-input" type="checkbox" role="switch" id="chkConExternas" checked={conExternas} onChange={(e) => setConExternas(e.target.checked)} />
-                    <label className="form-check-label text-secondary" htmlFor="chkConExternas">
-                      Con fincas externas
-                    </label>
-                  </div>
                 )}
                 {verExternas && !modoComparacion && metricaSel?.promedioExtra && data?.[metricaSel.promedioExtra.campo] != null && (
                   <span className="small text-secondary text-nowrap" title="Total de cajas de las externas en el año ÷ cajas por hectárea global de las fincas propias">
