@@ -196,7 +196,9 @@ export default function MetricaAnualChart({
   const modoComparacion = seriesList.length > 1;
 
   // En las páginas con varias métricas la semana elegida se resalta con una línea vertical (no hay ranking que variar).
-  const semanaResaltada = metricas ? semanas.find((x) => x.uuid === semanaUuid) : null;
+  // Con ranking visible la semana sirve para la variación del ranking (como en las páginas de una sola métrica).
+  const conRanking = !!rankingArrayField && !metricaSel?.ocultarRanking;
+  const semanaResaltada = metricas && !conRanking ? semanas.find((x) => x.uuid === semanaUuid) : null;
   const marcaSemana =
     semanaResaltada && seriesList.some((x) => x.anio === semanaResaltada.anio) ? (
       <ReferenceLine x={semanaResaltada.numeroSemana} stroke="#64748b" strokeDasharray="4 3" label={{ value: semanaResaltada.codigo, position: "top", fontSize: 10, fill: "#64748b" }} />
@@ -383,7 +385,7 @@ export default function MetricaAnualChart({
           <SelectorCanastas fincas={fincas} anioOpciones={anioOpciones} canastas={canastas} onChange={setCanastas} />
           {!modoComparacion && (
             <div>
-              <label className="form-label small fw-medium mb-1">{metricas ? "Semana (resaltar)" : "Semana (para variación)"}</label>
+              <label className="form-label small fw-medium mb-1">{metricas && !conRanking ? "Semana (resaltar)" : "Semana (para variación)"}</label>
               <SemanaAutocomplete
                 semanas={semanas}
                 value={semanaUuid}
@@ -499,7 +501,7 @@ export default function MetricaAnualChart({
         )}
         </CollapsibleCard>
 
-        {!modoComparacion && ranking.length > 0 && (
+        {!modoComparacion && conRanking && ranking.length > 0 && (
           <CollapsibleCard
             titulo={`Ranking de fincas — ${seriesList[0]?.anio}`}
             subtitulo={
