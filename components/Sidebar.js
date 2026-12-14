@@ -79,6 +79,7 @@ const NAV = [
     items: [
       { key: "fincas", label: "Fincas", icon: GiFarmTractor, permKey: "fincas", href: "/maestros/fincas" },
       { key: "productos", label: "Productos", icon: FiBox, permKey: "productos", href: "/maestros/productos" },
+      { key: "cajasNacionales", label: "Cajas nacionales", icon: FiBox, permKey: "cajasNacionales", href: "/maestros/cajas-nacionales" },
       { key: "gruposFinca", label: "Grupos de Finca", icon: GiFarmTractor, permKey: "gruposFinca", href: "/maestros/grupos-finca" },
       { key: "transportadoras", label: "Transportadoras", icon: FiTruck, permKey: "transportadoras", href: "/maestros/transportadoras" },
       { key: "sanidadPistas", label: "Pistas", icon: FiSend, permKey: "sanidadPistas", href: "/sanidad-vegetal/pistas" },
@@ -171,6 +172,7 @@ const NAV = [
   { type: "link", key: "sanidadInformeIca", label: "Informe ICA", icon: FiFileText, permKey: "sanidadComprobantesAspersion", href: "/sanidad-vegetal/informe-ica" },
   { type: "link", key: "programacionCorte", label: "Programación de Corte", icon: GiScissors, permKey: "programacionCorte", href: "/programacion-corte" },
   { type: "link", key: "precalibracion", label: "Precalibración", icon: GiWeightScale, permKey: "precalibracion", href: "/precalibracion" },
+  { type: "link", key: "cajaNacional", label: "Caja nacional", icon: FiBox, permKey: "cajaNacional", href: "/caja-nacional" },
   {
     type: "section",
     key: "colaboradoresMenu",
@@ -497,6 +499,8 @@ export default function Sidebar() {
       pronostico: hasPermission("menu.pronostico"),
       programacionCorte: hasPermission("menu.programacion_corte"),
       precalibracion: hasPermission("menu.precalibracion"),
+      cajaNacional: hasPermission("menu.caja_nacional"),
+      cajasNacionales: hasPermission("menu.maestros.cajas_nacionales"),
       asistencia: hasPermission("menu.asistencia"),
       colaboradoresMenu: hasPermission("menu.maestros.colaboradores") || hasPermission("menu.asistencia") || hasPermission("capacitacion.gestionar"),
       capacitaciones: hasPermission("capacitacion.gestionar"),
