@@ -17,6 +17,8 @@ export default function CajaNacionalPage() {
   const [cajas, setCajas] = useState([]);
   const [fincaUuid, setFincaUuid] = useState("");
   const [fecha, setFecha] = useState(hoy());
+  const [semanas, setSemanas] = useState([]);
+  const [semanaUuid, setSemanaUuid] = useState("");
   const [lineas, setLineas] = useState([nuevaLinea()]);
   const [guardando, setGuardando] = useState(false);
   const [mensaje, setMensaje] = useState("");
@@ -30,7 +32,18 @@ export default function CajaNacionalPage() {
   useEffect(() => {
     apiFetch("/fincas?limit=100").then((r) => setFincas((r.items || []).filter((f) => !f.esExterna))).catch((e) => setError(e.message));
     apiFetch("/cajas-nacionales").then(setCajas).catch((e) => setError(e.message));
+    const anio = Number(hoy().slice(0, 4));
+    Promise.all([anio - 1, anio].map((a) => apiFetch(`/semanas?limit=60&anio=${a}`).then((r) => r.items || [])))
+      .then((ls) => setSemanas(ls.flat().sort((a, b) => String(b.fechaInicio).localeCompare(String(a.fechaInicio)))))
+      .catch((e) => setError(e.message));
   }, []);
+
+  // Al cambiar la fecha se propone la semana que la contiene (se puede cambiar a mano).
+  useEffect(() => {
+    const s = semanas.find((x) => String(x.fechaInicio).slice(0, 10) <= fecha && String(x.fechaFin).slice(0, 10) >= fecha);
+    // eslint-disable-next-line react-hooks/set-state-in-effect
+    if (s) setSemanaUuid(s.uuid);
+  }, [fecha, semanas]);
 
   async function cargar(p = page, f = filtros) {
     try {
@@ -52,7 +65,7 @@ export default function CajaNacionalPage() {
     (a, l) => ({ cajas: a.cajas + Number(l.cantidad), neto: a.neto + Number(l.cantidad) * (cajaDe(l.cajaUuid)?.pesoNeto || 0) }),
     { cajas: 0, neto: 0 },
   );
-  const faltan = [!fincaUuid && "finca", !fecha && "fecha", lineasValidas.length === 0 && "al menos una caja con cantidad"].filter(Boolean);
+  const faltan = [!fincaUuid && "finca", !fecha && "fecha", !semanaUuid && "semana", lineasValidas.length === 0 && "al menos una caja con cantidad"].filter(Boolean);
 
   async function registrar() {
     setGuardando(true);
@@ -61,7 +74,7 @@ export default function CajaNacionalPage() {
     try {
       const r = await apiFetch("/cajas-nacionales/registros", {
         method: "POST",
-        body: JSON.stringify({ fincaUuid, fecha, lineas: lineasValidas.map((l) => ({ cajaUuid: l.cajaUuid, cantidad: Number(l.cantidad) })) }),
+        body: JSON.stringify({ fincaUuid, fecha, semanaUuid: semanaUuid || undefined, lineas: lineasValidas.map((l) => ({ cajaUuid: l.cajaUuid, cantidad: Number(l.cantidad) })) }),
       });
       setMensaje(`Se registraron ${r.creados} línea(s)${r.semana ? ` en la ${r.semana}` : ""}.`);
       setLineas([nuevaLinea()]);
@@ -96,61 +109,66 @@ export default function CajaNacionalPage() {
 
         {puedeCrear && (
           <div className="card border-0 shadow-sm rounded-3 p-3 mb-3">
-            <div className="row g-2 mb-2">
-              <div className="col-12 col-md-4">
-                <label className="form-label small mb-1">Finca <span className="text-danger">*</span></label>
-                <select className="form-select form-select-sm" value={fincaUuid} onChange={(e) => setFincaUuid(e.target.value)}>
-                  <option value="">Selecciona una finca</option>
-                  {fincas.map((f) => (
-                    <option key={f.uuid} value={f.uuid}>{f.nombre}</option>
-                  ))}
-                </select>
+            {/* Todo en una grilla de 12 columnas con anchos acotados: finca y fecha arriba; debajo, una fila por caja. */}
+            <div style={{ maxWidth: 860 }}>
+              <div className="row g-2 mb-3">
+                <div className="col-12 col-md-5">
+                  <label className="form-label small fw-medium mb-1">Finca <span className="text-danger">*</span></label>
+                  <select className="form-select form-select-sm" value={fincaUuid} onChange={(e) => setFincaUuid(e.target.value)}>
+                    <option value="">Selecciona una finca</option>
+                    {fincas.map((f) => (
+                      <option key={f.uuid} value={f.uuid}>{f.nombre}</option>
+                    ))}
+                  </select>
+                </div>
+                <div className="col-6 col-md-3">
+                  <label className="form-label small fw-medium mb-1">Fecha <span className="text-danger">*</span></label>
+                  <input type="date" className="form-control form-control-sm" value={fecha} onChange={(e) => setFecha(e.target.value)} />
+                </div>
+                <div className="col-6 col-md-3">
+                  <label className="form-label small fw-medium mb-1">Semana <span className="text-danger">*</span></label>
+                  <select className="form-select form-select-sm" value={semanaUuid} onChange={(e) => setSemanaUuid(e.target.value)}>
+                    <option value="">Selecciona</option>
+                    {semanas.map((x) => (
+                      <option key={x.uuid} value={x.uuid}>{x.codigo}</option>
+                    ))}
+                  </select>
+                </div>
               </div>
-              <div className="col-6 col-md-3">
-                <label className="form-label small mb-1">Fecha <span className="text-danger">*</span></label>
-                <input type="date" className="form-control form-control-sm" value={fecha} onChange={(e) => setFecha(e.target.value)} />
-              </div>
-            </div>
 
-            <table className="table table-sm align-middle mb-1 tabla-compacta">
-              <thead className="small text-secondary">
-                <tr>
-                  <th className="fw-medium">Caja</th>
-                  <th className="fw-medium" style={{ width: 140 }}>Cantidad</th>
-                  <th className="fw-medium text-end" style={{ width: 130 }}>Kg netos</th>
-                  <th style={{ width: 36 }} />
-                </tr>
-              </thead>
-              <tbody>
-                {lineas.map((l) => {
-                  const c = cajaDe(l.cajaUuid);
-                  return (
-                    <tr key={l.key}>
-                      <td>
-                        <select className="form-select form-select-sm" value={l.cajaUuid} onChange={(e) => setLineas((ls) => ls.map((x) => (x.key === l.key ? { ...x, cajaUuid: e.target.value } : x)))}>
-                          <option value="">Selecciona</option>
-                          {cajas.map((cj) => (
-                            <option key={cj.uuid} value={cj.uuid}>{cj.nombre} ({kg(cj.pesoNeto)} kg neto)</option>
-                          ))}
-                        </select>
-                      </td>
-                      <td>
-                        <input type="number" min={1} className="form-control form-control-sm" value={l.cantidad} onChange={(e) => setLineas((ls) => ls.map((x) => (x.key === l.key ? { ...x, cantidad: e.target.value } : x)))} />
-                      </td>
-                      <td className="text-end small">{c && Number(l.cantidad) > 0 ? kg(Number(l.cantidad) * c.pesoNeto) : "—"}</td>
-                      <td className="text-end">
-                        <button type="button" className="btn btn-link btn-sm text-danger p-0" title="Quitar línea" disabled={lineas.length === 1} onClick={() => setLineas((ls) => ls.filter((x) => x.key !== l.key))}>
-                          <FiTrash2 />
-                        </button>
-                      </td>
-                    </tr>
-                  );
-                })}
-              </tbody>
-            </table>
-            <button type="button" className="btn btn-link btn-sm text-decoration-none px-0 d-inline-flex align-items-center gap-1" style={{ width: "fit-content" }} onClick={() => setLineas((ls) => [...ls, nuevaLinea()])}>
-              <FiPlus /> Agregar otra caja
-            </button>
+              <div className="row g-2 small text-secondary fw-medium d-none d-md-flex mb-1">
+                <div className="col-md-6">Caja</div>
+                <div className="col-md-3">Cantidad</div>
+                <div className="col-md-2 text-end">Kg netos</div>
+              </div>
+              {lineas.map((l) => {
+                const c = cajaDe(l.cajaUuid);
+                return (
+                  <div key={l.key} className="row g-2 align-items-center mb-2">
+                    <div className="col-12 col-md-6">
+                      <select className="form-select form-select-sm" value={l.cajaUuid} onChange={(e) => setLineas((ls) => ls.map((x) => (x.key === l.key ? { ...x, cajaUuid: e.target.value } : x)))}>
+                        <option value="">Selecciona una caja</option>
+                        {cajas.map((cj) => (
+                          <option key={cj.uuid} value={cj.uuid}>{cj.nombre} ({kg(cj.pesoNeto)} kg neto)</option>
+                        ))}
+                      </select>
+                    </div>
+                    <div className="col-5 col-md-3">
+                      <input type="number" min={1} placeholder="Cantidad" className="form-control form-control-sm" value={l.cantidad} onChange={(e) => setLineas((ls) => ls.map((x) => (x.key === l.key ? { ...x, cantidad: e.target.value } : x)))} />
+                    </div>
+                    <div className="col-5 col-md-2 text-end small">{c && Number(l.cantidad) > 0 ? `${kg(Number(l.cantidad) * c.pesoNeto)} kg` : "—"}</div>
+                    <div className="col-2 col-md-1 text-end">
+                      <button type="button" className="btn btn-link btn-sm text-danger p-0" title="Quitar línea" disabled={lineas.length === 1} onClick={() => setLineas((ls) => ls.filter((x) => x.key !== l.key))}>
+                        <FiTrash2 />
+                      </button>
+                    </div>
+                  </div>
+                );
+              })}
+              <button type="button" className="btn btn-link btn-sm text-decoration-none px-0 d-inline-flex align-items-center gap-1" onClick={() => setLineas((ls) => [...ls, nuevaLinea()])}>
+                <FiPlus /> Agregar otra caja
+              </button>
+            </div>
 
             <div className="d-flex flex-wrap align-items-center gap-3 border-top pt-2 mt-2">
               <span className="small text-secondary">Total: <strong className="text-dark">{num(total.cajas)}</strong> cajas · <strong className="text-dark">{kg(total.neto)}</strong> kg netos</span>
