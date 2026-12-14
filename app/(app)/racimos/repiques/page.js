@@ -92,8 +92,9 @@ export default function RegistrarRepiquesPage() {
       setLotes([]);
       return;
     }
-    apiFetch(`/lotes?fincaUuid=${fincaUuid}&limit=100`)
-      .then((res) => setLotes(res.items))
+    // Solo lotes habilitados (activos).
+    apiFetch(`/lotes?fincaUuid=${fincaUuid}&limit=500`)
+      .then((res) => setLotes((res.items || []).filter((l) => l.estado !== false)))
       .catch((err) => setError(err.message));
   }, [fincaUuid]);
 
