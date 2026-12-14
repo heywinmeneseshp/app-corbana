@@ -289,6 +289,16 @@ export default function MetricaAnualChart({
       }
       return { soloGlobal: true, total: cortados > 0 ? Math.round((cajas / cortados) * 100) / 100 : null };
     }
+    // Aprovechamiento: global = Σ racimos aprovechados ÷ Σ embolsados de las fincas (no el promedio de porcentajes).
+    if (rankingMetricKey === "aprovechamiento" && rankingSinOrdenar.length && rankingSinOrdenar.some((f) => f.embolsados != null)) {
+      let emb = 0;
+      let sal = 0;
+      for (const f of rankingSinOrdenar) {
+        emb += Number(f.embolsados) || 0;
+        sal += Number(f.salidas) || 0;
+      }
+      return { soloGlobal: true, total: emb > 0 ? Math.round((sal / emb) * 10000) / 100 : null };
+    }
     if (!rankingMostrarParticipacion || !rankingSinOrdenar.length) return null;
     let num = 0;
     let ha = 0;
@@ -698,8 +708,9 @@ export default function MetricaAnualChart({
                     <tr style={{ borderTop: "2px solid #166534", background: "#f1f5f2" }}>
                       <td />
                       <td className="fw-bold">Global</td>
-                      <td className="text-end fw-bold" style={{ color }} title="Total de cajas ÷ total de racimos cortados de las fincas">
+                      <td className="text-end fw-bold" style={{ color }} title={rankingMetricKey === "ratio" ? "Total de cajas ÷ total de racimos cortados de las fincas" : "Total de racimos aprovechados ÷ total embolsado de las fincas"}>
                         {totalesRanking.total == null ? "—" : totalesRanking.total.toLocaleString("es-CO", { minimumFractionDigits: 2, maximumFractionDigits: 2 })}
+                        {totalesRanking.total == null ? "" : rankingUnit || ""}
                       </td>
                       {data.rankingSemanal && <td colSpan={3} />}
                     </tr>
