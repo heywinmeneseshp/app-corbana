@@ -705,6 +705,11 @@ export default function MetricaAnualChart({
                         <td className="text-secondary fw-medium">{i + 1}</td>
                         <td>
                           <span className="fw-medium">{f.nombre}</span>
+                          {f.externa && (
+                            <span className="badge rounded-pill ms-2" style={{ background: "#ffedd5", color: "#c2410c", fontSize: "0.65rem" }} title="Finca externa: sin área registrada (no tiene cajas por hectárea)">
+                              Externa
+                            </span>
+                          )}
                         </td>
                         <td className="text-end fw-bold" style={{ color }}>
                           {decimal ? f[rankingMetricKey] : f[rankingMetricKey].toLocaleString("es")}
