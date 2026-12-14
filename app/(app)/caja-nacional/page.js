@@ -27,6 +27,8 @@ export default function CajaNacionalPage() {
   const [lista, setLista] = useState({ items: [], meta: null, totales: null });
   const [page, setPage] = useState(1);
   const puedeCrear = hasPermission("registro_caja_nacional.crear");
+  // Pestañas: «Registrar» (formulario) y «Registros» (consulta).
+  const [pestana, setPestana] = useState(puedeCrear ? "registrar" : "registros");
   const puedeEliminar = hasPermission("registro_caja_nacional.eliminar");
 
   useEffect(() => {
@@ -107,7 +109,22 @@ export default function CajaNacionalPage() {
         {error && <div className="alert alert-danger py-2 small">{error}</div>}
         {mensaje && <div className="alert alert-success py-2 small">{mensaje}</div>}
 
-        {puedeCrear && (
+        <ul className="nav nav-pills gap-1 mb-3">
+          {puedeCrear && (
+            <li className="nav-item">
+              <button type="button" className={`nav-link btn-sm py-1 px-3 ${pestana === "registrar" ? "active" : ""}`} onClick={() => setPestana("registrar")}>
+                Registrar
+              </button>
+            </li>
+          )}
+          <li className="nav-item">
+            <button type="button" className={`nav-link btn-sm py-1 px-3 ${pestana === "registros" ? "active" : ""}`} onClick={() => setPestana("registros")}>
+              Registros
+            </button>
+          </li>
+        </ul>
+
+        {puedeCrear && pestana === "registrar" && (
           <>
             {/* Mismo estilo que Registro de racimos: «Información general» y luego las cajas, con barra de acciones abajo. */}
             <div className="card border-0 shadow-sm rounded-4 p-4 mb-3">
@@ -201,6 +218,7 @@ export default function CajaNacionalPage() {
           </>
         )}
 
+        {pestana === "registros" && (
         <div className="card border-0 shadow-sm rounded-4">
           <form
             className="p-3 pb-2 row g-2 align-items-end"
@@ -287,6 +305,7 @@ export default function CajaNacionalPage() {
             </div>
           )}
         </div>
+        )}
       </div>
     </RequirePermission>
   );
