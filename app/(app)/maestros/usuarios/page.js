@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiPlus, FiSearch, FiEdit2, FiShield, FiSave, FiX, FiMapPin, FiHome, FiCheck, FiRefreshCw, FiEye, FiBox } from "react-icons/fi";
-import { apiFetch } from "@/lib/api";
+import { FiPlus, FiSearch, FiEdit2, FiShield, FiSave, FiX, FiMapPin, FiHome, FiCheck, FiRefreshCw, FiEye, FiBox, FiFeather } from "react-icons/fi";
+import { apiFetch, apiFetchBlob, apiFetchFormData } from "@/lib/api";
+import { firmaComoPng } from "@/lib/firma";
 import { startImpersonation, getCurrentUser } from "@/lib/auth";
 import { esAdministrador } from "@/lib/laborEstados";
 import ModalShell from "@/components/ModalShell";
@@ -46,6 +47,7 @@ export default function UsuariosPage() {
   const [fincasModal, setFincasModal] = useState(null); // null | usuario
   const [lugaresModal, setLugaresModal] = useState(null); // null | usuario
   const [almacenesModal, setAlmacenesModal] = useState(null); // null | usuario
+  const [firmaModal, setFirmaModal] = useState(null); // null | usuario
 
   const [selected, setSelected] = useState(new Set());
   const [resetModal, setResetModal] = useState(false);
@@ -369,6 +371,16 @@ export default function UsuariosPage() {
                         >
                           <FiEdit2 />
                         </button>
+                        {esAdmin && (
+                          <button
+                            type="button"
+                            className={`btn btn-sm btn-link p-1 d-inline-flex ${(usuario.tieneFirma || usuario.firmaDriveId) ? "text-success" : "text-secondary"}`}
+                            title={(usuario.tieneFirma || usuario.firmaDriveId) ? "Firma registrada (ver o cambiar)" : "Subir firma"}
+                            onClick={() => setFirmaModal(usuario)}
+                          >
+                            <FiFeather />
+                          </button>
+                        )}
                         {esAdmin && usuario.uuid !== miUuid && usuario.estado && (
                           <button
                             type="button"
@@ -498,6 +510,8 @@ export default function UsuariosPage() {
       )}
 
       {lugaresModal && <LugaresUsuarioModal usuario={lugaresModal} onClose={() => setLugaresModal(null)} onChanged={loadUsuarios} />}
+
+      {firmaModal && <FirmaUsuarioModal usuario={firmaModal} onClose={() => setFirmaModal(null)} onChanged={loadUsuarios} />}
 
       {almacenesModal && (
         <AlmacenesModal
@@ -985,6 +999,111 @@ function AlmacenesModal({ usuario, onClose, onChanged }) {
         >
           <FiSave /> {saving ? "Guardando..." : "Guardar"}
         </button>
+      </div>
+    </ModalShell>
+  );
+}
+
+// El administrador sube, cambia o quita la firma de un usuario (la misma que el usuario sube en Mi perfil).
+function FirmaUsuarioModal({ usuario, onClose, onChanged }) {
+  const [url, setUrl] = useState(null);
+  const [cargando, setCargando] = useState(true);
+  const [guardando, setGuardando] = useState(false);
+  const [error, setError] = useState("");
+  const [mensaje, setMensaje] = useState("");
+
+  async function cargarVista() {
+    setCargando(true);
+    try {
+      const blob = await apiFetchBlob(`/auth/firmas/${usuario.uuid}`);
+      setUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return URL.createObjectURL(blob);
+      });
+    } catch {
+      setUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return null;
+      });
+    } finally {
+      setCargando(false);
+    }
+  }
+
+  useEffect(() => {
+    cargarVista();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [usuario.uuid]);
+
+  async function subir(file) {
+    setError("");
+    setMensaje("");
+    if (!file) return;
+    if (!file.type.startsWith("image/")) return setError("La firma debe ser una imagen (PNG, JPG, WEBP...).");
+    setGuardando(true);
+    try {
+      const png = await firmaComoPng(file);
+      if (!png) throw new Error("No se pudo convertir la imagen de la firma.");
+      if (png.size > 1024 * 1024) throw new Error("La imagen es demasiado grande incluso después de reducirla; recórtala alrededor de la firma.");
+      const fd = new FormData();
+      fd.append("firma", png, "firma.png");
+      await apiFetchFormData(`/auth/firmas/${usuario.uuid}`, fd, { method: "PUT" });
+      await cargarVista();
+      setMensaje("Firma guardada");
+      onChanged?.();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  async function quitar() {
+    if (!confirm(`¿Quitar la firma de ${usuario.nombre} ${usuario.apellido}? Los documentos dejarán de llevarla.`)) return;
+    setError("");
+    setMensaje("");
+    setGuardando(true);
+    try {
+      await apiFetch(`/auth/firmas/${usuario.uuid}`, { method: "DELETE" });
+      setUrl((prev) => {
+        if (prev) URL.revokeObjectURL(prev);
+        return null;
+      });
+      onChanged?.();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setGuardando(false);
+    }
+  }
+
+  return (
+    <ModalShell title={`Firma de ${usuario.nombre} ${usuario.apellido}`} onClose={onClose}>
+      <p className="small text-secondary mb-2">
+        Sube una imagen de la firma (PNG, JPG, WEBP). Si tiene fondo blanco, el fondo se vuelve transparente. Se usa en los documentos que firma este
+        usuario.
+      </p>
+      <div className="border rounded-3 d-flex align-items-center justify-content-center mb-3 bg-light" style={{ minHeight: 140 }}>
+        {cargando ? (
+          <span className="spinner-border spinner-border-sm text-secondary" />
+        ) : url ? (
+          <img src={url} alt="Firma" style={{ maxHeight: 130, maxWidth: "100%" }} />
+        ) : (
+          <span className="small text-secondary">Sin firma registrada</span>
+        )}
+      </div>
+      {error && <div className="alert alert-danger py-2 small">{error}</div>}
+      {mensaje && <div className="alert alert-success py-2 small">{mensaje}</div>}
+      <div className="d-flex gap-2 justify-content-end">
+        {url && (
+          <button type="button" className="btn btn-sm btn-outline-danger" disabled={guardando} onClick={quitar}>
+            Quitar firma
+          </button>
+        )}
+        <label className={`btn btn-sm btn-primary mb-0 ${guardando ? "disabled" : ""}`}>
+          {guardando ? "Guardando..." : url ? "Cambiar firma" : "Subir firma"}
+          <input type="file" accept="image/*" className="d-none" disabled={guardando} onChange={(e) => subir(e.target.files?.[0])} />
+        </label>
       </div>
     </ModalShell>
   );
