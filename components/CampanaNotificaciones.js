@@ -14,6 +14,9 @@ const DESTINO = {
   ASPERSION_SELLO_NOVEDAD: "/sanidad-vegetal/aspersiones",
   CONTEO_POR_APROBAR: "/inventarios/conteos",
   ALMACEN_PRECINTO_NOVEDAD: "/inventarios/precintos",
+  ESTIMACION_POR_APROBAR: "/estimaciones?vista=pendientes",
+  ESTIMACION_APROBADA: "/estimaciones?vista=pendientes",
+  ESTIMACION_RECHAZADA: "/estimaciones?vista=pendientes",
 };
 const CADA_MS = 60000;
 
@@ -68,6 +71,11 @@ export default function CampanaNotificaciones() {
     if (!destino) return;
     // Conteo: tiene su propia página. El resto abre el elemento dentro del listado (?abrir=uuid).
     if (d.tipo === "CONTEO_POR_APROBAR" && d.conteoUuid) return router.push(`${destino}/${d.conteoUuid}`);
+    if (String(d.tipo).startsWith("ESTIMACION_")) {
+      router.push(destino);
+      window.dispatchEvent(new CustomEvent("banarica:estimaciones-pendientes"));
+      return;
+    }
     const uuid = d.comprobanteUuid || d.aspersionUuid || d.almacenUuid || null;
     router.push(uuid ? `${destino}?abrir=${encodeURIComponent(uuid)}` : destino);
     avisarAbrir(uuid);

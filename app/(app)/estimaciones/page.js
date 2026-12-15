@@ -77,6 +77,13 @@ function SortableTh({ label, sortKey, orden, onSort, align }) {
 export default function EstimacionesPage() {
   const ley = useLeyendaSolo();
   const [vista, setVista] = useState("cargar");
+  // Desde la notificación de re-estimación (campana): abre la pestaña de pendientes.
+  useEffect(() => {
+    const ir = () => setVista("pendientes");
+    if (new URLSearchParams(window.location.search).get("vista") === "pendientes") ir();
+    window.addEventListener("banarica:estimaciones-pendientes", ir);
+    return () => window.removeEventListener("banarica:estimaciones-pendientes", ir);
+  }, []);
   const [configAbierta, setConfigAbierta] = useState(false);
   const [pendientesN, setPendientesN] = useState(0);
   const [avisoEnvio, setAvisoEnvio] = useState("");
