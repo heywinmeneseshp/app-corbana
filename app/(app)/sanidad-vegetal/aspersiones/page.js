@@ -21,7 +21,7 @@ import { ubicarSemana, formatRangoSemana } from "@/lib/laborCalendarBuilder";
 import { descargarExcelProgramador, descargarExcelCalendario, generarExcelCalendarioBlob } from "@/lib/aspersionesExcelExport";
 import { construirGrafoUnidades, convertirCantidad } from "@/lib/unidadConversion";
 import MezclaAutocomplete from "@/components/MezclaAutocomplete";
-import HoraAmPm from "@/components/HoraAmPm";
+import HoraMilitar from "@/components/HoraMilitar";
 import { useAbrirDesdeNotificacion } from "@/lib/abrirDesdeNotificacion";
 
 const NOMBRES_DIA = ["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"];
@@ -4835,7 +4835,7 @@ export default function AspersionesPage() {
                   <div key={k} className="col-6 col-md-4">
                     <label className="form-label small fw-medium mb-1">{label}</label>
                     {tipo === "time" ? (
-                      <HoraAmPm value={ejecutarModal[k]} onChange={(v) => setEjecutarModal((m) => ({ ...m, [k]: v }))} />
+                      <HoraMilitar value={ejecutarModal[k]} onChange={(v) => setEjecutarModal((m) => ({ ...m, [k]: v }))} />
                     ) : (
                     <input
                       type={tipo}
