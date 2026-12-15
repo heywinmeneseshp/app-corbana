@@ -7,7 +7,7 @@ import CiclosAspersion from "@/components/aspersion/CiclosAspersion";
 import IndicadoresAspersion from "@/components/aspersion/IndicadoresAspersion";
 import { useEffect, useState } from "react";
 import { useAbrirDesdeNotificacion } from "@/lib/abrirDesdeNotificacion";
-import { FiEye, FiEdit2, FiRotateCcw, FiSearch, FiFileText, FiXCircle, FiMail, FiTrash2, FiRefreshCcw } from "react-icons/fi";
+import { FiEye, FiEdit2, FiRotateCcw, FiSearch, FiFileText, FiXCircle, FiMail, FiTrash2, FiRefreshCcw, FiCornerUpLeft } from "react-icons/fi";
 import JSZip from "jszip";
 import { apiFetch, apiFetchBlob, apiFetchFormData } from "@/lib/api";
 import { hasPermission } from "@/lib/auth";
@@ -383,6 +383,18 @@ Se abrirá la edición para completarlo.`);
     }
   }
 
+  // Devuelve un comprobante emitido a borrador para corregirlo (luego se vuelve a aprobar).
+  async function volverABorrador(c) {
+    if (!confirm(`¿Devolver ${c.numero} a borrador para editarlo? Se quita la aprobación y habrá que volver a aprobarlo (y reenviar el correo si ya se envió).`)) return;
+    try {
+      const actualizado = await apiFetch(`/comprobantes-aspersion/${c.uuid}/borrador`, { method: "POST" });
+      setItems((prev) => prev.map((it) => (it.uuid === actualizado.uuid ? actualizado : it)));
+      setDetalleModal((d) => (d?.comprobante?.uuid === actualizado.uuid ? { comprobante: actualizado, cargando: false } : d));
+    } catch (err) {
+      alert(err.message);
+    }
+  }
+
   // Anular reemplaza al borrado: el comprobante queda como histórico (con el
   // motivo y quién lo anuló) y su aspersión queda sin documento vigente, así
   // que desde ahí se puede regenerar un borrador.
@@ -655,6 +667,11 @@ Se abrirá la edición para completarlo.`);
                               onClick={() => enviarCorreo(c)}
                             >
                               <FiMail size={15} />
+                            </button>
+                          )}
+                          {c.estado === "EMITIDO" && puedeEmitir && (
+                            <button type="button" className="btn btn-sm btn-link p-1 d-inline-flex text-warning" title="Devolver a borrador para editarlo" disabled={ocupado} onClick={() => volverABorrador(c)}>
+                              <FiCornerUpLeft size={15} />
                             </button>
                           )}
                           {borrador && puedeEditar && (
