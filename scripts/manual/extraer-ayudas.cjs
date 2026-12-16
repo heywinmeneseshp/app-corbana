@@ -19,6 +19,9 @@ for (const f of files) {
   const r = f.replace('app/(app)', '').replace('/page.js', '') || '/';
   while ((i = s.indexOf('<InfoModulo', i)) >= 0) {
     const si = s.indexOf('secciones={', i);
+    // <InfoModulo titulo="…" /> sin secciones (toma el texto del manual): no hay nada que extraer.
+    const fin = s.indexOf('/>', i);
+    if (si < 0 || (fin >= 0 && fin < si)) { i += 11; continue; }
     let expr = balanced(s, si + 10).slice(1, -1).trim();
     const t = s.slice(i, si).match(/titulo=\{?"([^"]+)"/);
     if (/^[A-Z_]+$/.test(expr)) { const k = s.indexOf('const ' + expr); expr = balanced(s, s.indexOf('[', k)); }

@@ -11,6 +11,10 @@ NOVEDADES = {
             "El menú muestra solo los módulos de esa sección; Maestros y Configuración se ven siempre.",
             "Para cambiar de sección usa el botón «Cambiar» arriba en el menú. Cada vez que abres la web se vuelve a preguntar.",
         ]),
+        ("Certificaciones y auditorías (nuevo)", [
+            "Nueva sección con las normas de certificación configurables y su lista de chequeo.",
+            "Certificados por finca con aviso de vencimiento, auditorías con puntaje de cumplimiento y hallazgos con acción, responsable, fecha límite y evidencias.",
+        ]),
         ("Caja menor (nuevo)", [
             "Nuevo maestro Maestros → Cajas menores: cada caja tiene un fondo fijo y un responsable.",
             "El responsable ve la sección «Caja menor» solo con sus cajas: registra gastos con la foto de la factura, los legaliza y saca el PDF.",
@@ -325,6 +329,35 @@ MODULOS = [
                 "Semanal y Rendimiento: comparación por semana y por precalibrador.",
                 "Configuración: parámetros (requiere permiso).",
             ]),
+        ]),
+    ]),
+    ("Certificaciones y auditorías", [
+        ("/certificaciones", "Certificaciones y auditorías", "Certificados de cada finca con su vencimiento, auditorías con lista de chequeo, hallazgos y las normas.", [
+            ("Resumen", [
+                "Cuenta los certificados vigentes, por vencer y vencidos, y los hallazgos abiertos y vencidos.",
+                "Lista los certificados que vencen pronto, las auditorías de los próximos 30 días (y las atrasadas) y los hallazgos con la fecha límite vencida.",
+            ]),
+            ("Normas y checklist", [
+                "«Nueva norma» crea una certificación (GlobalG.A.P., Rainforest Alliance, etc.) con los días de aviso antes del vencimiento.",
+                "El ícono de portapapeles abre su lista de chequeo: pega los requisitos uno por línea; para ponerles código escríbelo antes con « - » (ej.: «AF 1.1 - Hay registro de…»). Cada requisito tiene nivel Mayor, Menor o Recomendación.",
+                "Una norma con certificados o auditorías no se elimina: desactívala.",
+            ]),
+            ("Certificados", [
+                "«Nuevo certificado»: norma, finca, número, ente certificador, fechas de emisión y vencimiento, alcance.",
+                "El estado se calcula solo: Vigente, Por vencer (dentro de los días de aviso de la norma) o Vencido.",
+                "En la columna «Certificado» se adjunta el PDF o la foto del certificado.",
+            ]),
+            ("Auditorías", [
+                "«Programar auditoría»: norma, finca, tipo (interna, externa o autoevaluación), fecha y auditor.",
+                "Al abrirla se responde la lista de chequeo con Cumple, No cumple o N/A; el cumplimiento es el % de Cumple sobre los requisitos que aplican.",
+                "«Marcar como realizada» cierra la auditoría con la fecha de hoy; en «Editar datos» se cambia el estado, la fecha y el resultado, y se adjunta el informe.",
+            ]),
+            ("Hallazgos", [
+                "Desde la auditoría, «Nuevo hallazgo» registra una no conformidad (opcionalmente ligada a un requisito) con nivel, acción correctiva, responsable y fecha límite.",
+                "Se adjuntan evidencias (fotos o PDF) y se cierra con el visto bueno, escribiendo qué se hizo; se puede reabrir.",
+                "La pestaña Hallazgos lista los abiertos o cerrados de todas las auditorías; en rojo los que pasaron la fecha límite.",
+            ]),
+            ("Permisos", "Ver, crear, editar y eliminar se asignan en Roles → Certificaciones y auditorías. Cada usuario ve solo sus fincas asignadas."),
         ]),
     ]),
     ("Caja menor", [

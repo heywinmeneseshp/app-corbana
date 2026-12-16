@@ -126,36 +126,48 @@ def construir():
 
 # ───────────────────────── PDF ─────────────────────────
 def pdf(manual, destino, modulo=None):
+    # Diseño limpio (como el manual de DGV): portada con logo, barra de color, «Manual de uso» y versión; títulos con una
+    # barra gruesa debajo; viñetas con la parte antes de «:» en negrita; pie centrado «Corbana · Manual de uso · n / N».
     # `modulo`: solo ese módulo (manual de la sección); sin él, el manual completo.
     from reportlab.lib import colors
     from reportlab.lib.enums import TA_CENTER
     from reportlab.lib.pagesizes import letter
-    from reportlab.lib.styles import ParagraphStyle, getSampleStyleSheet
+    from reportlab.lib.styles import ParagraphStyle
     from reportlab.lib.units import cm
-    from reportlab.platypus import (KeepTogether, ListFlowable, ListItem, PageBreak, Paragraph, Spacer, Table, TableStyle)
+    from reportlab.pdfgen import canvas as rl_canvas
+    from reportlab.platypus import (CondPageBreak, HRFlowable, Image, KeepTogether, ListFlowable, ListItem, PageBreak, Paragraph, Spacer)
     from reportlab.platypus.doctemplate import BaseDocTemplate, PageTemplate
     from reportlab.platypus.frames import Frame
     from reportlab.platypus.tableofcontents import TableOfContents
 
-    verde = colors.HexColor("#15803d")
-    verde_claro = colors.HexColor("#dcfce7")
-    gris = colors.HexColor("#475569")
-    base = getSampleStyleSheet()
+    acento = colors.HexColor("#15803d")
+    negro = colors.HexColor("#1f2328")
+    texto = colors.HexColor("#30363d")
+    gris = colors.HexColor("#6b7280")
     st = {
-        "portada": ParagraphStyle("portada", parent=base["Title"], fontSize=30, leading=36, textColor=verde, alignment=TA_CENTER),
-        "sub": ParagraphStyle("sub", parent=base["Normal"], fontSize=14, leading=20, textColor=gris, alignment=TA_CENTER),
-        "h1": ParagraphStyle("h1", parent=base["Heading1"], fontSize=20, leading=24, textColor=verde, spaceAfter=10),
-        "h2": ParagraphStyle("h2", parent=base["Heading2"], fontSize=14, leading=18, textColor=colors.black, spaceBefore=10, spaceAfter=2),
-        "ruta": ParagraphStyle("ruta", parent=base["Normal"], fontSize=8, textColor=gris, spaceAfter=4),
-        "resumen": ParagraphStyle("resumen", parent=base["Normal"], fontSize=10, leading=14, textColor=gris, spaceAfter=4),
-        "h3": ParagraphStyle("h3", parent=base["Normal"], fontName="Helvetica-Bold", fontSize=10, leading=14, spaceBefore=4, spaceAfter=1),
-        "p": ParagraphStyle("p", parent=base["Normal"], fontSize=10, leading=14),
-        "toc1": ParagraphStyle("toc1", fontName="Helvetica-Bold", fontSize=11, leading=16, leftIndent=0),
-        "toc2": ParagraphStyle("toc2", fontName="Helvetica", fontSize=9.5, leading=13, leftIndent=14),
+        "portada": ParagraphStyle("portada", fontName="Helvetica-Bold", fontSize=30, leading=36, textColor=negro, alignment=TA_CENTER),
+        "sub": ParagraphStyle("sub", fontName="Helvetica", fontSize=13, leading=18, textColor=negro, alignment=TA_CENTER),
+        "version": ParagraphStyle("version", fontName="Helvetica", fontSize=9, leading=12, textColor=gris, alignment=TA_CENTER),
+        "h1": ParagraphStyle("h1", fontName="Helvetica-Bold", fontSize=22, leading=27, textColor=negro, spaceAfter=0),
+        "h2": ParagraphStyle("h2", fontName="Helvetica-Bold", fontSize=15, leading=19, textColor=negro, spaceBefore=14, spaceAfter=4),
+        "ruta": ParagraphStyle("ruta", fontName="Helvetica", fontSize=8.5, leading=11, textColor=gris, spaceAfter=4),
+        "h3": ParagraphStyle("h3", fontName="Helvetica-Bold", fontSize=11, leading=15, textColor=negro, spaceBefore=6, spaceAfter=2),
+        "p": ParagraphStyle("p", fontName="Helvetica", fontSize=10, leading=14.5, textColor=texto),
+        "toc1": ParagraphStyle("toc1", fontName="Helvetica-Bold", fontSize=11, leading=17, textColor=negro),
+        "toc2": ParagraphStyle("toc2", fontName="Helvetica", fontSize=9.5, leading=13.5, leftIndent=16, textColor=texto),
     }
+    pie_texto = "Corbana · Manual de uso" + (" · " + modulo["modulo"] if modulo else "")
 
     def esc(t):
         return str(t).replace("&", "&amp;").replace("<", "&lt;").replace(">", "&gt;")
+
+    def con_negrita(t):
+        # «Resumen de la semana: …» → la parte antes de los dos puntos en negrita (si es corta).
+        t = esc(t)
+        i = t.find(": ")
+        if 0 < i <= 60 and "«" not in t[:i]:
+            return "<b>" + t[:i + 1] + "</b>" + t[i + 1:]
+        return t
 
     class Doc(BaseDocTemplate):
         def afterFlowable(self, f):
@@ -166,89 +178,105 @@ def pdf(manual, destino, modulo=None):
                 self.canv.addOutlineEntry(f.getPlainText(), clave, level=nivel, closed=nivel == 0)
                 self.notify("TOCEntry", (nivel, f.getPlainText(), self.page, clave))
 
-    def pie(canvas, doc):
-        canvas.saveState()
-        canvas.setFont("Helvetica", 8)
-        canvas.setFillColor(gris)
-        if doc.page > 1:
-            canvas.drawString(2 * cm, 1.2 * cm, "Manual de usuario Corbana")
-            canvas.drawRightString(letter[0] - 2 * cm, 1.2 * cm, "Página %d" % doc.page)
-        canvas.restoreState()
+    # Canvas que conoce el total de páginas para el pie «n / N».
+    class Lienzo(rl_canvas.Canvas):
+        def __init__(self, *a, **k):
+            super().__init__(*a, **k)
+            self._paginas = []
 
-    doc = Doc(destino, pagesize=letter, leftMargin=2 * cm, rightMargin=2 * cm, topMargin=2 * cm, bottomMargin=2 * cm,
-              title="Manual de usuario Corbana", author="Corbana")
+        def showPage(self):
+            self._paginas.append(dict(self.__dict__))
+            self._startPage()
+
+        def save(self):
+            total = len(self._paginas)
+            for estado in self._paginas:
+                self.__dict__.update(estado)
+                self.setFont("Helvetica", 8)
+                self.setFillColor(gris)
+                self.drawCentredString(letter[0] / 2, 1.1 * cm, "%s · %d / %d" % (pie_texto, self._pageNumber, total))
+                super().showPage()
+            super().save()
+
+    doc = Doc(destino, pagesize=letter, leftMargin=2.2 * cm, rightMargin=2.2 * cm, topMargin=2 * cm, bottomMargin=2 * cm,
+              title="Manual de uso Corbana", author="Corbana")
     frame = Frame(doc.leftMargin, doc.bottomMargin, doc.width, doc.height, id="f")
-    doc.addPageTemplates([PageTemplate(id="p", frames=[frame], onPage=pie)])
+    doc.addPageTemplates([PageTemplate(id="p", frames=[frame])])
+
+    def titulo(t):
+        # Título de capítulo con la barra de color debajo (siempre en página nueva salvo al inicio).
+        return [Paragraph(esc(t), st["h1"]), Spacer(1, 4), HRFlowable(width="100%", thickness=3, color=acento, spaceBefore=0, spaceAfter=12)]
+
+    def vinetas(items):
+        return ListFlowable([ListItem(Paragraph(con_negrita(i), st["p"]), leftIndent=14, value="•") for i in items],
+                            bulletType="bullet", start="•", leftIndent=14, bulletFontSize=9, spaceBefore=2, spaceAfter=4)
 
     def secciones(lista):
         out = []
         for s in lista:
-            bloque = [Paragraph(esc(s["titulo"]), st["h3"])]
+            bloque = [Paragraph(esc(s["titulo"]), st["h3"])] if s.get("titulo") else []
             if s.get("texto"):
-                bloque.append(Paragraph(esc(s["texto"]), st["p"]))
+                bloque.append(Paragraph(con_negrita(s["texto"]), st["p"]))
             if s.get("items"):
-                bloque.append(ListFlowable([ListItem(Paragraph(esc(i), st["p"]), leftIndent=12) for i in s["items"]],
-                                           bulletType="bullet", start="•", leftIndent=12, bulletFontSize=8))
+                bloque.append(vinetas(s["items"]))
             out.append(KeepTogether(bloque))
         return out
 
     h = []
-    if modulo:
-        h += [Paragraph("Manual de usuario Corbana — " + esc(modulo["modulo"]), st["sub"]),
-              Paragraph("Actualizado: " + esc(manual["novedades"]["fecha"]), st["ruta"]), Spacer(1, 0.5 * cm)]
-        modulos = [modulo]
-    else:
-        modulos = manual["modulos"]
+    fecha = esc(manual["novedades"]["fecha"])
     # Portada
-    if not modulo:
-      h += [Spacer(1, 6 * cm), Paragraph("Manual de usuario", st["portada"]), Spacer(1, 0.4 * cm),
-          Paragraph("Corbana — sistema web y app móvil", st["sub"]), Spacer(1, 0.3 * cm),
-          Paragraph("Actualizado: " + esc(manual["novedades"]["fecha"]), st["sub"]), Spacer(1, 3 * cm),
-          Paragraph("En cada página del sistema, el botón de información (i) abajo a la derecha muestra esta misma ayuda.", st["resumen"]),
+    logo = os.path.join(RAIZ, "public", "pwa", "icon-512.png")
+    h += [Spacer(1, 5 * cm)]
+    if os.path.exists(logo):
+        h += [Image(logo, width=3.6 * cm, height=3.6 * cm)]
+    h += [Spacer(1, 0.5 * cm), HRFlowable(width="28%", thickness=6, color=acento, hAlign="CENTER", spaceAfter=0.9 * cm),
+          Paragraph("Manual de uso", st["portada"]), Spacer(1, 0.5 * cm),
+          Paragraph(esc(modulo["modulo"]) if modulo else "Corbana — sistema web y app móvil", st["sub"]), Spacer(1, 0.3 * cm),
+          Paragraph("Versión " + manual["generado"] + " · " + fecha, st["version"]),
           PageBreak()]
+
+    modulos = [modulo] if modulo else manual["modulos"]
     if not modulo:
-      # Índice
-      toc = TableOfContents()
-      toc.levelStyles = [st["toc1"], st["toc2"]]
-      h += [Paragraph("Contenido", ParagraphStyle("ct", parent=st["h1"])), toc, PageBreak()]
-      # Novedades
-      h.append(Paragraph("Novedades — " + esc(manual["novedades"]["fecha"]), st["h1"]))
-      for s in manual["novedades"]["secciones"]:
-          h.append(Paragraph(esc(s["titulo"]), st["h2"]))
-          h += secciones([{"titulo": "", **{k: v for k, v in s.items() if k != "titulo"}}])
-      h.append(PageBreak())
-      # Uso general
-      h.append(Paragraph("Uso general", st["h1"]))
-      h += secciones([
-          {"titulo": "Entrar", "items": ["Entra con tu usuario y contraseña. Si la olvidaste, usa «¿Olvidaste tu contraseña?» en la pantalla de inicio.",
-                                         "El menú de la izquierda muestra solo lo que tus roles te permiten."]},
-          {"titulo": "Botones habituales", "items": ["Lápiz: editar. Papelera: eliminar. Los filtros de arriba de cada tabla acotan lo que ves.",
-                                                     "Excel / PDF: descargan lo que estás viendo con los filtros aplicados."]},
-          {"titulo": "Ayuda", "items": ["El botón (i) abajo a la derecha de cada página (y el (i) junto al título, donde lo hay) abre la ayuda de esa página, el manual de su sección y este manual."]},
-      ])
-      h.append(PageBreak())
-    # Módulos
+        # Introducción con las novedades y el contenido
+        h += titulo("Introducción")
+        h.append(Paragraph("Corbana reúne en la web y en la app móvil el trabajo de las fincas: sanidad vegetal, racimos y producción, labores, "
+                           "inventarios y equipos, clima, reportes y la administración del sistema. En cada página, el botón de información (i) "
+                           "muestra esta misma ayuda.", st["p"]))
+        h.append(Paragraph("Novedades de esta versión", st["h2"]))
+        for s in manual["novedades"]["secciones"]:
+            h += secciones([{"titulo": s["titulo"], **{k: v for k, v in s.items() if k != "titulo"}}])
+        h.append(CondPageBreak(6 * cm))
+        h.append(Paragraph("Uso general", st["h2"]))
+        h += secciones([
+            {"titulo": "", "items": ["Entrar: con tu usuario y contraseña. Si la olvidaste, usa «¿Olvidaste tu contraseña?» en la pantalla de inicio.",
+                                     "Secciones: al entrar eliges la sección de trabajo; el menú muestra solo lo que tus roles te permiten.",
+                                     "Botones habituales: lápiz para editar, papelera para eliminar; los filtros de arriba de cada tabla acotan lo que ves.",
+                                     "Excel / PDF: descargan lo que estás viendo con los filtros aplicados.",
+                                     "Ayuda: el botón (i) junto al título o abajo a la derecha abre la ayuda de esa página y el manual de su sección."]},
+        ])
+        h.append(PageBreak())
+        toc = TableOfContents()
+        toc.levelStyles = [st["toc1"], st["toc2"]]
+        toc.dotsMinLevel = 0
+        h += [Paragraph("Contenido", ParagraphStyle("ct", parent=st["h1"])), Spacer(1, 4), HRFlowable(width="100%", thickness=3, color=acento, spaceAfter=12), toc, PageBreak()]
+
     for m in modulos:
-        h.append(Paragraph(esc(m["modulo"]), st["h1"]))
+        h += titulo(m["modulo"])
         for p in m["paginas"]:
             cab = [Paragraph(esc(p["titulo"]), st["h2"]), Paragraph("Menú: " + esc(m["modulo"]) + " → " + esc(p["titulo"]), st["ruta"])]
             if p.get("resumen"):
-                cab.append(Paragraph(esc(p["resumen"]), st["resumen"]))
+                cab.append(Paragraph(esc(p["resumen"]), st["p"]))
             h.append(KeepTogether(cab))
             h += secciones(p["secciones"])
         h.append(PageBreak())
     if not modulo:
-      # App móvil
-      h.append(Paragraph("App móvil", st["h1"]))
-      for s in manual["appMovil"]:
-          h.append(Paragraph(esc(s["titulo"]), st["h2"]))
-          h += secciones([{"titulo": "", **{k: v for k, v in s.items() if k != "titulo"}}])
-
-    # Tabla de cierre con fecha de generación.
-    h += [Spacer(1, 1 * cm), Table([[Paragraph("Documento generado el " + manual["generado"], st["ruta"])]],
-                                   style=TableStyle([("BACKGROUND", (0, 0), (-1, -1), verde_claro)]))]
-    doc.multiBuild(h)
-
+        h += titulo("App móvil")
+        for s in manual["appMovil"]:
+            h.append(Paragraph(esc(s["titulo"]), st["h2"]))
+            h += secciones([{k: v for k, v in s.items() if k != "titulo"}])
+    elif h and isinstance(h[-1], PageBreak):
+        h.pop()
+    doc.multiBuild(h, canvasmaker=Lienzo)
 
 if __name__ == "__main__":
     manual = construir()
