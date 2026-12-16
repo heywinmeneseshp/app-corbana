@@ -10,7 +10,8 @@ import InfoModulo from "@/components/InfoModulo";
 const pesos = (n) => `$ ${Number(n || 0).toLocaleString("es-CO", { maximumFractionDigits: 2 })}`;
 const fecha = (iso) => (iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "");
 const hoy = () => new Date(Date.now() - 5 * 3600 * 1000).toISOString().slice(0, 10);
-const GASTO_VACIO = { uuid: null, fecha: "", concepto: "", proveedor: "", nit: "", numeroFactura: "", valor: "", archivos: [] };
+const GASTO_VACIO = { uuid: null, fecha: "", conceptos: [{ concepto: "", valor: "" }], proveedor: "", nit: "", numeroFactura: "", archivos: [] };
+const totalConceptos = (lista) => lista.reduce((s, c) => s + (Number(c.valor) || 0), 0);
 
 async function abrirBlob(path) {
   const blob = await apiFetchBlob(path);
@@ -85,14 +86,28 @@ export default function CajaMenorPage() {
     }
   }
 
+  // Conceptos y proveedores ya usados, para escogerlos al escribir (se cargan al abrir el formulario de gasto).
+  const [sugerencias, setSugerencias] = useState({ conceptos: [], proveedores: [] });
+  const abrirGasto = (form) => {
+    setGastoForm(form);
+    apiFetch("/cajas-menores/sugerencias").then(setSugerencias).catch(() => {});
+  };
+  const setConcepto = (i, cambio) => setGastoForm((f) => ({ ...f, conceptos: f.conceptos.map((c, j) => (j === i ? { ...c, ...cambio } : c)) }));
+  const elegirProveedor = (valor) =>
+    setGastoForm((f) => {
+      const p = sugerencias.proveedores.find((x) => x.proveedor.toLowerCase() === valor.trim().toLowerCase());
+      return { ...f, proveedor: valor, nit: p?.nit && !f.nit ? p.nit : f.nit };
+    });
+
   async function guardarGasto(e) {
     e.preventDefault();
     const f = gastoForm;
+    const conceptos = f.conceptos.filter((c) => c.concepto.trim() || c.valor).map((c) => ({ concepto: c.concepto.trim(), valor: Number(c.valor) }));
     const ok = await accion(async () => {
       if (f.uuid) {
         await apiFetch(`/cajas-menores/gastos/${f.uuid}`, {
           method: "PUT",
-          body: JSON.stringify({ fecha: f.fecha, concepto: f.concepto, proveedor: f.proveedor, nit: f.nit, numeroFactura: f.numeroFactura, valor: Number(f.valor) }),
+          body: JSON.stringify({ fecha: f.fecha, conceptos, proveedor: f.proveedor, nit: f.nit, numeroFactura: f.numeroFactura }),
         });
         if (f.archivos.length) {
           const fd = new FormData();
@@ -101,7 +116,8 @@ export default function CajaMenorPage() {
         }
       } else {
         const fd = new FormData();
-        for (const k of ["fecha", "concepto", "proveedor", "nit", "numeroFactura", "valor"]) if (String(f[k] ?? "").trim()) fd.append(k, f[k]);
+        for (const k of ["fecha", "proveedor", "nit", "numeroFactura"]) if (String(f[k] ?? "").trim()) fd.append(k, f[k]);
+        fd.append("conceptos", JSON.stringify(conceptos));
         f.archivos.forEach((a) => fd.append("soportes", a));
         await apiFetchFormData(`/cajas-menores/${cajaUuid}/gastos`, fd);
       }
@@ -152,42 +168,20 @@ export default function CajaMenorPage() {
 
         {caja && (
           <>
-            <div className="row g-2 mb-3">
-              {[
-                ["Fondo", caja.montoFondo, "#475569", FiDollarSign],
-                ["Saldo disponible", caja.saldo, caja.saldo < caja.montoFondo * 0.2 ? "#dc2626" : "#16a34a", FiCheckCircle],
-                ["Gastos sin legalizar", caja.sinLegalizar, "#d97706", FiPaperclip],
-                ["Por reembolsar", caja.porReembolsar, "#2563eb", FiFileText],
-              ].map(([t, v, color, Icono]) => (
-                <div key={t} className="col-6 col-lg-3">
-                  <div className="card border-0 shadow-sm rounded-3 h-100" style={{ borderLeft: `4px solid ${color}` }}>
-                    <div className="card-body py-2 px-3 d-flex align-items-center gap-3">
-                      <span className="d-none d-sm-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0" style={{ width: 36, height: 36, background: `${color}1a`, color }}>
-                        <Icono size={17} />
-                      </span>
-                      <div className="min-w-0">
-                        <div className="small text-secondary text-truncate">{t}</div>
-                        <div className="fs-5 fw-bold lh-sm" style={{ color }}>{pesos(v)}</div>
-                      </div>
-                    </div>
-                  </div>
-                </div>
-              ))}
-            </div>
-            {caja.montoFondo > 0 && (
-              <div className="mb-3">
-                <div className="d-flex justify-content-between small text-secondary mb-1">
-                  <span>
-                    <strong className="text-body">{caja.nombre}</strong> · Responsable: {caja.responsable?.nombre || "—"}
-                    {!caja.estado && <span className="text-danger"> · Caja inactiva: no admite gastos nuevos</span>}
-                  </span>
-                  <span>{Math.round((caja.saldo / caja.montoFondo) * 100)} % disponible</span>
-                </div>
-                <div className="progress" style={{ height: 6 }}>
-                  <div className="progress-bar" style={{ width: `${Math.max(0, Math.min(100, (caja.saldo / caja.montoFondo) * 100))}%`, background: caja.saldo < caja.montoFondo * 0.2 ? "#dc2626" : "#16a34a" }} />
-                </div>
+            <div className="card border-0 shadow-sm rounded-3 mb-2">
+              <div className="card-body py-2 px-3 d-flex flex-wrap align-items-center gap-3 small">
+                <span>
+                  <strong>{caja.nombre}</strong> <span className="text-secondary">· {caja.responsable?.nombre || "—"}</span>
+                  {!caja.estado && <span className="text-danger"> · Inactiva</span>}
+                </span>
+                <span className="text-secondary">Fondo <strong className="text-body">{pesos(caja.montoFondo)}</strong></span>
+                <span className="text-secondary">
+                  Saldo <strong className={caja.saldo < caja.montoFondo * 0.2 ? "text-danger" : "text-success"}>{pesos(caja.saldo)}</strong>
+                </span>
+                <span className="text-secondary">Sin legalizar <strong className="text-warning">{pesos(caja.sinLegalizar)}</strong></span>
+                <span className="text-secondary">Por reembolsar <strong className="text-primary">{pesos(caja.porReembolsar)}</strong></span>
               </div>
-            )}
+            </div>
 
             <div className="card border-0 shadow-sm rounded-3 mb-2">
               <div className="card-body py-2 px-3 d-flex flex-wrap gap-2 align-items-center">
@@ -233,7 +227,7 @@ export default function CajaMenorPage() {
                     </button>
                   )}
                   {tab === "gastos" && caja.estado && (
-                    <button type="button" className="btn btn-brand btn-sm d-flex align-items-center gap-1 rounded-1" onClick={() => setGastoForm({ ...GASTO_VACIO, fecha: hoy() })}>
+                    <button type="button" className="btn btn-brand btn-sm d-flex align-items-center gap-1 rounded-1" onClick={() => abrirGasto({ ...GASTO_VACIO, fecha: hoy() })}>
                       <FiPlus /> Nuevo gasto
                     </button>
                   )}
@@ -285,7 +279,17 @@ export default function CajaMenorPage() {
                             )}
                           </td>
                           <td className="text-nowrap">{fecha(g.fecha)}</td>
-                          <td>{g.concepto}</td>
+                          <td>
+                            {g.conceptos?.length > 1 ? (
+                              g.conceptos.map((c, i) => (
+                                <div key={i} className="small">
+                                  {c.concepto} <span className="text-secondary">· {pesos(c.valor)}</span>
+                                </div>
+                              ))
+                            ) : (
+                              g.concepto
+                            )}
+                          </td>
                           <td className="small">
                             {g.proveedor || "—"}
                             {g.nit ? <span className="text-secondary"> · NIT {g.nit}</span> : null}
@@ -324,7 +328,7 @@ export default function CajaMenorPage() {
                           <td className="text-end text-nowrap celda-acciones">
                             {!g.legalizacion && (
                               <>
-                                <button type="button" className="btn btn-link btn-sm text-secondary p-0 me-2 rounded-1" title="Editar" onClick={() => setGastoForm({ ...g, proveedor: g.proveedor || "", nit: g.nit || "", numeroFactura: g.numeroFactura || "", archivos: [] })}>
+                                <button type="button" className="btn btn-link btn-sm text-secondary p-0 me-2 rounded-1" title="Editar" onClick={() => abrirGasto({ ...g, conceptos: g.conceptos?.length ? g.conceptos.map((c) => ({ concepto: c.concepto, valor: String(c.valor) })) : [{ concepto: g.concepto, valor: String(g.valor) }], proveedor: g.proveedor || "", nit: g.nit || "", numeroFactura: g.numeroFactura || "", archivos: [] })}>
                                   <FiEdit2 />
                                 </button>
                                 <button
@@ -441,16 +445,53 @@ export default function CajaMenorPage() {
                   <input type="date" className="form-control form-control-sm" required max={hoy()} value={gastoForm.fecha} onChange={(e) => setGastoForm({ ...gastoForm, fecha: e.target.value })} />
                 </div>
                 <div className="col-6">
-                  <label className="form-label small mb-1">Valor ($)</label>
-                  <input type="number" step="0.01" min="0.01" className="form-control form-control-sm" required value={gastoForm.valor} onChange={(e) => setGastoForm({ ...gastoForm, valor: e.target.value })} />
+                  <label className="form-label small mb-1">Valor total ($)</label>
+                  <div className="form-control form-control-sm bg-light fw-bold">{pesos(totalConceptos(gastoForm.conceptos))}</div>
                 </div>
                 <div className="col-12">
-                  <label className="form-label small mb-1">Concepto</label>
-                  <input className="form-control form-control-sm" required maxLength={255} placeholder="Ej.: transporte de insumos" value={gastoForm.concepto} onChange={(e) => setGastoForm({ ...gastoForm, concepto: e.target.value })} />
+                  <label className="form-label small mb-1">Conceptos de la factura</label>
+                  {gastoForm.conceptos.map((c, i) => (
+                    <div key={i} className="d-flex gap-2 mb-1">
+                      <input
+                        className="form-control form-control-sm"
+                        list="cm-conceptos"
+                        required
+                        maxLength={255}
+                        placeholder={i === 0 ? "Ej.: transporte de insumos" : "Concepto"}
+                        value={c.concepto}
+                        onChange={(e) => setConcepto(i, { concepto: e.target.value })}
+                      />
+                      <input type="number" step="0.01" min="0.01" required className="form-control form-control-sm" style={{ width: 130 }} placeholder="Valor" value={c.valor} onChange={(e) => setConcepto(i, { valor: e.target.value })} />
+                      <button
+                        type="button"
+                        className="btn btn-link btn-sm text-danger p-0"
+                        title="Quitar concepto"
+                        disabled={gastoForm.conceptos.length === 1}
+                        onClick={() => setGastoForm((f) => ({ ...f, conceptos: f.conceptos.filter((_, j) => j !== i) }))}
+                      >
+                        <FiX />
+                      </button>
+                    </div>
+                  ))}
+                  <button type="button" className="btn btn-link btn-sm p-0 d-flex align-items-center gap-1" onClick={() => setGastoForm((f) => ({ ...f, conceptos: [...f.conceptos, { concepto: "", valor: "" }] }))}>
+                    <FiPlus /> Agregar concepto
+                  </button>
+                  <datalist id="cm-conceptos">
+                    {sugerencias.conceptos.map((c) => (
+                      <option key={c} value={c} />
+                    ))}
+                  </datalist>
                 </div>
                 <div className="col-12 col-sm-6">
                   <label className="form-label small mb-1">Proveedor</label>
-                  <input className="form-control form-control-sm" maxLength={150} value={gastoForm.proveedor} onChange={(e) => setGastoForm({ ...gastoForm, proveedor: e.target.value })} />
+                  <input className="form-control form-control-sm" list="cm-proveedores" maxLength={150} value={gastoForm.proveedor} onChange={(e) => elegirProveedor(e.target.value)} />
+                  <datalist id="cm-proveedores">
+                    {sugerencias.proveedores.map((p) => (
+                      <option key={p.proveedor} value={p.proveedor}>
+                        {p.nit ? `NIT ${p.nit}` : ""}
+                      </option>
+                    ))}
+                  </datalist>
                 </div>
                 <div className="col-6 col-sm-3">
                   <label className="form-label small mb-1">NIT / C.C.</label>
