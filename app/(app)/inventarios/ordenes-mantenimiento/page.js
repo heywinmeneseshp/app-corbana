@@ -790,6 +790,8 @@ export default function OrdenesMantenimientoPage() {
                       </div>
                     </div>
                   )}
+                  {/* Al registrar un mantenimiento ya hecho no se pide responsable: queda «Recibido por». */}
+                  {!modal.ejecutar && (
                   <div className="col-6">
                     <label className="form-label small fw-medium mb-1">Responsable</label>
                     <select className="form-select form-select-sm rounded-3" value={modal.form.responsableUuid} onChange={(e) => setForm({ responsableUuid: e.target.value })}>
@@ -801,7 +803,8 @@ export default function OrdenesMantenimientoPage() {
                       ))}
                     </select>
                   </div>
-                  <div className="col-6">
+                  )}
+                  <div className={modal.ejecutar ? "col-12 col-md-6" : "col-6"}>
                     <label className="form-label small fw-medium mb-1">Almacén de los repuestos</label>
                     <select className="form-select form-select-sm rounded-3" value={modal.form.almacenUuid} onChange={(e) => setForm({ almacenUuid: e.target.value })}>
                       <option value="">Sin almacén</option>
