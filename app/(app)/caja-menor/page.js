@@ -1,7 +1,7 @@
 "use client";
 
-import { useCallback, useEffect, useMemo, useState } from "react";
-import { FiCheckCircle, FiDollarSign, FiEdit2, FiFileText, FiPaperclip, FiPlus, FiPrinter, FiTrash2, FiX } from "react-icons/fi";
+import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
+import { FiCheckCircle, FiChevronDown, FiChevronRight, FiDollarSign, FiEdit2, FiFileText, FiPaperclip, FiPlus, FiPrinter, FiTrash2, FiX } from "react-icons/fi";
 import { apiFetch, apiFetchBlob, apiFetchFormData } from "@/lib/api";
 import RequirePermission from "@/components/RequirePermission";
 import ModalShell from "@/components/ModalShell";
@@ -56,6 +56,7 @@ export default function CajaMenorPage() {
   const [gastoForm, setGastoForm] = useState(null);
   const [legalizarForm, setLegalizarForm] = useState(null);
   const [error, setError] = useState("");
+  const [abiertos, setAbiertos] = useState([]); // gastos con los ítems de la factura desplegados
   const [ocupado, setOcupado] = useState(false);
 
   useEffect(() => {
@@ -310,8 +311,12 @@ export default function CajaMenorPage() {
                           <td colSpan={9} className="text-center text-secondary small py-3">No hay gastos registrados.</td>
                         </tr>
                       )}
-                      {gastos.map((g) => (
-                        <tr key={g.uuid}>
+                      {gastos.map((g) => {
+                        const conDetalle = g.conceptos?.length > 1 || g.conceptos?.[0]?.cantidad > 1;
+                        const abierto = abiertos.includes(g.uuid);
+                        return (
+                        <Fragment key={g.uuid}>
+                        <tr>
                           <td>
                             {!g.legalizacion && (
                               <input
@@ -324,16 +329,19 @@ export default function CajaMenorPage() {
                           </td>
                           <td className="text-nowrap">{fecha(g.fecha)}</td>
                           <td>
-                            {g.conceptos?.length > 1 || g.conceptos?.[0]?.cantidad > 1 ? (
-                              g.conceptos.map((c, i) => (
-                                <div key={i} className="small">
-                                  {c.concepto}{" "}
-                                  <span className="text-secondary">
-                                    · {c.cantidad !== 1 ? `${c.cantidad} × ${pesos(c.valorUnitario)} = ` : ""}
-                                    {pesos(c.valor)}
-                                  </span>
-                                </div>
-                              ))
+                            {conDetalle ? (
+                              <button
+                                type="button"
+                                className="btn btn-link btn-sm p-0 text-start text-decoration-none text-body d-flex align-items-start gap-1"
+                                title={abierto ? "Ocultar los ítems de la factura" : "Ver los ítems de la factura"}
+                                onClick={() => setAbiertos((x) => (abierto ? x.filter((u) => u !== g.uuid) : [...x, g.uuid]))}
+                              >
+                                {abierto ? <FiChevronDown className="mt-1 flex-shrink-0" /> : <FiChevronRight className="mt-1 flex-shrink-0" />}
+                                <span>
+                                  {g.conceptos[0].concepto}
+                                  {g.conceptos.length > 1 && <span className="text-secondary small"> y {g.conceptos.length - 1} más</span>}
+                                </span>
+                              </button>
                             ) : (
                               g.concepto
                             )}
@@ -392,7 +400,40 @@ export default function CajaMenorPage() {
                             )}
                           </td>
                         </tr>
-                      ))}
+                        {conDetalle && abierto && (
+                          <tr className="table-light">
+                            <td />
+                            <td colSpan={8} className="py-2">
+                              <table className="table table-sm mb-0 small bg-white" style={{ maxWidth: 640 }}>
+                                <thead className="text-secondary">
+                                  <tr>
+                                    <th className="fw-medium">Ítem</th>
+                                    <th className="fw-medium text-end">Cantidad</th>
+                                    <th className="fw-medium text-end">Valor unitario</th>
+                                    <th className="fw-medium text-end">Subtotal</th>
+                                  </tr>
+                                </thead>
+                                <tbody>
+                                  {g.conceptos.map((c, i) => (
+                                    <tr key={i}>
+                                      <td>{c.concepto}</td>
+                                      <td className="text-end">{Number(c.cantidad).toLocaleString("es-CO")}</td>
+                                      <td className="text-end">{pesos(c.valorUnitario)}</td>
+                                      <td className="text-end fw-medium">{pesos(c.valor)}</td>
+                                    </tr>
+                                  ))}
+                                  <tr>
+                                    <td colSpan={3} className="text-end text-secondary">Total</td>
+                                    <td className="text-end fw-bold">{pesos(g.valor)}</td>
+                                  </tr>
+                                </tbody>
+                              </table>
+                            </td>
+                          </tr>
+                        )}
+                        </Fragment>
+                        );
+                      })}
                     </tbody>
                     {gastos.length > 0 && (
                       <tfoot className="table-light">
