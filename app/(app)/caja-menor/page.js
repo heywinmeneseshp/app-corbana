@@ -11,7 +11,7 @@ const pesos = (n) => `$ ${Number(n || 0).toLocaleString("es-CO", { maximumFracti
 const fecha = (iso) => (iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "");
 const hoy = () => new Date(Date.now() - 5 * 3600 * 1000).toISOString().slice(0, 10);
 const CONCEPTO_VACIO = { concepto: "", cantidad: "1", valorUnitario: "", subtotal: "" };
-const GASTO_VACIO = { uuid: null, fecha: "", conceptos: [{ ...CONCEPTO_VACIO }], proveedor: "", nit: "", numeroFactura: "", archivos: [] };
+const GASTO_VACIO = { uuid: null, fecha: "", conceptos: [{ ...CONCEPTO_VACIO }], proveedor: "", nit: "", numeroFactura: "", observacion: "", archivos: [] };
 // Texto escrito que no está en el catálogo (se creará al guardar).
 const esNuevo = (lista, texto) => {
   const t = String(texto || "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -152,7 +152,7 @@ export default function CajaMenorPage() {
       if (f.uuid) {
         await apiFetch(`/cajas-menores/gastos/${f.uuid}`, {
           method: "PUT",
-          body: JSON.stringify({ fecha: f.fecha, conceptos, proveedor: f.proveedor, nit: f.nit, numeroFactura: f.numeroFactura }),
+          body: JSON.stringify({ fecha: f.fecha, conceptos, proveedor: f.proveedor, nit: f.nit, numeroFactura: f.numeroFactura, observacion: f.observacion }),
         });
         if (f.archivos.length) {
           const fd = new FormData();
@@ -161,7 +161,7 @@ export default function CajaMenorPage() {
         }
       } else {
         const fd = new FormData();
-        for (const k of ["fecha", "proveedor", "nit", "numeroFactura"]) if (String(f[k] ?? "").trim()) fd.append(k, f[k]);
+        for (const k of ["fecha", "proveedor", "nit", "numeroFactura", "observacion"]) if (String(f[k] ?? "").trim()) fd.append(k, f[k]);
         fd.append("conceptos", JSON.stringify(conceptos));
         f.archivos.forEach((a) => fd.append("soportes", a));
         await apiFetchFormData(`/cajas-menores/${cajaUuid}/gastos`, fd);
@@ -312,7 +312,7 @@ export default function CajaMenorPage() {
                         </tr>
                       )}
                       {gastos.map((g) => {
-                        const conDetalle = g.conceptos?.length > 1 || g.conceptos?.[0]?.cantidad > 1;
+                        const conDetalle = g.conceptos?.length > 1 || g.conceptos?.[0]?.cantidad > 1 || Boolean(g.observacion);
                         const abierto = abiertos.includes(g.uuid);
                         return (
                         <Fragment key={g.uuid}>
@@ -338,8 +338,8 @@ export default function CajaMenorPage() {
                               >
                                 {abierto ? <FiChevronDown className="mt-1 flex-shrink-0" /> : <FiChevronRight className="mt-1 flex-shrink-0" />}
                                 <span>
-                                  {g.conceptos[0].concepto}
-                                  {g.conceptos.length > 1 && <span className="text-secondary small"> y {g.conceptos.length - 1} más</span>}
+                                  {g.conceptos?.[0]?.concepto ?? g.concepto}
+                                  {g.conceptos?.length > 1 && <span className="text-secondary small"> y {g.conceptos.length - 1} más</span>}
                                 </span>
                               </button>
                             ) : (
@@ -384,7 +384,7 @@ export default function CajaMenorPage() {
                           <td className="text-end text-nowrap celda-acciones">
                             {!g.legalizacion && (
                               <>
-                                <button type="button" className="btn btn-link btn-sm text-secondary p-0 me-2 rounded-1" title="Editar" onClick={() => abrirGasto({ ...g, conceptos: g.conceptos?.length ? g.conceptos.map((c) => ({ concepto: c.concepto, cantidad: String(c.cantidad ?? 1), valorUnitario: String(c.valorUnitario ?? c.valor), subtotal: String(c.valor) })) : [{ concepto: g.concepto, cantidad: "1", valorUnitario: String(g.valor), subtotal: String(g.valor) }], proveedor: g.proveedor || "", nit: g.nit || "", numeroFactura: g.numeroFactura || "", archivos: [] })}>
+                                <button type="button" className="btn btn-link btn-sm text-secondary p-0 me-2 rounded-1" title="Editar" onClick={() => abrirGasto({ ...g, conceptos: g.conceptos?.length ? g.conceptos.map((c) => ({ concepto: c.concepto, cantidad: String(c.cantidad ?? 1), valorUnitario: String(c.valorUnitario ?? c.valor), subtotal: String(c.valor) })) : [{ concepto: g.concepto, cantidad: "1", valorUnitario: String(g.valor), subtotal: String(g.valor) }], proveedor: g.proveedor || "", nit: g.nit || "", numeroFactura: g.numeroFactura || "", observacion: g.observacion || "", archivos: [] })}>
                                   <FiEdit2 />
                                 </button>
                                 <button
@@ -414,7 +414,7 @@ export default function CajaMenorPage() {
                                   </tr>
                                 </thead>
                                 <tbody>
-                                  {g.conceptos.map((c, i) => (
+                                  {(g.conceptos || []).map((c, i) => (
                                     <tr key={i}>
                                       <td>{c.concepto}</td>
                                       <td className="text-end">{Number(c.cantidad).toLocaleString("es-CO")}</td>
@@ -428,6 +428,11 @@ export default function CajaMenorPage() {
                                   </tr>
                                 </tbody>
                               </table>
+                              {g.observacion && (
+                                <div className="small mt-2">
+                                  <span className="text-secondary">Observaciones:</span> {g.observacion}
+                                </div>
+                              )}
                             </td>
                           </tr>
                         )}
@@ -625,6 +630,10 @@ export default function CajaMenorPage() {
                       <option key={c} value={c} />
                     ))}
                   </datalist>
+                </div>
+                <div className="col-12">
+                  <label className="form-label small mb-1">Observaciones</label>
+                  <textarea className="form-control form-control-sm" rows={2} maxLength={500} placeholder="Opcional" value={gastoForm.observacion} onChange={(e) => setGastoForm({ ...gastoForm, observacion: e.target.value })} />
                 </div>
                 <div className="col-12">
                   <label className="form-label small mb-1">{gastoForm.uuid ? "Agregar soportes" : "Soportes"} (foto o PDF de la factura, hasta 5)</label>
