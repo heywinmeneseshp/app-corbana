@@ -249,6 +249,13 @@ export default function ComprobantesAspersionPage() {
   }
 
 
+  // Galones y volumen/ha son de la ejecución: solo se completan si quedaron vacíos; el resto se edita en el borrador.
+  const FIJOS = ["galonesTotales", "volumenAplicacionHa"];
+  const vacio = (k) => {
+    const v = edicion?.comprobante?.[k];
+    return v === null || v === undefined || v === "";
+  };
+
   // La edición solo guarda el borrador: se aprueba (emite) desde el detalle del comprobante (clic en la fila).
   async function guardarEdicion() {
     const m = edicion;
@@ -263,7 +270,7 @@ export default function ComprobantesAspersionPage() {
         // Datos de la ejecución que estaban vacíos y se completaron.
         ...Object.fromEntries(
           ["galonesTotales", "volumenAplicacionHa", "velocidadViento", "temperaturaInicial", "temperaturaFinal", "humedadRelativaFinal", "horaInicio", "horaFinal"]
-            .filter((k) => String(m[k] ?? "").trim() !== "")
+            .filter((k) => String(m[k] ?? "").trim() !== "" && (!FIJOS.includes(k) || vacio(k)))
             .map((k) => [k, k.startsWith("hora") ? m[k] : Number(String(m[k]).replace(",", "."))]),
         ),
         ...(m.medio === "DRON" ? { aeronave: m.aeronave || null } : {}),
@@ -807,6 +814,8 @@ Se abrirá la edición para completarlo.`);
                   min="0"
                   className="form-control form-control-sm rounded-3"
                   value={edicion.galonesTotales}
+                  disabled={!vacio("galonesTotales")}
+                  title={vacio("galonesTotales") ? "No se registró al ejecutar: puedes completarlo" : "Dato de la ejecución: no se edita en el borrador"}
                   onChange={(e) => setEdicion((m) => ({ ...m, galonesTotales: e.target.value }))}
                 />
               </div>
@@ -845,6 +854,8 @@ Se abrirá la edición para completarlo.`);
                   step="0.01" min="0"
                   className="form-control form-control-sm rounded-3"
                   value={edicion.volumenAplicacionHa}
+                  disabled={!vacio("volumenAplicacionHa")}
+                  title={vacio("volumenAplicacionHa") ? "No se registró al ejecutar: puedes completarlo" : "Dato de la ejecución: no se edita en el borrador"}
                   onChange={(e) => setEdicion((m) => ({ ...m, volumenAplicacionHa: e.target.value }))}
                 />
               </div>
