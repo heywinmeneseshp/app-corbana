@@ -168,7 +168,6 @@ export default function CajaMenorPage() {
             </div>
             <div className="small text-secondary mb-2">
               {caja.nombre} · Responsable: {caja.responsable?.nombre || "—"}
-              {caja.finca ? ` · Finca ${caja.finca.nombre}` : ""}
               {!caja.estado && <span className="text-danger"> · Caja inactiva: no admite gastos nuevos</span>}
             </div>
 

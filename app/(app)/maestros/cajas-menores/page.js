@@ -5,7 +5,7 @@ import { FiDollarSign, FiEdit2, FiPlus, FiTrash2 } from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
 import RequirePermission from "@/components/RequirePermission";
 
-const VACIA = { uuid: null, nombre: "", responsableUuid: "", fincaUuid: "", montoFondo: "", estado: true };
+const VACIA = { uuid: null, nombre: "", responsableUuid: "", montoFondo: "", estado: true };
 const pesos = (n) => `$ ${Number(n || 0).toLocaleString("es-CO", { maximumFractionDigits: 2 })}`;
 const nombreUsuario = (u) => [u.nombre, u.apellido].filter(Boolean).join(" ") || u.usuario || u.email;
 
@@ -14,7 +14,6 @@ const nombreUsuario = (u) => [u.nombre, u.apellido].filter(Boolean).join(" ") ||
 export default function CajasMenoresPage() {
   const [cajas, setCajas] = useState([]);
   const [usuarios, setUsuarios] = useState([]);
-  const [fincas, setFincas] = useState([]);
   const [error, setError] = useState("");
   const [form, setForm] = useState(null);
   const [guardando, setGuardando] = useState(false);
@@ -28,11 +27,8 @@ export default function CajasMenoresPage() {
   }
   useEffect(() => {
     cargar();
-    Promise.all([apiFetch("/users?limit=100"), apiFetch("/fincas?limit=100")])
-      .then(([u, f]) => {
-        setUsuarios((u.items || u || []).filter((x) => x.estado !== false));
-        setFincas(f.items || f || []);
-      })
+    apiFetch("/users?limit=100")
+      .then((u) => setUsuarios((u.items || u || []).filter((x) => x.estado !== false)))
       .catch((e) => setError(e.message));
   }, []);
 
@@ -41,7 +37,7 @@ export default function CajasMenoresPage() {
     setGuardando(true);
     setError("");
     try {
-      const body = JSON.stringify({ nombre: form.nombre, responsableUuid: form.responsableUuid, fincaUuid: form.fincaUuid || null, montoFondo: Number(form.montoFondo), estado: form.estado });
+      const body = JSON.stringify({ nombre: form.nombre, responsableUuid: form.responsableUuid, montoFondo: Number(form.montoFondo), estado: form.estado });
       if (form.uuid) await apiFetch(`/cajas-menores/${form.uuid}`, { method: "PUT", body });
       else await apiFetch("/cajas-menores", { method: "POST", body });
       setForm(null);
@@ -87,21 +83,12 @@ export default function CajasMenoresPage() {
                 <label className="form-label small mb-1">Nombre</label>
                 <input className="form-control form-control-sm" required maxLength={120} value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} />
               </div>
-              <div className="col-12 col-md-3">
+              <div className="col-12 col-md-4">
                 <label className="form-label small mb-1">Responsable</label>
                 <select className="form-select form-select-sm" required value={form.responsableUuid} onChange={(e) => setForm({ ...form, responsableUuid: e.target.value })}>
                   <option value="">Selecciona un usuario</option>
                   {usuarios.map((u) => (
                     <option key={u.uuid} value={u.uuid}>{nombreUsuario(u)}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="col-6 col-md-2">
-                <label className="form-label small mb-1">Finca (opcional)</label>
-                <select className="form-select form-select-sm" value={form.fincaUuid} onChange={(e) => setForm({ ...form, fincaUuid: e.target.value })}>
-                  <option value="">Sin finca</option>
-                  {fincas.map((f) => (
-                    <option key={f.uuid} value={f.uuid}>{f.nombre}</option>
                   ))}
                 </select>
               </div>
@@ -130,7 +117,6 @@ export default function CajasMenoresPage() {
                 <tr>
                   <th className="fw-medium">Caja</th>
                   <th className="fw-medium">Responsable</th>
-                  <th className="fw-medium">Finca</th>
                   <th className="fw-medium text-end">Fondo</th>
                   <th className="fw-medium text-end">Por legalizar</th>
                   <th className="fw-medium text-end">Por reembolsar</th>
@@ -142,14 +128,13 @@ export default function CajasMenoresPage() {
               <tbody>
                 {cajas.length === 0 && (
                   <tr>
-                    <td colSpan={9} className="text-center text-secondary small py-3">No hay cajas menores creadas.</td>
+                    <td colSpan={8} className="text-center text-secondary small py-3">No hay cajas menores creadas.</td>
                   </tr>
                 )}
                 {cajas.map((c) => (
                   <tr key={c.uuid}>
                     <td className="fw-medium">{c.nombre}</td>
                     <td>{c.responsable?.nombre || "—"}</td>
-                    <td>{c.finca?.nombre || "—"}</td>
                     <td className="text-end">{pesos(c.montoFondo)}</td>
                     <td className="text-end">{pesos(c.sinLegalizar)}</td>
                     <td className="text-end">{pesos(c.porReembolsar)}</td>
@@ -158,7 +143,7 @@ export default function CajasMenoresPage() {
                       <span className={`small ${c.estado ? "text-success" : "text-secondary"}`}>● {c.estado ? "Activa" : "Inactiva"}</span>
                     </td>
                     <td className="text-end text-nowrap celda-acciones">
-                      <button type="button" className="btn btn-link btn-sm text-secondary p-0 me-2" title="Editar" onClick={() => setForm({ uuid: c.uuid, nombre: c.nombre, responsableUuid: c.responsable?.uuid || "", fincaUuid: c.finca?.uuid || "", montoFondo: c.montoFondo, estado: c.estado })}>
+                      <button type="button" className="btn btn-link btn-sm text-secondary p-0 me-2" title="Editar" onClick={() => setForm({ uuid: c.uuid, nombre: c.nombre, responsableUuid: c.responsable?.uuid || "", montoFondo: c.montoFondo, estado: c.estado })}>
                         <FiEdit2 />
                       </button>
                       <button type="button" className="btn btn-link btn-sm text-danger p-0" title="Eliminar" onClick={() => eliminar(c)}>
