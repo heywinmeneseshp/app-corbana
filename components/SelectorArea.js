@@ -5,9 +5,15 @@ import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { areasVisibles, EVENTO_AREA, areaPorKey, conInicio, getArea, getUltimaArea, setArea } from "@/lib/areas";
 
-const TEMA = { sanidad: "green", inventarios: "blue", fincas: "green", comercializadora: "green", rrhh: "teal", clima: "amber", reportes: "blue", maestros: "slate" };
+const TEMA = { sanidad: "green", inventarios: "blue", fincas: "green", comercializadora: "green", rrhh: "teal", clima: "amber", reportes: "blue", maestros: "slate", cajaMenor: "teal" };
 
 const ICONOS = {
+  cajaMenor: (
+    <>
+      <line x1="12" y1="2" x2="12" y2="22" />
+      <path d="M17 5H9.5a3.5 3.5 0 0 0 0 7h5a3.5 3.5 0 0 1 0 7H6" />
+    </>
+  ),
   sanidad: (
     <>
       <path d="M12 3C7.5 8.2 5 11.7 5 15a7 7 0 0 0 14 0c0-3.3-2.5-6.8-7-12Z" />

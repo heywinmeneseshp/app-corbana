@@ -60,7 +60,7 @@ import AppLogo from "@/components/AppLogo";
 import { EVENTO_MENU_MOVIL, useEsMovil } from "@/lib/menuMovil";
 import { areasVisibles, EVENTO_AREA, NAV_COMUNES, areaPorKey, conInicio, getArea, pedirArea, setArea } from "@/lib/areas";
 
-const ICONO_AREA = { sanidad: FiDroplet, inventarios: FiPackage, fincas: FiMap, comercializadora: GiCargoShip, rrhh: FiUsers, clima: FiCloud, reportes: FiBarChart2, maestros: FiDatabase };
+const ICONO_AREA = { sanidad: FiDroplet, inventarios: FiPackage, fincas: FiMap, comercializadora: GiCargoShip, rrhh: FiUsers, clima: FiCloud, reportes: FiBarChart2, maestros: FiDatabase, cajaMenor: FiDollarSign };
 
 // Estructura del menú como datos, no JSX repetido — permite ordenar los
 // submenús alfabéticamente y filtrarlos por el buscador con la misma lógica
