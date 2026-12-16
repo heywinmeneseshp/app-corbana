@@ -108,6 +108,12 @@ MODULOS = [
                 "La tabla muestra de cada caja lo que falta por legalizar, lo que está por reembolsar y el saldo.",
                 "Crear, editar y reembolsar cajas requiere el permiso «Crear, editar y reembolsar cajas menores» (Roles → Maestros → Cajas menores).",
             ]),
+            ("Conceptos de gasto", [
+                "Abajo está el catálogo de conceptos: los nuevos se crean solos al registrar un gasto, y aquí también se agregan a mano.",
+                "El lápiz corrige el nombre (también en los gastos que lo usan); el ícono de unir junta un concepto repetido con otro (sus gastos pasan al que queda).",
+                "Activo / Inactivo: un concepto inactivo no sale como sugerencia. Solo se elimina si ningún gasto lo usa.",
+                "Los proveedores se administran en Maestros → Proveedores; el NIT no se puede repetir (se compara sin puntos, espacios ni guion).",
+            ]),
         ]),
         ("/maestros/cajas-nacionales", "Cajas nacionales", "Tipos de caja nacional con su peso bruto y neto (los usa el registro de Caja nacional).", [
             ("Datos", ["Nombre de la caja.", "Peso bruto y peso neto en kg (el neto no puede ser mayor que el bruto)."]),
@@ -374,7 +380,8 @@ MODULOS = [
             ]),
             ("Registrar un gasto", [
                 "«Nuevo gasto»: fecha, proveedor, NIT y número de factura, y los conceptos de la factura con su valor; «Agregar concepto» suma otro renglón y el valor total es la suma.",
-                "Al escribir un concepto o un proveedor aparecen los ya usados antes para escogerlos; al escoger un proveedor se llena su último NIT.",
+                "Al escribir un concepto o un proveedor aparecen los del catálogo para escogerlos; al escoger un proveedor se llena su NIT. Si escribes uno que no existe, se crea solo al guardar.",
+                "Si el NIT ya es de un proveedor del catálogo, el gasto queda con ese proveedor (un NIT no se repite).",
                 "Adjunta la foto o el PDF de la factura (hasta 5 archivos); se guardan en Google Drive. El clip abre cada soporte.",
                 "No se puede registrar un gasto mayor que el saldo disponible.",
                 "Mientras no esté legalizado, el gasto se puede editar, eliminar o quitarle soportes.",
