@@ -4,6 +4,7 @@ import { useEffect, useState } from "react";
 import { FiDollarSign, FiEdit2, FiPlus, FiTrash2 } from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
 import RequirePermission from "@/components/RequirePermission";
+import InfoModulo from "@/components/InfoModulo";
 
 const VACIA = { uuid: null, nombre: "", responsableUuid: "", montoFondo: "", estado: true };
 const pesos = (n) => `$ ${Number(n || 0).toLocaleString("es-CO", { maximumFractionDigits: 2 })}`;
@@ -66,7 +67,7 @@ export default function CajasMenoresPage() {
         <div className="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
           <div>
             <h1 className="h4 fw-bold mb-0 d-flex align-items-center gap-2">
-              <FiDollarSign /> Cajas menores
+              <FiDollarSign /> Cajas menores <InfoModulo titulo="Cajas menores" />
             </h1>
             <p className="text-secondary small mb-0">Fondo fijo de cada caja y su responsable. El responsable verá el módulo Caja menor (solo sus cajas) al volver a iniciar sesión.</p>
           </div>

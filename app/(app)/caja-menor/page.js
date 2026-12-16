@@ -5,6 +5,7 @@ import { FiCheckCircle, FiDollarSign, FiEdit2, FiFileText, FiPaperclip, FiPlus, 
 import { apiFetch, apiFetchBlob, apiFetchFormData } from "@/lib/api";
 import RequirePermission from "@/components/RequirePermission";
 import ModalShell from "@/components/ModalShell";
+import InfoModulo from "@/components/InfoModulo";
 
 const pesos = (n) => `$ ${Number(n || 0).toLocaleString("es-CO", { maximumFractionDigits: 2 })}`;
 const fecha = (iso) => (iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "");
@@ -130,7 +131,7 @@ export default function CajaMenorPage() {
         <div className="d-flex align-items-center justify-content-between mb-3 flex-wrap gap-2">
           <div>
             <h1 className="h4 fw-bold mb-0 d-flex align-items-center gap-2">
-              <FiDollarSign /> Caja menor
+              <FiDollarSign /> Caja menor <InfoModulo titulo="Caja menor" />
             </h1>
             <p className="text-secondary small mb-0">Registra los gastos con su soporte y agrúpalos en una legalización para pedir el reembolso.</p>
           </div>
