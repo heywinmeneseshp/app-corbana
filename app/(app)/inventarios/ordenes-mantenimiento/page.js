@@ -54,6 +54,12 @@ const vacio = () => ({
   detalles: [],
   manoObra: [],
   servicios: [],
+  // Solo al registrar un mantenimiento ya hecho: quién lo hizo (interno o un proveedor) y cuándo empezó.
+  ejecutorTipo: "INTERNO",
+  proveedorUuid: "",
+  tecnicoResponsable: "",
+  fechaInicio: "",
+  recibidoPor: "",
 });
 const num = (v) => Number(String(v ?? "").replace(",", ".")) || 0;
 
@@ -74,6 +80,10 @@ export default function OrdenesMantenimientoPage() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const [cierre, setCierre] = useState(null); // { orden, almacenUuid, observaciones }
+  const [eleccion, setEleccion] = useState(false); // «Nueva orden»: ¿registrar un mantenimiento ya hecho o abrir una orden?
+  const [nuevoEquipo, setNuevoEquipo] = useState(null); // { codigo, nombre, marca, modelo, serie } mientras se crea desde la orden
+  const [nuevoProveedor, setNuevoProveedor] = useState(null); // { nombre, identificacion }
+  const [creandoCatalogo, setCreandoCatalogo] = useState(false);
 
   async function load(f = filtros) {
     setLoading(true);
@@ -142,10 +152,19 @@ export default function OrdenesMantenimientoPage() {
     load(f);
   }
 
-  async function abrir(orden) {
+  // `ejecutar`: el mantenimiento ya se hizo; la orden se crea y se cierra de una vez, con quién lo hizo y la evidencia.
+  async function abrir(orden, ejecutar = false) {
     setFormError("");
+    setEleccion(false);
+    setNuevoEquipo(null);
+    setNuevoProveedor(null);
     if (!orden) {
-      setModal({ editing: null, form: { ...vacio(), almacenUuid: almacenes.length === 1 ? almacenes[0].uuid : "" } });
+      const almacenUuid = almacenes.length === 1 ? almacenes[0].uuid : "";
+      setModal(
+        ejecutar
+          ? { editing: null, ejecutar: true, evidencias: [], form: { ...vacio(), tipo: "CORRECTIVO", lecturaKm: "", lecturaHoras: "", almacenUuid } }
+          : { editing: null, form: { ...vacio(), almacenUuid } },
+      );
       return;
     }
     try {
@@ -181,6 +200,44 @@ export default function OrdenesMantenimientoPage() {
   }
 
   const setForm = (patch) => setModal((m) => ({ ...m, form: { ...m.form, ...patch } }));
+
+  async function crearEquipo() {
+    const d = nuevoEquipo;
+    if (!d.codigo.trim() || !d.nombre.trim()) return setFormError("Escribe el código y el nombre del equipo nuevo.");
+    setCreandoCatalogo(true);
+    setFormError("");
+    try {
+      const body = { codigo: d.codigo.trim(), nombre: d.nombre.trim() };
+      for (const k of ["marca", "modelo", "serie"]) if (d[k].trim()) body[k] = d[k].trim();
+      const eq = await apiFetch("/inventarios/equipos", { method: "POST", body: JSON.stringify(body) });
+      setEquipos((l) => [...l, eq].sort((a, b) => String(a.codigo).localeCompare(String(b.codigo))));
+      setForm({ equipoUuid: eq.uuid, planUuid: "" });
+      setNuevoEquipo(null);
+    } catch (err) {
+      setFormError(`No se pudo crear el equipo: ${err.message}`);
+    } finally {
+      setCreandoCatalogo(false);
+    }
+  }
+
+  async function crearProveedor() {
+    const d = nuevoProveedor;
+    if (!d.nombre.trim()) return setFormError("Escribe el nombre del proveedor nuevo.");
+    setCreandoCatalogo(true);
+    setFormError("");
+    try {
+      const body = { nombre: d.nombre.trim() };
+      if (d.identificacion.trim()) body.identificacion = d.identificacion.trim();
+      const p = await apiFetch("/inventarios/proveedores", { method: "POST", body: JSON.stringify(body) });
+      setProveedores((l) => [...l, p].sort((a, b) => a.nombre.localeCompare(b.nombre)));
+      setForm({ proveedorUuid: p.uuid });
+      setNuevoProveedor(null);
+    } catch (err) {
+      setFormError(`No se pudo crear el proveedor: ${err.message}`);
+    } finally {
+      setCreandoCatalogo(false);
+    }
+  }
   const setLinea = (lista, key, patch) => setModal((m) => ({ ...m, form: { ...m.form, [lista]: m.form[lista].map((x) => (x.key === key ? { ...x, ...patch } : x)) } }));
   const agregar = (lista, fila) => setModal((m) => ({ ...m, form: { ...m.form, [lista]: [...m.form[lista], { key: clave(), ...fila }] } }));
   const quitar = (lista, key) => setModal((m) => ({ ...m, form: { ...m.form, [lista]: m.form[lista].filter((x) => x.key !== key) } }));
@@ -219,11 +276,28 @@ export default function OrdenesMantenimientoPage() {
       };
       if (modal.ejecutar) {
         if (faltaLectura(f.lecturaKm, f.lecturaHoras)) throw new Error("Escribe el kilometraje y el horómetro del equipo al terminar el mantenimiento (0 si no aplica).");
-        if (!modal.evidencias?.length) throw new Error("Sube la evidencia del mantenimiento (al menos una foto o PDF).");
+        if (!modal.evidencias?.length) throw new Error("Sube la evidencia del mantenimiento (al menos una foto, PDF o video).");
+        if (f.ejecutorTipo === "EXTERNO" && !f.proveedorUuid) throw new Error("Escoge el proveedor que hizo el mantenimiento (o créalo con «+ Nuevo»).");
+        if (f.fechaInicio && f.fechaInicio > f.fecha) throw new Error("La fecha de inicio no puede ser posterior a la fecha en que se terminó.");
         body.estado = "ABIERTA";
+        if (f.fechaInicio) body.fecha = f.fechaInicio;
         const creada = await apiFetch("/inventarios/ordenes-mantenimiento", { method: "POST", body: JSON.stringify(body) });
         try {
-          // Evidencia (fotos o PDF) a Google Drive.
+          // Quién hizo el mantenimiento (va al Formato de ejecución del servicio).
+          if (f.ejecutorTipo === "EXTERNO" || f.tecnicoResponsable.trim() || f.recibidoPor.trim() || f.fechaInicio) {
+            await apiFetch(`/inventarios/ordenes-mantenimiento/${creada.uuid}/servicio`, {
+              method: "PUT",
+              body: JSON.stringify({
+                ejecutorTipo: f.ejecutorTipo,
+                proveedorUuid: f.ejecutorTipo === "EXTERNO" ? f.proveedorUuid : null,
+                tecnicoResponsable: f.tecnicoResponsable.trim() || null,
+                fechaInicio: f.fechaInicio || f.fecha,
+                recibidoPor: f.recibidoPor.trim() || null,
+                fechaAceptacion: f.recibidoPor.trim() ? f.fecha : null,
+              }),
+            });
+          }
+          // Evidencia (fotos, PDF o video) a Google Drive.
           if (modal.evidencias?.length) {
             const fd = new FormData();
             modal.evidencias.forEach((a) => fd.append("archivos", a));
@@ -339,7 +413,7 @@ export default function OrdenesMantenimientoPage() {
             <p className="text-secondary mb-0">Trabajos sobre los equipos: repuestos, mano de obra y servicios. Al cerrar, los repuestos salen del inventario.</p>
           </div>
           {hasPermission("inventario.ordenes.crear") && (
-            <button type="button" className="btn btn-brand btn-sm rounded-3 d-flex align-items-center gap-2" onClick={() => abrir(null)}>
+            <button type="button" className="btn btn-brand btn-sm rounded-1 d-flex align-items-center gap-2" onClick={() => setEleccion(true)}>
               <FiPlus /> Nueva orden
             </button>
           )}
@@ -487,9 +561,29 @@ export default function OrdenesMantenimientoPage() {
           </div>
         </div>
 
+        {eleccion && (
+          <ModalShell title="Nueva orden de mantenimiento" onClose={() => setEleccion(false)}>
+            <p className="small text-secondary mb-3">¿El mantenimiento ya se hizo o está por hacerse?</p>
+            <div className="d-grid gap-2">
+              <button type="button" className="btn btn-outline-success btn-sm rounded-1 text-start p-3" onClick={() => abrir(null, true)}>
+                <div className="fw-semibold">
+                  <FiCheckCircle className="me-1" /> Registrar mantenimiento realizado
+                </div>
+                <div className="small text-secondary">Ya se hizo: se registra en un solo paso (quién lo hizo, repuestos, lecturas y evidencias) y la orden queda cerrada.</div>
+              </button>
+              <button type="button" className="btn btn-outline-secondary btn-sm rounded-1 text-start p-3" onClick={() => abrir(null)}>
+                <div className="fw-semibold">
+                  <FiPlus className="me-1" /> Abrir orden de trabajo
+                </div>
+                <div className="small text-secondary">Está por hacerse o en curso: la orden queda abierta y se cierra cuando se termine.</div>
+              </button>
+            </div>
+          </ModalShell>
+        )}
+
         {modal && (
           <ModalShell
-            title={modal.editing ? `${editable ? "Editar" : "Ver"} orden ${modal.editing.numero}` : modal.ejecutar ? "Ejecutar mantenimiento" : "Nueva orden de mantenimiento"}
+            title={modal.editing ? `${editable ? "Editar" : "Ver"} orden ${modal.editing.numero}` : modal.ejecutar ? "Registrar mantenimiento realizado" : "Nueva orden de mantenimiento"}
             onClose={() => setModal(null)}
             size="xl"
           >
@@ -522,8 +616,15 @@ export default function OrdenesMantenimientoPage() {
               <fieldset disabled={!editable}>
                 <div className="row g-2 mb-2">
                   <div className="col-12 col-md-6">
-                    <label className="form-label small fw-medium mb-1">
-                      Equipo <span className="text-danger">*</span>
+                    <label className="form-label small fw-medium mb-1 d-flex justify-content-between w-100">
+                      <span>
+                        Equipo <span className="text-danger">*</span>
+                      </span>
+                      {!modal.editing && !nuevoEquipo && hasPermission("inventario.equipos.crear") && (
+                        <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none text-success" onClick={() => setNuevoEquipo({ codigo: "", nombre: "", marca: "", modelo: "", serie: "" })}>
+                          + Nuevo equipo
+                        </button>
+                      )}
                     </label>
                     <select className="form-select form-select-sm rounded-3" required value={modal.form.equipoUuid} onChange={(e) => setForm({ equipoUuid: e.target.value, planUuid: "" })}>
                       <option value="">Selecciona...</option>
@@ -545,14 +646,49 @@ export default function OrdenesMantenimientoPage() {
                       ))}
                     </select>
                   </div>
+                  {nuevoEquipo && (
+                    <div className="col-12">
+                      <div className="p-2 rounded-3 border">
+                        <div className="small fw-semibold mb-1">Equipo nuevo</div>
+                        <div className="row g-1">
+                          {[
+                            ["codigo", "Código *", "col-6 col-md-2"],
+                            ["nombre", "Nombre *", "col-6 col-md-4"],
+                            ["marca", "Marca", "col-4 col-md-2"],
+                            ["modelo", "Modelo", "col-4 col-md-2"],
+                            ["serie", "Serie", "col-4 col-md-2"],
+                          ].map(([k, ph, col]) => (
+                            <div key={k} className={col}>
+                              <input type="text" maxLength={k === "nombre" ? 150 : k === "codigo" ? 50 : 100} className="form-control form-control-sm rounded-3" placeholder={ph} value={nuevoEquipo[k]} onChange={(e) => setNuevoEquipo((d) => ({ ...d, [k]: e.target.value }))} />
+                            </div>
+                          ))}
+                        </div>
+                        <div className="d-flex justify-content-end gap-2 mt-2">
+                          <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" onClick={() => setNuevoEquipo(null)}>
+                            Cancelar
+                          </button>
+                          <button type="button" className="btn btn-brand btn-sm rounded-1" disabled={creandoCatalogo} onClick={crearEquipo}>
+                            {creandoCatalogo ? "Creando..." : "Crear equipo"}
+                          </button>
+                        </div>
+                        <div className="small text-secondary mt-1">Los demás datos (tipo, ubicación, responsable) se completan después en Equipos.</div>
+                      </div>
+                    </div>
+                  )}
                   <div className="col-12">
                     <label className="form-label small fw-medium mb-1">
-                      Trabajo a realizar <span className="text-danger">*</span>
+                      {modal.ejecutar ? "Trabajo realizado" : "Trabajo a realizar"} <span className="text-danger">*</span>
                     </label>
-                    <input type="text" required maxLength={2000} className="form-control form-control-sm rounded-3" value={modal.form.descripcion} onChange={(e) => setForm({ descripcion: e.target.value })} />
+                    <textarea required rows={modal.ejecutar ? 4 : 2} maxLength={5000} className="form-control form-control-sm rounded-3" value={modal.form.descripcion} onChange={(e) => setForm({ descripcion: e.target.value })} />
                   </div>
+                  {modal.ejecutar && (
+                    <div className={colFila}>
+                      <label className="form-label small fw-medium mb-1">Fecha de inicio</label>
+                      <input type="date" className="form-control form-control-sm rounded-3" value={modal.form.fechaInicio} max={modal.form.fecha || undefined} onChange={(e) => setForm({ fechaInicio: e.target.value })} />
+                    </div>
+                  )}
                   <div className={colFila}>
-                    <label className="form-label small fw-medium mb-1">{modal.ejecutar ? "Fecha de ejecución" : "Fecha"}</label>
+                    <label className="form-label small fw-medium mb-1">{modal.ejecutar ? "Fecha en que se terminó" : "Fecha"}</label>
                     <input type="date" required className="form-control form-control-sm rounded-3" value={modal.form.fecha} onChange={(e) => setForm({ fecha: e.target.value })} />
                   </div>
                   <div className={colFila}>
@@ -597,6 +733,64 @@ export default function OrdenesMantenimientoPage() {
                       horas={modal.form.lecturaHoras}
                       onChange={setForm}
                     />
+                  )}
+                  {modal.ejecutar && (
+                    <div className="col-12">
+                      <div className="p-2 rounded-3" style={{ backgroundColor: "#f8f9fa" }}>
+                        <div className="row g-2 align-items-end">
+                          <div className="col-12 col-md-3">
+                            <label className="form-label small fw-medium mb-1">¿Quién lo hizo?</label>
+                            <select className="form-select form-select-sm rounded-3" value={modal.form.ejecutorTipo} onChange={(e) => setForm({ ejecutorTipo: e.target.value })}>
+                              <option value="INTERNO">Personal propio</option>
+                              <option value="EXTERNO">Proveedor externo</option>
+                            </select>
+                          </div>
+                          {modal.form.ejecutorTipo === "EXTERNO" && (
+                            <div className="col-12 col-md-5">
+                              <label className="form-label small fw-medium mb-1 d-flex justify-content-between w-100">
+                                <span>
+                                  Proveedor <span className="text-danger">*</span>
+                                </span>
+                                {!nuevoProveedor && hasPermission("inventario.proveedores.crear") && (
+                                  <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none text-success" onClick={() => setNuevoProveedor({ nombre: "", identificacion: "" })}>
+                                    + Nuevo
+                                  </button>
+                                )}
+                              </label>
+                              {nuevoProveedor ? (
+                                <div className="d-flex gap-1">
+                                  <input type="text" maxLength={150} className="form-control form-control-sm rounded-3" placeholder="Nombre *" value={nuevoProveedor.nombre} onChange={(e) => setNuevoProveedor((d) => ({ ...d, nombre: e.target.value }))} />
+                                  <input type="text" maxLength={50} className="form-control form-control-sm rounded-3" style={{ maxWidth: "9rem" }} placeholder="NIT" value={nuevoProveedor.identificacion} onChange={(e) => setNuevoProveedor((d) => ({ ...d, identificacion: e.target.value }))} />
+                                  <button type="button" className="btn btn-brand btn-sm rounded-1" disabled={creandoCatalogo} onClick={crearProveedor}>
+                                    {creandoCatalogo ? "..." : "Crear"}
+                                  </button>
+                                  <button type="button" className="btn btn-link btn-sm p-0 text-danger" title="Cancelar" onClick={() => setNuevoProveedor(null)}>
+                                    <FiX />
+                                  </button>
+                                </div>
+                              ) : (
+                                <select className="form-select form-select-sm rounded-3" value={modal.form.proveedorUuid} onChange={(e) => setForm({ proveedorUuid: e.target.value })}>
+                                  <option value="">Selecciona...</option>
+                                  {proveedores.map((p) => (
+                                    <option key={p.uuid} value={p.uuid}>
+                                      {p.nombre}
+                                    </option>
+                                  ))}
+                                </select>
+                              )}
+                            </div>
+                          )}
+                          <div className={modal.form.ejecutorTipo === "EXTERNO" ? "col-6 col-md-4" : "col-6 col-md-4"}>
+                            <label className="form-label small fw-medium mb-1">Técnico que lo hizo</label>
+                            <input type="text" maxLength={150} className="form-control form-control-sm rounded-3" value={modal.form.tecnicoResponsable} onChange={(e) => setForm({ tecnicoResponsable: e.target.value })} />
+                          </div>
+                          <div className="col-6 col-md-4">
+                            <label className="form-label small fw-medium mb-1">Recibido por</label>
+                            <input type="text" maxLength={150} className="form-control form-control-sm rounded-3" placeholder="Quién recibió el equipo" value={modal.form.recibidoPor} onChange={(e) => setForm({ recibidoPor: e.target.value })} />
+                          </div>
+                        </div>
+                      </div>
+                    </div>
                   )}
                   <div className="col-6">
                     <label className="form-label small fw-medium mb-1">Responsable</label>
@@ -742,13 +936,13 @@ export default function OrdenesMantenimientoPage() {
 
                 {modal.ejecutar && (
                   <div className="mt-2">
-                    <label className="form-label small fw-medium mb-1">Evidencia (fotos o PDF, se guardan en Google Drive) <span className="text-danger">*</span>
+                    <label className="form-label small fw-medium mb-1">Evidencia (fotos, PDF o videos, se guardan en Google Drive) <span className="text-danger">*</span>
                     </label>
                     <input
                       type="file"
                       multiple
                       required
-                      accept="image/*,application/pdf"
+                      accept="image/*,application/pdf,video/*"
                       className="form-control form-control-sm rounded-3"
                       onChange={(e) => {
                         const archivos = [...(e.target.files || [])].slice(0, 10);
@@ -761,7 +955,7 @@ export default function OrdenesMantenimientoPage() {
 
                 <div className="mt-2 mb-3">
                   <label className="form-label small fw-medium mb-1">Observaciones</label>
-                  <textarea className="form-control form-control-sm rounded-3" rows={2} maxLength={1000} value={modal.form.observaciones} onChange={(e) => setForm({ observaciones: e.target.value })} />
+                  <textarea className="form-control form-control-sm rounded-3" rows={modal.ejecutar ? 3 : 2} maxLength={5000} placeholder={modal.ejecutar ? "Recomendaciones, novedades, garantía..." : undefined} value={modal.form.observaciones} onChange={(e) => setForm({ observaciones: e.target.value })} />
                 </div>
               </fieldset>
 
@@ -779,7 +973,7 @@ export default function OrdenesMantenimientoPage() {
                 </button>
                 {editable && (
                   <button type="submit" className="btn btn-brand btn-sm rounded-3" disabled={saving}>
-                    {saving ? "Guardando..." : modal.ejecutar ? "Registrar ejecución" : "Guardar"}
+                    {saving ? "Guardando..." : modal.ejecutar ? "Registrar mantenimiento" : "Guardar"}
                   </button>
                 )}
               </div>

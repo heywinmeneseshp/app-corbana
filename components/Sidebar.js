@@ -299,7 +299,6 @@ const NAV = [
       { key: "inventariosEquipos", label: "Equipos", icon: GiFarmTractor, permKey: "inventariosEquipos", href: "/inventarios/equipos" },
       { key: "inventariosRepuestos", label: "Piezas y repuestos", icon: FiPackage, permKey: "inventariosEquipos", href: "/inventarios/repuestos" },
       { key: "inventariosPlanes", label: "Planes de mantenimiento", icon: FiSettings, permKey: "inventariosPlanes", href: "/inventarios/planes-mantenimiento" },
-      { key: "inventariosProgramaciones", label: "Programaciones", icon: FiCalendar, permKey: "inventariosProgramaciones", href: "/inventarios/programaciones-mantenimiento" },
       { key: "inventariosOrdenes", label: "Órdenes de mantenimiento", icon: FiList, permKey: "inventariosOrdenes", href: "/inventarios/ordenes-mantenimiento" },
     ],
   },

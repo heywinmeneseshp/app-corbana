@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from "react";
 import Link from "next/link";
-import { FiPlus, FiEdit2, FiTrash2, FiCalendar, FiList, FiPlay, FiCopy } from "react-icons/fi";
+import { FiPlus, FiEdit2, FiTrash2, FiList, FiPlay, FiCopy } from "react-icons/fi";
 import { apiFetch, apiFetchTodos } from "@/lib/api";
 import { hasPermission } from "@/lib/auth";
 import RequirePermission from "@/components/RequirePermission";
@@ -317,13 +317,6 @@ export default function PlanesMantenimientoPage() {
                             <FiPlay />
                           </Link>
                         )}
-                        <Link
-                          href={`/inventarios/programaciones-mantenimiento?nueva=1&equipoUuid=${p.equipo?.uuid || ""}&planUuid=${p.uuid}`}
-                          className="btn btn-sm btn-link p-1 text-secondary"
-                          title="Programar este mantenimiento"
-                        >
-                          <FiCalendar />
-                        </Link>
                         {hasPermission("inventario.planes.crear") && (
                           <button type="button" className="btn btn-sm btn-link p-1 text-secondary" title="Duplicar (copiar este plan a otros equipos)" onClick={() => duplicar(p)}>
                             <FiCopy />

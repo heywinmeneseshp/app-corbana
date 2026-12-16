@@ -238,7 +238,7 @@ export default function OrdenServicio({ ordenUuid }) {
                 </option>
               ))}
             </select>
-            <input ref={inputArchivos} type="file" multiple accept="image/*,application/pdf" className="d-none" id="orden-adjuntos" onChange={subir} />
+            <input ref={inputArchivos} type="file" multiple accept="image/*,application/pdf,video/*" className="d-none" id="orden-adjuntos" onChange={subir} />
             <label htmlFor="orden-adjuntos" className={`btn btn-outline-secondary btn-sm rounded-1 mb-0 d-inline-flex align-items-center gap-1 ${subiendo ? "disabled" : ""}`}>
               <FiUpload /> {subiendo ? "Subiendo..." : "Subir archivos"}
             </label>

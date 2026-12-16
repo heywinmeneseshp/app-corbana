@@ -1608,7 +1608,7 @@
       },
       {
        "titulo": "Para qué se usan las lecturas",
-       "texto": "Los planes de mantenimiento por kilómetros u horas cuentan desde la lectura del último mantenimiento. Cuando faltan 10 % o menos del intervalo, el plan queda «próximo»; al pasarse, «vencido». En ambos casos se crea una programación y llega un correo (una sola vez por estado) a quienes se configuren en Programaciones → tuerca."
+       "texto": "Los planes de mantenimiento por kilómetros u horas cuentan desde la lectura del último mantenimiento. Cuando faltan 10 % o menos del intervalo, el plan queda «próximo»; al pasarse, «vencido». En ambos casos llega un correo (una sola vez por estado) a quienes se configuren en Planes → tuerca."
       },
       {
        "titulo": "Partes y accesorios con serie (icono de la batería)",
@@ -1636,9 +1636,9 @@
        "items": [
         "1. Equipos: registras el equipo (vehículo, dron, tractor, bomba...) y, al usarlo, su lectura de kilometraje u horas.",
         "2. Planes: defines qué mantenimiento necesita y cada cuánto (por días, meses, kilómetros u horas).",
-        "3. Programaciones: el calendario de lo que toca hacer. Las crea el sistema al cumplirse un plan, o tú a mano.",
-        "4. Órdenes: desde una programación abres la orden de trabajo con los repuestos, la mano de obra y los servicios. Si el plan tiene plantilla, la orden trae un checklist para calificar ítem por ítem; lo que sale mal se vuelve hallazgo. Al cerrarla, los repuestos salen del inventario y el ciclo vuelve a empezar.",
-        "5. Hallazgos: cada hallazgo se puede convertir en una programación de corrección y se sigue hasta resolverlo, aunque la orden ya esté cerrada.",
+        "3. Avisos: cuando un plan queda próximo o vencido, llega un correo a los destinatarios configurados en Planes.",
+        "4. Órdenes: con «Nueva orden» registras el mantenimiento ya realizado (queda cerrado en un solo paso) o abres una orden de trabajo con los repuestos, la mano de obra y los servicios. Si el plan tiene plantilla, la orden trae un checklist para calificar ítem por ítem; lo que sale mal se vuelve hallazgo. Al cerrarla, los repuestos salen del inventario y el ciclo vuelve a empezar.",
+        "5. Hallazgos: cada hallazgo se sigue hasta resolverlo, aunque la orden ya esté cerrada.",
         "6. Informe: de cada orden se descarga el informe del servicio en PDF (Formato de ejecución y Anexo técnico)."
        ]
       }
@@ -1668,9 +1668,9 @@
        "items": [
         "1. Equipos: registras el equipo (vehículo, dron, tractor, bomba...) y, al usarlo, su lectura de kilometraje u horas.",
         "2. Planes: defines qué mantenimiento necesita y cada cuánto (por días, meses, kilómetros u horas).",
-        "3. Programaciones: el calendario de lo que toca hacer. Las crea el sistema al cumplirse un plan, o tú a mano.",
-        "4. Órdenes: desde una programación abres la orden de trabajo con los repuestos, la mano de obra y los servicios. Si el plan tiene plantilla, la orden trae un checklist para calificar ítem por ítem; lo que sale mal se vuelve hallazgo. Al cerrarla, los repuestos salen del inventario y el ciclo vuelve a empezar.",
-        "5. Hallazgos: cada hallazgo se puede convertir en una programación de corrección y se sigue hasta resolverlo, aunque la orden ya esté cerrada.",
+        "3. Avisos: cuando un plan queda próximo o vencido, llega un correo a los destinatarios configurados en Planes.",
+        "4. Órdenes: con «Nueva orden» registras el mantenimiento ya realizado (queda cerrado en un solo paso) o abres una orden de trabajo con los repuestos, la mano de obra y los servicios. Si el plan tiene plantilla, la orden trae un checklist para calificar ítem por ítem; lo que sale mal se vuelve hallazgo. Al cerrarla, los repuestos salen del inventario y el ciclo vuelve a empezar.",
+        "5. Hallazgos: cada hallazgo se sigue hasta resolverlo, aunque la orden ya esté cerrada.",
         "6. Informe: de cada orden se descarga el informe del servicio en PDF (Formato de ejecución y Anexo técnico)."
        ]
       }
@@ -1702,7 +1702,7 @@
         "Dependen de las lecturas que registra el conductor (Equipos → icono del tablero, o la app móvil).",
         "Próximo mantenimiento = lectura del último mantenimiento + el intervalo. Ejemplo: último a los 45.200 km, plan cada 5.000 km → toca a los 50.200 km. La columna «Próximo mantenimiento» te muestra a cuántos faltan.",
         "Próximo: faltan 10 % o menos del intervalo (500 km en el ejemplo). Vencido: ya se pasó.",
-        "En cuanto pasa a próximo o vencido, el sistema crea una programación (si no hay una abierta) y envía un correo, una sola vez por estado, a los destinatarios configurados en Programaciones → tuerca.",
+        "En cuanto pasa a próximo o vencido, el sistema envía un correo, una sola vez por estado, a los destinatarios configurados en Planes → tuerca.",
         "Al cerrar la orden de trabajo, el conteo vuelve a empezar desde la lectura actual del equipo.",
         "Al crear un plan por km u horas se usa como base la lectura actual del equipo (o la que escribas). Los planes antiguos sin base la toman del primer registro de lectura.",
         "Las unidades «horas de uso» y «horas de horómetro» cuentan sobre el horómetro del equipo."
@@ -1718,17 +1718,13 @@
        ]
       },
       {
-       "titulo": "Botón del calendario",
-       "texto": "Programa ese mantenimiento a mano: te lleva a Programaciones con el equipo y el plan ya elegidos."
-      },
-      {
        "titulo": "El recorrido completo de un mantenimiento",
        "items": [
         "1. Equipos: registras el equipo (vehículo, dron, tractor, bomba...) y, al usarlo, su lectura de kilometraje u horas.",
         "2. Planes: defines qué mantenimiento necesita y cada cuánto (por días, meses, kilómetros u horas).",
-        "3. Programaciones: el calendario de lo que toca hacer. Las crea el sistema al cumplirse un plan, o tú a mano.",
-        "4. Órdenes: desde una programación abres la orden de trabajo con los repuestos, la mano de obra y los servicios. Si el plan tiene plantilla, la orden trae un checklist para calificar ítem por ítem; lo que sale mal se vuelve hallazgo. Al cerrarla, los repuestos salen del inventario y el ciclo vuelve a empezar.",
-        "5. Hallazgos: cada hallazgo se puede convertir en una programación de corrección y se sigue hasta resolverlo, aunque la orden ya esté cerrada.",
+        "3. Avisos: cuando un plan queda próximo o vencido, llega un correo a los destinatarios configurados en Planes.",
+        "4. Órdenes: con «Nueva orden» registras el mantenimiento ya realizado (queda cerrado en un solo paso) o abres una orden de trabajo con los repuestos, la mano de obra y los servicios. Si el plan tiene plantilla, la orden trae un checklist para calificar ítem por ítem; lo que sale mal se vuelve hallazgo. Al cerrarla, los repuestos salen del inventario y el ciclo vuelve a empezar.",
+        "5. Hallazgos: cada hallazgo se sigue hasta resolverlo, aunque la orden ya esté cerrada.",
         "6. Informe: de cada orden se descarga el informe del servicio en PDF (Formato de ejecución y Anexo técnico)."
        ]
       }
@@ -1775,9 +1771,9 @@
        "items": [
         "1. Equipos: registras el equipo (vehículo, dron, tractor, bomba...) y, al usarlo, su lectura de kilometraje u horas.",
         "2. Planes: defines qué mantenimiento necesita y cada cuánto (por días, meses, kilómetros u horas).",
-        "3. Programaciones: el calendario de lo que toca hacer. Las crea el sistema al cumplirse un plan, o tú a mano.",
-        "4. Órdenes: desde una programación abres la orden de trabajo con los repuestos, la mano de obra y los servicios. Si el plan tiene plantilla, la orden trae un checklist para calificar ítem por ítem; lo que sale mal se vuelve hallazgo. Al cerrarla, los repuestos salen del inventario y el ciclo vuelve a empezar.",
-        "5. Hallazgos: cada hallazgo se puede convertir en una programación de corrección y se sigue hasta resolverlo, aunque la orden ya esté cerrada.",
+        "3. Avisos: cuando un plan queda próximo o vencido, llega un correo a los destinatarios configurados en Planes.",
+        "4. Órdenes: con «Nueva orden» registras el mantenimiento ya realizado (queda cerrado en un solo paso) o abres una orden de trabajo con los repuestos, la mano de obra y los servicios. Si el plan tiene plantilla, la orden trae un checklist para calificar ítem por ítem; lo que sale mal se vuelve hallazgo. Al cerrarla, los repuestos salen del inventario y el ciclo vuelve a empezar.",
+        "5. Hallazgos: cada hallazgo se sigue hasta resolverlo, aunque la orden ya esté cerrada.",
         "6. Informe: de cada orden se descarga el informe del servicio en PDF (Formato de ejecución y Anexo técnico)."
        ]
       }
@@ -1792,9 +1788,10 @@
       {
        "titulo": "Cómo se crea",
        "items": [
-        "Desde una programación, con el botón «Abrir orden de trabajo»: ya trae el equipo, el plan y la programación.",
-        "O con «Nueva orden», eligiendo el equipo y describiendo el trabajo (por ejemplo, un mantenimiento correctivo sin programación).",
-        "Defines tipo, prioridad, responsable y el almacén de donde saldrán los repuestos."
+        "«Nueva orden» pregunta primero si el mantenimiento ya se hizo o está por hacerse.",
+        "Registrar mantenimiento realizado: en un solo formulario pones el equipo (o lo creas con «+ Nuevo equipo»), el trabajo hecho, la fecha de inicio y la de terminación, las lecturas, quién lo hizo (personal propio o un proveedor, que puedes crear con «+ Nuevo»), el técnico, quién lo recibió, repuestos, servicios, observaciones y las evidencias (fotos, PDF o videos). La orden queda cerrada de una vez y los repuestos salen del inventario.",
+        "Abrir orden de trabajo: para lo que está por hacerse o en curso. Defines tipo, prioridad, responsable y almacén; la orden queda abierta y se cierra cuando se termine.",
+        "Desde Planes, el botón ▶ abre el registro con el equipo y el plan ya elegidos."
        ]
       },
       {
@@ -1842,9 +1839,9 @@
        "items": [
         "1. Equipos: registras el equipo (vehículo, dron, tractor, bomba...) y, al usarlo, su lectura de kilometraje u horas.",
         "2. Planes: defines qué mantenimiento necesita y cada cuánto (por días, meses, kilómetros u horas).",
-        "3. Programaciones: el calendario de lo que toca hacer. Las crea el sistema al cumplirse un plan, o tú a mano.",
-        "4. Órdenes: desde una programación abres la orden de trabajo con los repuestos, la mano de obra y los servicios. Si el plan tiene plantilla, la orden trae un checklist para calificar ítem por ítem; lo que sale mal se vuelve hallazgo. Al cerrarla, los repuestos salen del inventario y el ciclo vuelve a empezar.",
-        "5. Hallazgos: cada hallazgo se puede convertir en una programación de corrección y se sigue hasta resolverlo, aunque la orden ya esté cerrada.",
+        "3. Avisos: cuando un plan queda próximo o vencido, llega un correo a los destinatarios configurados en Planes.",
+        "4. Órdenes: con «Nueva orden» registras el mantenimiento ya realizado (queda cerrado en un solo paso) o abres una orden de trabajo con los repuestos, la mano de obra y los servicios. Si el plan tiene plantilla, la orden trae un checklist para calificar ítem por ítem; lo que sale mal se vuelve hallazgo. Al cerrarla, los repuestos salen del inventario y el ciclo vuelve a empezar.",
+        "5. Hallazgos: cada hallazgo se sigue hasta resolverlo, aunque la orden ya esté cerrada.",
         "6. Informe: de cada orden se descarga el informe del servicio en PDF (Formato de ejecución y Anexo técnico)."
        ]
       }
