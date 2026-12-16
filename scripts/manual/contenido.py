@@ -101,10 +101,10 @@ MODULOS = [
             ("Sincronización con Logística", "Elige los combos de Logística que quieres traer como productos."),
         ]),
         ("/maestros/cajas-menores", "Cajas menores", "Cajas menores (fondo fijo en efectivo) y el usuario responsable de cada una.", [
-            ("Datos", ["Nombre de la caja.", "Responsable: el usuario que maneja la caja y registra sus gastos.", "Monto del fondo: el valor fijo que se le entrega.", "Activa: una caja inactiva no admite gastos nuevos y su responsable deja de verla."]),
+            ("Datos", ["Nombre de la caja.", "Responsable: el usuario que maneja la caja y registra sus gastos.", "Otros usuarios (opcional): también manejan la caja (gastos, soportes y legalizaciones); el responsable sigue siendo uno solo.", "Monto del fondo: el valor fijo que se le entrega.", "Activa: una caja inactiva no admite gastos nuevos y su responsable deja de verla."]),
             ("Cómo usarlo", [
                 "«Nueva caja menor» crea la caja; el lápiz la edita y la papelera la elimina (solo si no tiene gastos sin reembolsar).",
-                "Al asignarle una caja a un usuario, le aparece automáticamente la sección «Caja menor» (solo con sus cajas) desde su próximo inicio de sesión; no hace falta darle permisos.",
+                "Al asignarle una caja a un usuario (como responsable o como otro usuario), le aparece automáticamente la sección «Caja menor» (solo con sus cajas) desde su próximo inicio de sesión; no hace falta darle permisos.",
                 "La tabla muestra de cada caja lo que falta por legalizar, lo que está por reembolsar y el saldo.",
                 "Crear, editar y reembolsar cajas requiere el permiso «Crear, editar y reembolsar cajas menores» (Roles → Maestros → Cajas menores).",
             ]),

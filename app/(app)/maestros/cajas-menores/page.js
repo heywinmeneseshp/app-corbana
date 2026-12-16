@@ -7,7 +7,7 @@ import { apiFetch } from "@/lib/api";
 import RequirePermission from "@/components/RequirePermission";
 import InfoModulo from "@/components/InfoModulo";
 
-const VACIA = { uuid: null, nombre: "", responsableUuid: "", montoFondo: "", estado: true };
+const VACIA = { uuid: null, nombre: "", responsableUuid: "", usuarioUuids: [], montoFondo: "", estado: true };
 const pesos = (n) => `$ ${Number(n || 0).toLocaleString("es-CO", { maximumFractionDigits: 2 })}`;
 const nombreUsuario = (u) => [u.nombre, u.apellido].filter(Boolean).join(" ") || u.usuario || u.email;
 
@@ -39,7 +39,7 @@ export default function CajasMenoresPage() {
     setGuardando(true);
     setError("");
     try {
-      const body = JSON.stringify({ nombre: form.nombre, responsableUuid: form.responsableUuid, montoFondo: Number(form.montoFondo), estado: form.estado });
+      const body = JSON.stringify({ nombre: form.nombre, responsableUuid: form.responsableUuid, usuarioUuids: form.usuarioUuids.filter((u) => u !== form.responsableUuid), montoFondo: Number(form.montoFondo), estado: form.estado });
       if (form.uuid) await apiFetch(`/cajas-menores/${form.uuid}`, { method: "PUT", body });
       else await apiFetch("/cajas-menores", { method: "POST", body });
       setForm(null);
@@ -104,6 +104,38 @@ export default function CajasMenoresPage() {
                   <label className="form-check-label small" htmlFor="cm-activa">Activa</label>
                 </div>
               </div>
+              <div className="col-12 order-md-last">
+                <label className="form-label small mb-1">Otros usuarios que manejan la caja (opcional)</label>
+                <div className="d-flex flex-wrap gap-1 align-items-center">
+                  {form.usuarioUuids
+                    .filter((u) => u !== form.responsableUuid)
+                    .map((u) => {
+                      const x = usuarios.find((y) => y.uuid === u);
+                      return (
+                        <span key={u} className="badge rounded-1 fw-normal d-inline-flex align-items-center gap-1" style={{ background: "#e0f2fe", color: "#075985" }}>
+                          {x ? nombreUsuario(x) : "Usuario"}
+                          <button type="button" className="btn btn-link btn-sm p-0 lh-1" style={{ color: "#075985" }} title="Quitar" onClick={() => setForm({ ...form, usuarioUuids: form.usuarioUuids.filter((y) => y !== u) })}>
+                            ×
+                          </button>
+                        </span>
+                      );
+                    })}
+                  <select
+                    className="form-select form-select-sm"
+                    style={{ width: 240 }}
+                    value=""
+                    onChange={(e) => e.target.value && setForm({ ...form, usuarioUuids: [...form.usuarioUuids, e.target.value] })}
+                  >
+                    <option value="">+ Agregar usuario</option>
+                    {usuarios
+                      .filter((u) => u.uuid !== form.responsableUuid && !form.usuarioUuids.includes(u.uuid))
+                      .map((u) => (
+                        <option key={u.uuid} value={u.uuid}>{nombreUsuario(u)}</option>
+                      ))}
+                  </select>
+                </div>
+                <div className="small text-secondary mt-1">El responsable es uno solo; estos usuarios también pueden registrar gastos, soportes y legalizaciones, y ven el módulo Caja menor al volver a iniciar sesión.</div>
+              </div>
               <div className="col-12 col-md-2 d-flex gap-2 justify-content-end text-nowrap">
                 <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" onClick={() => setForm(null)}>Cancelar</button>
                 <button type="submit" className="btn btn-brand btn-sm rounded-1" disabled={guardando}>{guardando ? "Guardando..." : "Guardar"}</button>
@@ -136,7 +168,12 @@ export default function CajasMenoresPage() {
                 {cajas.map((c) => (
                   <tr key={c.uuid}>
                     <td className="fw-medium">{c.nombre}</td>
-                    <td>{c.responsable?.nombre || "—"}</td>
+                    <td>
+                      {c.responsable?.nombre || "—"}
+                      {c.usuarios?.length > 0 && (
+                        <div className="small text-secondary">También: {c.usuarios.map((u) => u.nombre).join(", ")}</div>
+                      )}
+                    </td>
                     <td className="text-end">{pesos(c.montoFondo)}</td>
                     <td className="text-end">{pesos(c.sinLegalizar)}</td>
                     <td className="text-end">{pesos(c.porReembolsar)}</td>
@@ -145,7 +182,7 @@ export default function CajasMenoresPage() {
                       <span className={`small ${c.estado ? "text-success" : "text-secondary"}`}>● {c.estado ? "Activa" : "Inactiva"}</span>
                     </td>
                     <td className="text-end text-nowrap celda-acciones">
-                      <button type="button" className="btn btn-link btn-sm text-secondary p-0 me-2 rounded-1" title="Editar" onClick={() => setForm({ uuid: c.uuid, nombre: c.nombre, responsableUuid: c.responsable?.uuid || "", montoFondo: c.montoFondo, estado: c.estado })}>
+                      <button type="button" className="btn btn-link btn-sm text-secondary p-0 me-2 rounded-1" title="Editar" onClick={() => setForm({ uuid: c.uuid, nombre: c.nombre, responsableUuid: c.responsable?.uuid || "", usuarioUuids: (c.usuarios || []).map((u) => u.uuid), montoFondo: c.montoFondo, estado: c.estado })}>
                         <FiEdit2 />
                       </button>
                       <button type="button" className="btn btn-link btn-sm text-danger p-0 rounded-1" title="Eliminar" onClick={() => eliminar(c)}>
