@@ -130,9 +130,20 @@ export default function CajaMenorPage() {
       return { ...f, nit: valor };
     });
 
+  // NIT que ya es de otro proveedor del catálogo (con un nombre distinto al escrito): no deja guardar.
+  const nitDeOtro = (() => {
+    if (!gastoForm || !sinFormato(gastoForm.nit) || !gastoForm.proveedor?.trim()) return null;
+    const p = sugerencias.proveedores.find((x) => sinFormato(x.nit) === sinFormato(gastoForm.nit));
+    return p && p.proveedor.toLowerCase() !== gastoForm.proveedor.trim().toLowerCase() ? p : null;
+  })();
+
   async function guardarGasto(e) {
     e.preventDefault();
     const f = gastoForm;
+    if (nitDeOtro) {
+      setError(`El NIT ${f.nit} ya es del proveedor «${nitDeOtro.proveedor}». Escoge ese proveedor o corrige el NIT.`);
+      return;
+    }
     const conceptos = f.conceptos
       .filter((c) => c.concepto.trim() || c.valorUnitario || c.subtotal)
       .map((c) => ({ concepto: c.concepto.trim(), cantidad: Number(c.cantidad) || 1, valorUnitario: Number(c.valorUnitario), valor: Number(c.subtotal) }));
@@ -476,6 +487,7 @@ export default function CajaMenorPage() {
         {gastoForm && (
           <ModalShell title={gastoForm.uuid ? "Editar gasto" : "Nuevo gasto"} onClose={() => setGastoForm(null)} width="52rem">
             <form className="p-3" onSubmit={guardarGasto}>
+              {error && <div className="alert alert-danger py-1 small">{error}</div>}
               <div className="row g-2">
                 <div className="col-6">
                   <label className="form-label small mb-1">Fecha</label>
@@ -501,7 +513,15 @@ export default function CajaMenorPage() {
                 <div className="col-12 col-sm-6">
                   <label className="form-label small mb-1">Proveedor</label>
                   <input className="form-control form-control-sm" list="cm-proveedores" maxLength={150} value={gastoForm.proveedor} onChange={(e) => elegirProveedor(e.target.value)} />
-                  {esNuevo(sugerencias.proveedores.map((p) => p.proveedor), gastoForm.proveedor) && (
+                  {nitDeOtro && (
+                    <div className="small mt-1 text-danger">
+                      El NIT {gastoForm.nit} ya es del proveedor «{nitDeOtro.proveedor}».{" "}
+                      <button type="button" className="btn btn-link btn-sm p-0 align-baseline" onClick={() => setGastoForm((f) => ({ ...f, proveedor: nitDeOtro.proveedor }))}>
+                        Usar ese proveedor
+                      </button>
+                    </div>
+                  )}
+                  {!nitDeOtro && esNuevo(sugerencias.proveedores.map((p) => p.proveedor), gastoForm.proveedor) && (
                     <div className="small mt-1" style={{ color: "#15803d" }}>+ Proveedor nuevo: se crea en el catálogo al guardar el gasto{gastoForm.nit ? "" : " (escribe su NIT)"}.</div>
                   )}
                   <datalist id="cm-proveedores">
