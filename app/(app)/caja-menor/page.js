@@ -10,8 +10,30 @@ import InfoModulo from "@/components/InfoModulo";
 const pesos = (n) => `$ ${Number(n || 0).toLocaleString("es-CO", { maximumFractionDigits: 2 })}`;
 const fecha = (iso) => (iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "");
 const hoy = () => new Date(Date.now() - 5 * 3600 * 1000).toISOString().slice(0, 10);
-const GASTO_VACIO = { uuid: null, fecha: "", conceptos: [{ concepto: "", valor: "" }], proveedor: "", nit: "", numeroFactura: "", archivos: [] };
-const totalConceptos = (lista) => lista.reduce((s, c) => s + (Number(c.valor) || 0), 0);
+const CONCEPTO_VACIO = { concepto: "", cantidad: "1", valorUnitario: "", subtotal: "" };
+const GASTO_VACIO = { uuid: null, fecha: "", conceptos: [{ ...CONCEPTO_VACIO }], proveedor: "", nit: "", numeroFactura: "", archivos: [] };
+// Texto escrito que no está en el catálogo (se creará al guardar).
+const esNuevo = (lista, texto) => {
+  const t = String(texto || "").replace(/\s+/g, " ").trim().toLowerCase();
+  return Boolean(t) && !lista.some((x) => x.toLowerCase() === t);
+};
+const r2 = (n) => Math.round(n * 100) / 100;
+const subtotal = (c) => Number(c.subtotal) || 0;
+// Cantidad × valor unitario = subtotal: al cambiar uno se recalcula el otro (con el subtotal y la cantidad sale el unitario).
+function recalcular(c, campo, valor) {
+  const n = { ...c, [campo]: valor };
+  const cant = Number(n.cantidad);
+  if (campo === "subtotal") {
+    if (cant > 0 && Number(valor) > 0) n.valorUnitario = String(r2(Number(valor) / cant));
+  } else if (campo === "valorUnitario") {
+    n.subtotal = cant > 0 && Number(valor) > 0 ? String(r2(cant * Number(valor))) : "";
+  } else if (campo === "cantidad" && cant > 0) {
+    if (Number(n.valorUnitario) > 0) n.subtotal = String(r2(cant * Number(n.valorUnitario)));
+    else if (Number(n.subtotal) > 0) n.valorUnitario = String(r2(Number(n.subtotal) / cant));
+  }
+  return n;
+}
+const totalConceptos = (lista) => lista.reduce((s, c) => s + subtotal(c), 0);
 
 async function abrirBlob(path) {
   const blob = await apiFetchBlob(path);
@@ -99,10 +121,21 @@ export default function CajaMenorPage() {
       return { ...f, proveedor: valor, nit: p?.nit && !f.nit ? p.nit : f.nit };
     });
 
+  // NIT primero: si es de un proveedor del catálogo, se llena su nombre (se compara sin puntos, espacios ni guion).
+  const sinFormato = (n) => String(n || "").replace(/[\s.-]/g, "").toUpperCase();
+  const elegirNit = (valor, alSalir = false) =>
+    setGastoForm((f) => {
+      const p = sinFormato(valor) && sugerencias.proveedores.find((x) => sinFormato(x.nit) === sinFormato(valor));
+      if (p) return { ...f, nit: alSalir ? p.nit : valor, proveedor: p.proveedor };
+      return { ...f, nit: valor };
+    });
+
   async function guardarGasto(e) {
     e.preventDefault();
     const f = gastoForm;
-    const conceptos = f.conceptos.filter((c) => c.concepto.trim() || c.valor).map((c) => ({ concepto: c.concepto.trim(), valor: Number(c.valor) }));
+    const conceptos = f.conceptos
+      .filter((c) => c.concepto.trim() || c.valorUnitario || c.subtotal)
+      .map((c) => ({ concepto: c.concepto.trim(), cantidad: Number(c.cantidad) || 1, valorUnitario: Number(c.valorUnitario), valor: Number(c.subtotal) }));
     const ok = await accion(async () => {
       if (f.uuid) {
         await apiFetch(`/cajas-menores/gastos/${f.uuid}`, {
@@ -280,10 +313,14 @@ export default function CajaMenorPage() {
                           </td>
                           <td className="text-nowrap">{fecha(g.fecha)}</td>
                           <td>
-                            {g.conceptos?.length > 1 ? (
+                            {g.conceptos?.length > 1 || g.conceptos?.[0]?.cantidad > 1 ? (
                               g.conceptos.map((c, i) => (
                                 <div key={i} className="small">
-                                  {c.concepto} <span className="text-secondary">· {pesos(c.valor)}</span>
+                                  {c.concepto}{" "}
+                                  <span className="text-secondary">
+                                    · {c.cantidad !== 1 ? `${c.cantidad} × ${pesos(c.valorUnitario)} = ` : ""}
+                                    {pesos(c.valor)}
+                                  </span>
                                 </div>
                               ))
                             ) : (
@@ -328,7 +365,7 @@ export default function CajaMenorPage() {
                           <td className="text-end text-nowrap celda-acciones">
                             {!g.legalizacion && (
                               <>
-                                <button type="button" className="btn btn-link btn-sm text-secondary p-0 me-2 rounded-1" title="Editar" onClick={() => abrirGasto({ ...g, conceptos: g.conceptos?.length ? g.conceptos.map((c) => ({ concepto: c.concepto, valor: String(c.valor) })) : [{ concepto: g.concepto, valor: String(g.valor) }], proveedor: g.proveedor || "", nit: g.nit || "", numeroFactura: g.numeroFactura || "", archivos: [] })}>
+                                <button type="button" className="btn btn-link btn-sm text-secondary p-0 me-2 rounded-1" title="Editar" onClick={() => abrirGasto({ ...g, conceptos: g.conceptos?.length ? g.conceptos.map((c) => ({ concepto: c.concepto, cantidad: String(c.cantidad ?? 1), valorUnitario: String(c.valorUnitario ?? c.valor), subtotal: String(c.valor) })) : [{ concepto: g.concepto, cantidad: "1", valorUnitario: String(g.valor), subtotal: String(g.valor) }], proveedor: g.proveedor || "", nit: g.nit || "", numeroFactura: g.numeroFactura || "", archivos: [] })}>
                                   <FiEdit2 />
                                 </button>
                                 <button
@@ -437,7 +474,7 @@ export default function CajaMenorPage() {
         )}
 
         {gastoForm && (
-          <ModalShell title={gastoForm.uuid ? "Editar gasto" : "Nuevo gasto"} onClose={() => setGastoForm(null)} width="34rem">
+          <ModalShell title={gastoForm.uuid ? "Editar gasto" : "Nuevo gasto"} onClose={() => setGastoForm(null)} width="52rem">
             <form className="p-3" onSubmit={guardarGasto}>
               <div className="row g-2">
                 <div className="col-6">
@@ -445,15 +482,45 @@ export default function CajaMenorPage() {
                   <input type="date" className="form-control form-control-sm" required max={hoy()} value={gastoForm.fecha} onChange={(e) => setGastoForm({ ...gastoForm, fecha: e.target.value })} />
                 </div>
                 <div className="col-6">
-                  <label className="form-label small mb-1">Valor total ($)</label>
-                  <div className="form-control form-control-sm bg-light fw-bold">{pesos(totalConceptos(gastoForm.conceptos))}</div>
+                  <label className="form-label small mb-1">Total ($)</label>
+                  <div className="form-control form-control-sm bg-light fw-bold text-end">{pesos(totalConceptos(gastoForm.conceptos))}</div>
+                </div>
+                <div className="col-6 col-sm-3">
+                  <label className="form-label small mb-1">NIT / C.C.</label>
+                  <input className="form-control form-control-sm" maxLength={30} value={gastoForm.nit} onChange={(e) => elegirNit(e.target.value)} onBlur={(e) => elegirNit(e.target.value, true)} />
+                </div>
+                <div className="col-12 col-sm-6">
+                  <label className="form-label small mb-1">Proveedor</label>
+                  <input className="form-control form-control-sm" list="cm-proveedores" maxLength={150} value={gastoForm.proveedor} onChange={(e) => elegirProveedor(e.target.value)} />
+                  {esNuevo(sugerencias.proveedores.map((p) => p.proveedor), gastoForm.proveedor) && (
+                    <div className="small mt-1" style={{ color: "#15803d" }}>+ Proveedor nuevo: se crea en el catálogo al guardar el gasto{gastoForm.nit ? "" : " (escribe su NIT)"}.</div>
+                  )}
+                  <datalist id="cm-proveedores">
+                    {sugerencias.proveedores.map((p) => (
+                      <option key={p.proveedor} value={p.proveedor}>
+                        {p.nit ? `NIT ${p.nit}` : ""}
+                      </option>
+                    ))}
+                  </datalist>
+                </div>
+                <div className="col-6 col-sm-3">
+                  <label className="form-label small mb-1">N.° factura</label>
+                  <input className="form-control form-control-sm" maxLength={50} value={gastoForm.numeroFactura} onChange={(e) => setGastoForm({ ...gastoForm, numeroFactura: e.target.value })} />
                 </div>
                 <div className="col-12">
                   <label className="form-label small mb-1">Conceptos de la factura</label>
+                  <div className="d-none d-sm-flex gap-2 small text-secondary mb-1">
+                    <span className="flex-grow-1">Concepto</span>
+                    <span style={{ width: 80 }}>Cantidad</span>
+                    <span style={{ width: 120 }}>Valor unitario</span>
+                    <span style={{ width: 120 }} className="text-end">Subtotal</span>
+                    <span style={{ width: 16 }} />
+                  </div>
                   {gastoForm.conceptos.map((c, i) => (
-                    <div key={i} className="d-flex gap-2 mb-1">
+                    <div key={i} className="d-flex flex-wrap flex-sm-nowrap gap-2 mb-1 align-items-center">
                       <input
-                        className="form-control form-control-sm"
+                        className="form-control form-control-sm flex-grow-1"
+                        style={{ minWidth: 160 }}
                         list="cm-conceptos"
                         required
                         maxLength={255}
@@ -461,7 +528,14 @@ export default function CajaMenorPage() {
                         value={c.concepto}
                         onChange={(e) => setConcepto(i, { concepto: e.target.value })}
                       />
-                      <input type="number" step="0.01" min="0.01" required className="form-control form-control-sm" style={{ width: 130 }} placeholder="Valor" value={c.valor} onChange={(e) => setConcepto(i, { valor: e.target.value })} />
+                      {esNuevo(sugerencias.conceptos, c.concepto) && (
+                        <span className="badge rounded-1 fw-normal text-nowrap" style={{ background: "#dcfce7", color: "#15803d" }} title="No está en el catálogo: se crea al guardar el gasto">
+                          + Nuevo
+                        </span>
+                      )}
+                      <input type="number" step="any" min="0.001" required className="form-control form-control-sm" style={{ width: 80 }} placeholder="Cant." value={c.cantidad} onChange={(e) => setConcepto(i, recalcular(c, "cantidad", e.target.value))} />
+                      <input type="number" step="0.01" min="0.01" required className="form-control form-control-sm" style={{ width: 120 }} placeholder="Valor unit." value={c.valorUnitario} onChange={(e) => setConcepto(i, recalcular(c, "valorUnitario", e.target.value))} />
+                      <input type="number" step="0.01" min="0.01" required className="form-control form-control-sm text-end fw-medium" style={{ width: 120 }} placeholder="Subtotal" title="Cantidad × valor unitario (si lo escribes, se calcula el valor unitario)" value={c.subtotal} onChange={(e) => setConcepto(i, recalcular(c, "subtotal", e.target.value))} />
                       <button
                         type="button"
                         className="btn btn-link btn-sm text-danger p-0"
@@ -473,7 +547,7 @@ export default function CajaMenorPage() {
                       </button>
                     </div>
                   ))}
-                  <button type="button" className="btn btn-link btn-sm p-0 d-flex align-items-center gap-1" onClick={() => setGastoForm((f) => ({ ...f, conceptos: [...f.conceptos, { concepto: "", valor: "" }] }))}>
+                  <button type="button" className="btn btn-link btn-sm p-0 d-flex align-items-center gap-1" onClick={() => setGastoForm((f) => ({ ...f, conceptos: [...f.conceptos, { ...CONCEPTO_VACIO }] }))}>
                     <FiPlus /> Agregar concepto
                   </button>
                   <datalist id="cm-conceptos">
@@ -481,25 +555,6 @@ export default function CajaMenorPage() {
                       <option key={c} value={c} />
                     ))}
                   </datalist>
-                </div>
-                <div className="col-12 col-sm-6">
-                  <label className="form-label small mb-1">Proveedor</label>
-                  <input className="form-control form-control-sm" list="cm-proveedores" maxLength={150} value={gastoForm.proveedor} onChange={(e) => elegirProveedor(e.target.value)} />
-                  <datalist id="cm-proveedores">
-                    {sugerencias.proveedores.map((p) => (
-                      <option key={p.proveedor} value={p.proveedor}>
-                        {p.nit ? `NIT ${p.nit}` : ""}
-                      </option>
-                    ))}
-                  </datalist>
-                </div>
-                <div className="col-6 col-sm-3">
-                  <label className="form-label small mb-1">NIT / C.C.</label>
-                  <input className="form-control form-control-sm" maxLength={30} value={gastoForm.nit} onChange={(e) => setGastoForm({ ...gastoForm, nit: e.target.value })} />
-                </div>
-                <div className="col-6 col-sm-3">
-                  <label className="form-label small mb-1">N.° factura</label>
-                  <input className="form-control form-control-sm" maxLength={50} value={gastoForm.numeroFactura} onChange={(e) => setGastoForm({ ...gastoForm, numeroFactura: e.target.value })} />
                 </div>
                 <div className="col-12">
                   <label className="form-label small mb-1">{gastoForm.uuid ? "Agregar soportes" : "Soportes"} (foto o PDF de la factura, hasta 5)</label>

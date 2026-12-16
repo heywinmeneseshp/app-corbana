@@ -379,7 +379,8 @@ MODULOS = [
                 "Por reembolsar: gastos ya legalizados que esperan el reembolso.",
             ]),
             ("Registrar un gasto", [
-                "«Nuevo gasto»: fecha, proveedor, NIT y número de factura, y los conceptos de la factura con su valor; «Agregar concepto» suma otro renglón y el valor total es la suma.",
+                "«Nuevo gasto»: fecha, NIT (si ya está en el catálogo se llena el proveedor), proveedor, número de factura y los conceptos de la factura con cantidad y valor unitario; «Agregar concepto» suma otro renglón y el total es la suma de los subtotales.",
+                "Un concepto o proveedor que no está en el catálogo se marca «+ Nuevo» y se crea al guardar el gasto.",
                 "Al escribir un concepto o un proveedor aparecen los del catálogo para escogerlos; al escoger un proveedor se llena su NIT. Si escribes uno que no existe, se crea solo al guardar.",
                 "Si el NIT ya es de un proveedor del catálogo, el gasto queda con ese proveedor (un NIT no se repite).",
                 "Adjunta la foto o el PDF de la factura (hasta 5 archivos); se guardan en Google Drive. El clip abre cada soporte.",
