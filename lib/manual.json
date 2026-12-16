@@ -1789,7 +1789,7 @@
        "titulo": "Cómo se crea",
        "items": [
         "«Nueva orden» pregunta primero si el mantenimiento ya se hizo o está por hacerse.",
-        "Registrar mantenimiento realizado: en un solo formulario pones el equipo (o lo creas con «+ Nuevo equipo»), el trabajo hecho, la fecha de inicio y la de terminación, las lecturas, quién lo hizo (personal propio o un proveedor, que puedes crear con «+ Nuevo»), el técnico, quién lo recibió, repuestos, servicios, observaciones y las evidencias (fotos, PDF o videos). La orden queda cerrada de una vez y los repuestos salen del inventario.",
+        "Registrar mantenimiento realizado: en un solo formulario pones el equipo (o lo creas con «+ Nuevo equipo»), el trabajo hecho, la fecha de inicio y la de terminación, las lecturas, quién lo hizo (personal propio o un proveedor, que puedes crear con «+ Nuevo»), el técnico, quién lo recibió, repuestos, servicios, observaciones y las evidencias (fotos, PDF o videos). Si el plan tiene checklist, aparece en el mismo formulario para calificar cada ítem («Todo satisfactorio» marca los que falten); lo que quede en Observación o Insatisfactorio se vuelve hallazgo. La orden queda cerrada de una vez y los repuestos salen del inventario.",
         "Abrir orden de trabajo: para lo que está por hacerse o en curso. Defines tipo, prioridad, responsable y almacén; la orden queda abierta y se cierra cuando se termine.",
         "Desde Planes, el botón ▶ abre el registro con el equipo y el plan ya elegidos."
        ]

@@ -7,7 +7,7 @@ import { hasPermission } from "@/lib/auth";
 import RequirePermission from "@/components/RequirePermission";
 import ModalShell from "@/components/ModalShell";
 import InfoModulo from "@/components/InfoModulo";
-import OrdenChecklist from "@/components/mantenimiento/OrdenChecklist";
+import OrdenChecklist, { CALIFICACIONES } from "@/components/mantenimiento/OrdenChecklist";
 import OrdenHallazgos from "@/components/mantenimiento/OrdenHallazgos";
 import OrdenServicio from "@/components/mantenimiento/OrdenServicio";
 import { AYUDA_ORDENES } from "@/lib/ayudaEquipos";
@@ -146,6 +146,31 @@ export default function OrdenesMantenimientoPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  const planElegido = modal?.ejecutar ? planes.find((p) => p.uuid === modal.form.planUuid) : null;
+  const plantillaUuid = planElegido?.plantilla?.uuid || "";
+  useEffect(() => {
+    if (!modal?.ejecutar) return;
+    if (!plantillaUuid) {
+      if (modal.checklist) setModal((m) => ({ ...m, checklist: null, checklistDe: "" }));
+      return;
+    }
+    if (modal.checklistDe === plantillaUuid) return;
+    let vivo = true;
+    apiFetch(`/inventarios/checklist-plantillas/${plantillaUuid}`)
+      .then((p) => {
+        if (!vivo) return;
+        // Mismo orden en que la orden copia los ítems de la plantilla (sección y orden), para emparejarlos al guardar.
+        const items = (p.secciones || []).flatMap((sec) => sec.items.map((descripcion) => ({ key: clave(), seccion: sec.seccion, descripcion, calificacion: "", observaciones: "" })));
+        setModal((m) => (m ? { ...m, checklist: items, checklistDe: plantillaUuid, checklistNombre: p.nombre } : m));
+      })
+      .catch((err) => vivo && setFormError(`No se pudo cargar el checklist del plan: ${err.message}`));
+    return () => {
+      vivo = false;
+    };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [modal?.ejecutar, plantillaUuid]);
+  const setItemChecklist = (key, patch) => setModal((m) => ({ ...m, checklist: m.checklist.map((i) => (i.key === key ? { ...i, ...patch } : i)) }));
+
   function cambiarFiltro(patch) {
     const f = { ...filtros, ...patch };
     setFiltros(f);
@@ -278,6 +303,8 @@ export default function OrdenesMantenimientoPage() {
         if (!modal.evidencias?.length) throw new Error("Sube la evidencia del mantenimiento (al menos una foto, PDF o video).");
         if (f.ejecutorTipo === "EXTERNO" && !f.proveedorUuid) throw new Error("Escoge el proveedor que hizo el mantenimiento (o créalo con «+ Nuevo»).");
         if (f.fechaInicio && f.fechaInicio > f.fecha) throw new Error("La fecha de inicio no puede ser posterior a la fecha en que se terminó.");
+        const checklist = modal.checklist || [];
+        if (checklist.some((i) => !i.calificacion)) throw new Error("Califica todos los ítems del checklist (o márcalos con «Todo satisfactorio»).");
         body.estado = "ABIERTA";
         if (f.fechaInicio) body.fecha = f.fechaInicio;
         const creada = await apiFetch("/inventarios/ordenes-mantenimiento", { method: "POST", body: JSON.stringify(body) });
@@ -295,6 +322,12 @@ export default function OrdenesMantenimientoPage() {
                 fechaAceptacion: f.recibidoPor.trim() ? f.fecha : null,
               }),
             });
+          }
+          // Checklist del plan: la orden nace con los ítems de la plantilla; se les pone la calificación diligenciada.
+          if (checklist.length) {
+            const enOrden = await apiFetch(`/inventarios/ordenes-mantenimiento/${creada.uuid}/checklist`);
+            const items = (enOrden.items || []).map((it, i) => ({ uuid: it.uuid, calificacion: checklist[i]?.calificacion || "PENDIENTE", observaciones: checklist[i]?.observaciones?.trim() || null }));
+            if (items.length) await apiFetch(`/inventarios/ordenes-mantenimiento/${creada.uuid}/checklist`, { method: "PUT", body: JSON.stringify({ items }) });
           }
           // Evidencia (fotos, PDF o video) a Google Drive.
           if (modal.evidencias?.length) {
@@ -934,6 +967,50 @@ export default function OrdenesMantenimientoPage() {
                     ))}
                   </datalist>
                 </div>
+
+                {modal.ejecutar && modal.checklist?.length > 0 && (
+                  <div className="mt-2 p-2 rounded-3 border">
+                    <div className="d-flex justify-content-between align-items-center mb-1">
+                      <span className="small fw-semibold">
+                        Checklist del plan{modal.checklistNombre ? `: ${modal.checklistNombre}` : ""} <span className="text-danger">*</span>
+                      </span>
+                      <button
+                        type="button"
+                        className="btn btn-link btn-sm p-0 text-decoration-none text-success"
+                        onClick={() => setModal((m) => ({ ...m, checklist: m.checklist.map((i) => (i.calificacion ? i : { ...i, calificacion: "SATISFACTORIO" })) }))}
+                      >
+                        Todo satisfactorio
+                      </button>
+                    </div>
+                    <div className="small text-secondary mb-2">Lo que quede en Observación o Insatisfactorio se vuelve hallazgo de la orden para hacerle seguimiento.</div>
+                    {modal.checklist.map((it, i) => (
+                      <div key={it.key}>
+                        {(i === 0 || modal.checklist[i - 1].seccion !== it.seccion) && <div className="small fw-semibold text-uppercase text-secondary mt-2 mb-1">{it.seccion}</div>}
+                        <div className="row g-1 align-items-center mb-1">
+                          <div className="col-12 col-md-5 small">{it.descripcion}</div>
+                          <div className="col-5 col-md-3">
+                            <select
+                              className="form-select form-select-sm rounded-3"
+                              value={it.calificacion}
+                              style={it.calificacion ? { color: CALIFICACIONES.find((c) => c.value === it.calificacion)?.color } : undefined}
+                              onChange={(e) => setItemChecklist(it.key, { calificacion: e.target.value })}
+                            >
+                              <option value="">Calificar...</option>
+                              {CALIFICACIONES.map((c) => (
+                                <option key={c.value} value={c.value}>
+                                  {c.label}
+                                </option>
+                              ))}
+                            </select>
+                          </div>
+                          <div className="col-7 col-md-4">
+                            <input type="text" maxLength={3000} className="form-control form-control-sm rounded-3" placeholder="Lo encontrado (opcional)" value={it.observaciones} onChange={(e) => setItemChecklist(it.key, { observaciones: e.target.value })} />
+                          </div>
+                        </div>
+                      </div>
+                    ))}
+                  </div>
+                )}
 
                 {modal.ejecutar && (
                   <div className="mt-2">
