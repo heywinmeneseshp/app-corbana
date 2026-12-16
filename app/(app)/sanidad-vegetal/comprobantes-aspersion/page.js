@@ -248,11 +248,6 @@ export default function ComprobantesAspersionPage() {
     });
   }
 
-  // Datos de la ejecución: solo se pueden completar los que quedaron vacíos al ejecutar (los registrados no se cambian).
-  const vacioOriginal = (k) => {
-    const v = edicion?.comprobante?.[k];
-    return v === null || v === undefined || v === "";
-  };
 
   // La edición solo guarda el borrador: se aprueba (emite) desde el detalle del comprobante (clic en la fila).
   async function guardarEdicion() {
@@ -268,7 +263,7 @@ export default function ComprobantesAspersionPage() {
         // Datos de la ejecución que estaban vacíos y se completaron.
         ...Object.fromEntries(
           ["galonesTotales", "volumenAplicacionHa", "velocidadViento", "temperaturaInicial", "temperaturaFinal", "humedadRelativaFinal", "horaInicio", "horaFinal"]
-            .filter((k) => vacioOriginal(k) && String(m[k] ?? "").trim() !== "")
+            .filter((k) => String(m[k] ?? "").trim() !== "")
             .map((k) => [k, k.startsWith("hora") ? m[k] : Number(String(m[k]).replace(",", "."))]),
         ),
         ...(m.medio === "DRON" ? { aeronave: m.aeronave || null } : {}),
@@ -812,8 +807,6 @@ Se abrirá la edición para completarlo.`);
                   min="0"
                   className="form-control form-control-sm rounded-3"
                   value={edicion.galonesTotales}
-                  disabled={!vacioOriginal("galonesTotales")}
-                  title={vacioOriginal("galonesTotales") ? "No se registró al ejecutar: puedes completarlo" : "Dato de la ejecución: no se edita en el borrador"}
                   onChange={(e) => setEdicion((m) => ({ ...m, galonesTotales: e.target.value }))}
                 />
               </div>
@@ -852,8 +845,6 @@ Se abrirá la edición para completarlo.`);
                   step="0.01" min="0"
                   className="form-control form-control-sm rounded-3"
                   value={edicion.volumenAplicacionHa}
-                  disabled={!vacioOriginal("volumenAplicacionHa")}
-                  title={vacioOriginal("volumenAplicacionHa") ? "No se registró al ejecutar: puedes completarlo" : "Dato de la ejecución: no se edita en el borrador"}
                   onChange={(e) => setEdicion((m) => ({ ...m, volumenAplicacionHa: e.target.value }))}
                 />
               </div>
@@ -864,8 +855,6 @@ Se abrirá la edición para completarlo.`);
                   step="0.1" min="0"
                   className="form-control form-control-sm rounded-3"
                   value={edicion.velocidadViento}
-                  disabled={!vacioOriginal("velocidadViento")}
-                  title={vacioOriginal("velocidadViento") ? "No se registró al ejecutar: puedes completarlo" : "Dato de la ejecución: no se edita en el borrador"}
                   onChange={(e) => setEdicion((m) => ({ ...m, velocidadViento: e.target.value }))}
                 />
               </div>
@@ -876,8 +865,6 @@ Se abrirá la edición para completarlo.`);
                   step="0.1"
                   className="form-control form-control-sm rounded-3"
                   value={edicion.temperaturaInicial}
-                  disabled={!vacioOriginal("temperaturaInicial")}
-                  title={vacioOriginal("temperaturaInicial") ? "No se registró al ejecutar: puedes completarlo" : "Dato de la ejecución: no se edita en el borrador"}
                   onChange={(e) => setEdicion((m) => ({ ...m, temperaturaInicial: e.target.value }))}
                 />
               </div>
@@ -888,8 +875,6 @@ Se abrirá la edición para completarlo.`);
                   step="0.1"
                   className="form-control form-control-sm rounded-3"
                   value={edicion.temperaturaFinal}
-                  disabled={!vacioOriginal("temperaturaFinal")}
-                  title={vacioOriginal("temperaturaFinal") ? "No se registró al ejecutar: puedes completarlo" : "Dato de la ejecución: no se edita en el borrador"}
                   onChange={(e) => setEdicion((m) => ({ ...m, temperaturaFinal: e.target.value }))}
                 />
               </div>
@@ -900,8 +885,6 @@ Se abrirá la edición para completarlo.`);
                   step="0.1" min="0" max="100"
                   className="form-control form-control-sm rounded-3"
                   value={edicion.humedadRelativaFinal}
-                  disabled={!vacioOriginal("humedadRelativaFinal")}
-                  title={vacioOriginal("humedadRelativaFinal") ? "No se registró al ejecutar: puedes completarlo" : "Dato de la ejecución: no se edita en el borrador"}
                   onChange={(e) => setEdicion((m) => ({ ...m, humedadRelativaFinal: e.target.value }))}
                 />
               </div>
@@ -909,8 +892,6 @@ Se abrirá la edición para completarlo.`);
                 <label className="form-label small fw-medium mb-1">Hora inicio</label>
                 <HoraMilitar
                   value={edicion.horaInicio}
-                  disabled={!vacioOriginal("horaInicio")}
-                  title={vacioOriginal("horaInicio") ? "No se registró al ejecutar: puedes completarlo" : "Dato de la ejecución: no se edita en el borrador"}
                   onChange={(v) => setEdicion((m) => ({ ...m, horaInicio: v }))}
                 />
               </div>
@@ -918,8 +899,6 @@ Se abrirá la edición para completarlo.`);
                 <label className="form-label small fw-medium mb-1">Hora final</label>
                 <HoraMilitar
                   value={edicion.horaFinal}
-                  disabled={!vacioOriginal("horaFinal")}
-                  title={vacioOriginal("horaFinal") ? "No se registró al ejecutar: puedes completarlo" : "Dato de la ejecución: no se edita en el borrador"}
                   onChange={(v) => setEdicion((m) => ({ ...m, horaFinal: v }))}
                 />
               </div>
