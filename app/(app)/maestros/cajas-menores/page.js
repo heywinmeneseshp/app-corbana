@@ -70,7 +70,7 @@ export default function CajasMenoresPage() {
             </h1>
             <p className="text-secondary small mb-0">Fondo fijo de cada caja y su responsable. El responsable verá el módulo Caja menor (solo sus cajas) al volver a iniciar sesión.</p>
           </div>
-          <button type="button" className="btn btn-brand btn-sm rounded-3 d-flex align-items-center gap-1" onClick={() => setForm({ ...VACIA })}>
+          <button type="button" className="btn btn-brand btn-sm d-flex align-items-center gap-1 rounded-1" onClick={() => setForm({ ...VACIA })}>
             <FiPlus /> Nueva caja menor
           </button>
         </div>
@@ -103,8 +103,8 @@ export default function CajasMenoresPage() {
                 </div>
               </div>
               <div className="col-12 col-md-2 d-flex gap-2 justify-content-end text-nowrap">
-                <button type="button" className="btn btn-outline-secondary btn-sm rounded-3" onClick={() => setForm(null)}>Cancelar</button>
-                <button type="submit" className="btn btn-brand btn-sm rounded-3" disabled={guardando}>{guardando ? "Guardando..." : "Guardar"}</button>
+                <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" onClick={() => setForm(null)}>Cancelar</button>
+                <button type="submit" className="btn btn-brand btn-sm rounded-1" disabled={guardando}>{guardando ? "Guardando..." : "Guardar"}</button>
               </div>
             </div>
           </form>
@@ -143,10 +143,10 @@ export default function CajasMenoresPage() {
                       <span className={`small ${c.estado ? "text-success" : "text-secondary"}`}>● {c.estado ? "Activa" : "Inactiva"}</span>
                     </td>
                     <td className="text-end text-nowrap celda-acciones">
-                      <button type="button" className="btn btn-link btn-sm text-secondary p-0 me-2" title="Editar" onClick={() => setForm({ uuid: c.uuid, nombre: c.nombre, responsableUuid: c.responsable?.uuid || "", montoFondo: c.montoFondo, estado: c.estado })}>
+                      <button type="button" className="btn btn-link btn-sm text-secondary p-0 me-2 rounded-1" title="Editar" onClick={() => setForm({ uuid: c.uuid, nombre: c.nombre, responsableUuid: c.responsable?.uuid || "", montoFondo: c.montoFondo, estado: c.estado })}>
                         <FiEdit2 />
                       </button>
-                      <button type="button" className="btn btn-link btn-sm text-danger p-0" title="Eliminar" onClick={() => eliminar(c)}>
+                      <button type="button" className="btn btn-link btn-sm text-danger p-0 rounded-1" title="Eliminar" onClick={() => eliminar(c)}>
                         <FiTrash2 />
                       </button>
                     </td>

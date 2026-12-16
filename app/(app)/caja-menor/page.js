@@ -193,7 +193,7 @@ export default function CajaMenorPage() {
                 <ul className="nav nav-pills small flex-nowrap">
                   {[["gastos", `Gastos (${gastos.length})`], ["legalizaciones", `Legalizaciones (${legalizaciones.length})`]].map(([k, t]) => (
                     <li key={k} className="nav-item">
-                      <button type="button" className={`nav-link py-1 px-3 ${tab === k ? "active" : "text-secondary"}`} style={tab === k ? { background: "#15803d" } : undefined} onClick={() => setTab(k)}>
+                      <button type="button" className={`nav-link rounded-1 py-1 px-3 ${tab === k ? "active" : "text-secondary"}`} style={tab === k ? { background: "#15803d" } : undefined} onClick={() => setTab(k)}>
                         {t}
                       </button>
                     </li>
@@ -218,7 +218,7 @@ export default function CajaMenorPage() {
                 <div className="ms-auto d-flex gap-2 flex-wrap">
                   <button
                     type="button"
-                    className="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1"
+                    className="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1 rounded-1"
                     onClick={() => {
                       const q = new URLSearchParams(Object.entries({ desde: filtro.desde, hasta: filtro.hasta }).filter(([, v]) => v)).toString();
                       abrirBlob(`/cajas-menores/${cajaUuid}/reporte/pdf${q ? `?${q}` : ""}`).catch((e) => setError(e.message));
@@ -227,12 +227,12 @@ export default function CajaMenorPage() {
                     <FiPrinter /> Reporte PDF
                   </button>
                   {tab === "gastos" && sinLegalizar.length > 0 && (
-                    <button type="button" className="btn btn-outline-primary btn-sm d-flex align-items-center gap-1" disabled={ocupado} onClick={() => setLegalizarForm({ observacion: "" })}>
+                    <button type="button" className="btn btn-outline-primary btn-sm d-flex align-items-center gap-1 rounded-1" disabled={ocupado} onClick={() => setLegalizarForm({ observacion: "" })}>
                       <FiFileText /> Legalizar {seleccion.length ? `${seleccion.length} seleccionados` : "todos"}
                     </button>
                   )}
                   {tab === "gastos" && caja.estado && (
-                    <button type="button" className="btn btn-brand btn-sm d-flex align-items-center gap-1" onClick={() => setGastoForm({ ...GASTO_VACIO, fecha: hoy() })}>
+                    <button type="button" className="btn btn-brand btn-sm d-flex align-items-center gap-1 rounded-1" onClick={() => setGastoForm({ ...GASTO_VACIO, fecha: hoy() })}>
                       <FiPlus /> Nuevo gasto
                     </button>
                   )}
@@ -294,13 +294,13 @@ export default function CajaMenorPage() {
                             {g.soportes.length === 0 && <span className="text-danger">Sin soporte</span>}
                             {g.soportes.map((s, i) => (
                               <span key={s.uuid} className="me-2 text-nowrap">
-                                <button type="button" className="btn btn-link btn-sm p-0" title={s.nombre} onClick={() => abrirBlob(`/cajas-menores/soportes/${s.uuid}/archivo`).catch((e) => setError(e.message))}>
+                                <button type="button" className="btn btn-link btn-sm p-0 rounded-1" title={s.nombre} onClick={() => abrirBlob(`/cajas-menores/soportes/${s.uuid}/archivo`).catch((e) => setError(e.message))}>
                                   <FiPaperclip /> {i + 1}
                                 </button>
                                 {!g.legalizacion && (
                                   <button
                                     type="button"
-                                    className="btn btn-link btn-sm p-0 text-danger"
+                                    className="btn btn-link btn-sm p-0 text-danger rounded-1"
                                     title="Quitar soporte"
                                     onClick={() => confirm("¿Quitar este soporte?") && accion(() => apiFetch(`/cajas-menores/soportes/${s.uuid}`, { method: "DELETE" }))}
                                   >
@@ -323,12 +323,12 @@ export default function CajaMenorPage() {
                           <td className="text-end text-nowrap celda-acciones">
                             {!g.legalizacion && (
                               <>
-                                <button type="button" className="btn btn-link btn-sm text-secondary p-0 me-2" title="Editar" onClick={() => setGastoForm({ ...g, proveedor: g.proveedor || "", nit: g.nit || "", numeroFactura: g.numeroFactura || "", archivos: [] })}>
+                                <button type="button" className="btn btn-link btn-sm text-secondary p-0 me-2 rounded-1" title="Editar" onClick={() => setGastoForm({ ...g, proveedor: g.proveedor || "", nit: g.nit || "", numeroFactura: g.numeroFactura || "", archivos: [] })}>
                                   <FiEdit2 />
                                 </button>
                                 <button
                                   type="button"
-                                  className="btn btn-link btn-sm text-danger p-0"
+                                  className="btn btn-link btn-sm text-danger p-0 rounded-1"
                                   title="Eliminar"
                                   disabled={ocupado}
                                   onClick={() => confirm(`¿Eliminar el gasto "${g.concepto}"?`) && accion(() => apiFetch(`/cajas-menores/gastos/${g.uuid}`, { method: "DELETE" }))}
@@ -395,13 +395,13 @@ export default function CajaMenorPage() {
                           <td className="small">{l.observacion || ""}</td>
                           <td className="text-end fw-medium text-nowrap">{pesos(l.total)}</td>
                           <td className="text-end text-nowrap celda-acciones">
-                            <button type="button" className="btn btn-link btn-sm text-secondary p-0 me-2" title="Ver PDF" onClick={() => abrirBlob(`/cajas-menores/legalizaciones/${l.uuid}/pdf`).catch((e) => setError(e.message))}>
+                            <button type="button" className="btn btn-link btn-sm text-secondary p-0 me-2 rounded-1" title="Ver PDF" onClick={() => abrirBlob(`/cajas-menores/legalizaciones/${l.uuid}/pdf`).catch((e) => setError(e.message))}>
                               <FiFileText />
                             </button>
                             {l.estado === "PENDIENTE" && datos?.esGestor && (
                               <button
                                 type="button"
-                                className="btn btn-link btn-sm text-success p-0 me-2"
+                                className="btn btn-link btn-sm text-success p-0 me-2 rounded-1"
                                 title="Marcar como reembolsada (repone el fondo)"
                                 disabled={ocupado}
                                 onClick={() => confirm(`¿Marcar la legalización N.° ${l.numero} como reembolsada? Se repondrán ${pesos(l.total)} al saldo de la caja.`) && accion(() => apiFetch(`/cajas-menores/legalizaciones/${l.uuid}/reembolsar`, { method: "POST" }))}
@@ -412,7 +412,7 @@ export default function CajaMenorPage() {
                             {l.estado === "PENDIENTE" && (
                               <button
                                 type="button"
-                                className="btn btn-link btn-sm text-danger p-0"
+                                className="btn btn-link btn-sm text-danger p-0 rounded-1"
                                 title="Quitar la legalización (sus gastos vuelven a quedar sin legalizar)"
                                 disabled={ocupado}
                                 onClick={() => confirm(`¿Quitar la legalización N.° ${l.numero}? Sus gastos vuelven a quedar sin legalizar.`) && accion(() => apiFetch(`/cajas-menores/legalizaciones/${l.uuid}`, { method: "DELETE" }))}
@@ -471,8 +471,8 @@ export default function CajaMenorPage() {
                 </div>
               </div>
               <div className="d-flex justify-content-end gap-2 mt-3">
-                <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setGastoForm(null)}>Cancelar</button>
-                <button type="submit" className="btn btn-brand btn-sm" disabled={ocupado}>{ocupado ? "Guardando..." : "Guardar"}</button>
+                <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" onClick={() => setGastoForm(null)}>Cancelar</button>
+                <button type="submit" className="btn btn-brand btn-sm rounded-1" disabled={ocupado}>{ocupado ? "Guardando..." : "Guardar"}</button>
               </div>
             </form>
           </ModalShell>
@@ -492,8 +492,8 @@ export default function CajaMenorPage() {
               <label className="form-label small mb-1">Observación (opcional)</label>
               <input className="form-control form-control-sm" maxLength={255} value={legalizarForm.observacion} onChange={(e) => setLegalizarForm({ observacion: e.target.value })} />
               <div className="d-flex justify-content-end gap-2 mt-3">
-                <button type="button" className="btn btn-outline-secondary btn-sm" onClick={() => setLegalizarForm(null)}>Cancelar</button>
-                <button type="submit" className="btn btn-brand btn-sm" disabled={ocupado}>Crear legalización</button>
+                <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" onClick={() => setLegalizarForm(null)}>Cancelar</button>
+                <button type="submit" className="btn btn-brand btn-sm rounded-1" disabled={ocupado}>Crear legalización</button>
               </div>
             </form>
           </ModalShell>
