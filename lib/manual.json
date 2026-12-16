@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-14",
+ "generado": "2026-12-16",
  "pdf": "/manuales/manual-corbana.pdf",
  "novedades": {
   "fecha": "Diciembre de 2026",
@@ -10,6 +10,14 @@
      "Al entrar a la web eliges la sección con la que vas a trabajar: Sanidad Vegetal, Inventarios y Equipos, Fincas, Comercializadora, Recursos Humanos, Clima o Reportes.",
      "El menú muestra solo los módulos de esa sección; Maestros y Configuración se ven siempre.",
      "Para cambiar de sección usa el botón «Cambiar» arriba en el menú. Cada vez que abres la web se vuelve a preguntar."
+    ]
+   },
+   {
+    "titulo": "Caja menor (nuevo)",
+    "items": [
+     "Nuevo maestro Maestros → Cajas menores: cada caja tiene un fondo fijo y un responsable.",
+     "El responsable ve la sección «Caja menor» solo con sus cajas: registra gastos con la foto de la factura, los legaliza y saca el PDF.",
+     "Quien administra las cajas marca las legalizaciones como reembolsadas y el saldo se repone."
     ]
    },
    {
@@ -165,6 +173,31 @@
       {
        "titulo": "Sincronización con Logística",
        "texto": "Elige los combos de Logística que quieres traer como productos."
+      }
+     ]
+    },
+    {
+     "ruta": "/maestros/cajas-menores",
+     "titulo": "Cajas menores",
+     "resumen": "Cajas menores (fondo fijo en efectivo) y el usuario responsable de cada una.",
+     "secciones": [
+      {
+       "titulo": "Datos",
+       "items": [
+        "Nombre de la caja.",
+        "Responsable: el usuario que maneja la caja y registra sus gastos.",
+        "Monto del fondo: el valor fijo que se le entrega.",
+        "Activa: una caja inactiva no admite gastos nuevos y su responsable deja de verla."
+       ]
+      },
+      {
+       "titulo": "Cómo usarlo",
+       "items": [
+        "«Nueva caja menor» crea la caja; el lápiz la edita y la papelera la elimina (solo si no tiene gastos sin reembolsar).",
+        "Al asignarle una caja a un usuario, le aparece automáticamente la sección «Caja menor» (solo con sus cajas) desde su próximo inicio de sesión; no hace falta darle permisos.",
+        "La tabla muestra de cada caja lo que falta por legalizar, lo que está por reembolsar y el saldo.",
+        "Crear, editar y reembolsar cajas requiere el permiso «Crear, editar y reembolsar cajas menores» (Roles → Maestros → Cajas menores)."
+       ]
       }
      ]
     },
@@ -705,6 +738,65 @@
    ],
    "slug": "produccion-y-clima",
    "pdf": "/manuales/modulos/produccion-y-clima.pdf"
+  },
+  {
+   "modulo": "Caja menor",
+   "paginas": [
+    {
+     "ruta": "/caja-menor",
+     "titulo": "Caja menor",
+     "resumen": "Gastos pagados con la caja menor, con su soporte, y su legalización para pedir el reembolso.",
+     "secciones": [
+      {
+       "titulo": "Quién la ve",
+       "items": [
+        "Solo el responsable de una caja (asignada en Maestros → Cajas menores) y quien administra las cajas.",
+        "El responsable ve únicamente sus cajas; si tiene varias, las elige arriba a la derecha."
+       ]
+      },
+      {
+       "titulo": "Resumen",
+       "items": [
+        "Fondo: el monto fijo de la caja.",
+        "Saldo disponible: fondo menos los gastos que aún no se han reembolsado. La barra se pone roja con menos del 20 %.",
+        "Gastos sin legalizar: gastos registrados que todavía no están en una legalización.",
+        "Por reembolsar: gastos ya legalizados que esperan el reembolso."
+       ]
+      },
+      {
+       "titulo": "Registrar un gasto",
+       "items": [
+        "«Nuevo gasto»: fecha, valor, concepto, proveedor, NIT y número de factura.",
+        "Adjunta la foto o el PDF de la factura (hasta 5 archivos); se guardan en Google Drive. El clip abre cada soporte.",
+        "No se puede registrar un gasto mayor que el saldo disponible.",
+        "Mientras no esté legalizado, el gasto se puede editar, eliminar o quitarle soportes."
+       ]
+      },
+      {
+       "titulo": "Legalizar",
+       "items": [
+        "Marca los gastos (o ninguno, para tomar todos los que se ven sin legalizar) y toca «Legalizar».",
+        "La legalización recibe un número consecutivo por caja; sus gastos ya no se pueden cambiar.",
+        "En la pestaña Legalizaciones, el ícono de documento abre su PDF con los gastos y las firmas; la papelera la quita si sigue pendiente (sus gastos vuelven a quedar sin legalizar)."
+       ]
+      },
+      {
+       "titulo": "Reembolso",
+       "items": [
+        "Quien administra las cajas marca la legalización como reembolsada (ícono de visto bueno) y el saldo vuelve al fondo."
+       ]
+      },
+      {
+       "titulo": "Reporte",
+       "items": [
+        "«Reporte PDF» saca los gastos y legalizaciones del rango de fechas elegido, con el saldo de la caja."
+       ]
+      }
+     ]
+    }
+   ],
+   "slug": "caja-menor",
+   "pdf": "/manuales/modulos/caja-menor.pdf"
   },
   {
    "modulo": "Sanidad Vegetal",

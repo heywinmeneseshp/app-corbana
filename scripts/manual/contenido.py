@@ -11,6 +11,11 @@ NOVEDADES = {
             "El menú muestra solo los módulos de esa sección; Maestros y Configuración se ven siempre.",
             "Para cambiar de sección usa el botón «Cambiar» arriba en el menú. Cada vez que abres la web se vuelve a preguntar.",
         ]),
+        ("Caja menor (nuevo)", [
+            "Nuevo maestro Maestros → Cajas menores: cada caja tiene un fondo fijo y un responsable.",
+            "El responsable ve la sección «Caja menor» solo con sus cajas: registra gastos con la foto de la factura, los legaliza y saca el PDF.",
+            "Quien administra las cajas marca las legalizaciones como reembolsadas y el saldo se repone.",
+        ]),
         ("Contenedores por transportadora (Proyección)", [
             "Nuevo maestro Maestros → Transportadoras, sincronizado desde Logística con «Sincronizar con Logística».",
             "En Proyección semanal, la sección «Contenedores por transportadora» estima los contenedores de cada semana por transportadora.",
@@ -90,6 +95,15 @@ MODULOS = [
         ("/maestros/productos", "Productos", "Catálogo de productos (fruta) con sus datos de empaque.", [
             ("Datos", ["Peso neto y bruto por caja, cajas por palet y por minipalet.", "Clientes de Logística a los que se vende el producto (para ver las cajas por cliente)."]),
             ("Sincronización con Logística", "Elige los combos de Logística que quieres traer como productos."),
+        ]),
+        ("/maestros/cajas-menores", "Cajas menores", "Cajas menores (fondo fijo en efectivo) y el usuario responsable de cada una.", [
+            ("Datos", ["Nombre de la caja.", "Responsable: el usuario que maneja la caja y registra sus gastos.", "Monto del fondo: el valor fijo que se le entrega.", "Activa: una caja inactiva no admite gastos nuevos y su responsable deja de verla."]),
+            ("Cómo usarlo", [
+                "«Nueva caja menor» crea la caja; el lápiz la edita y la papelera la elimina (solo si no tiene gastos sin reembolsar).",
+                "Al asignarle una caja a un usuario, le aparece automáticamente la sección «Caja menor» (solo con sus cajas) desde su próximo inicio de sesión; no hace falta darle permisos.",
+                "La tabla muestra de cada caja lo que falta por legalizar, lo que está por reembolsar y el saldo.",
+                "Crear, editar y reembolsar cajas requiere el permiso «Crear, editar y reembolsar cajas menores» (Roles → Maestros → Cajas menores).",
+            ]),
         ]),
         ("/maestros/cajas-nacionales", "Cajas nacionales", "Tipos de caja nacional con su peso bruto y neto (los usa el registro de Caja nacional).", [
             ("Datos", ["Nombre de la caja.", "Peso bruto y peso neto en kg (el neto no puede ser mayor que el bruto)."]),
@@ -311,6 +325,35 @@ MODULOS = [
                 "Semanal y Rendimiento: comparación por semana y por precalibrador.",
                 "Configuración: parámetros (requiere permiso).",
             ]),
+        ]),
+    ]),
+    ("Caja menor", [
+        ("/caja-menor", "Caja menor", "Gastos pagados con la caja menor, con su soporte, y su legalización para pedir el reembolso.", [
+            ("Quién la ve", [
+                "Solo el responsable de una caja (asignada en Maestros → Cajas menores) y quien administra las cajas.",
+                "El responsable ve únicamente sus cajas; si tiene varias, las elige arriba a la derecha.",
+            ]),
+            ("Resumen", [
+                "Fondo: el monto fijo de la caja.",
+                "Saldo disponible: fondo menos los gastos que aún no se han reembolsado. La barra se pone roja con menos del 20 %.",
+                "Gastos sin legalizar: gastos registrados que todavía no están en una legalización.",
+                "Por reembolsar: gastos ya legalizados que esperan el reembolso.",
+            ]),
+            ("Registrar un gasto", [
+                "«Nuevo gasto»: fecha, valor, concepto, proveedor, NIT y número de factura.",
+                "Adjunta la foto o el PDF de la factura (hasta 5 archivos); se guardan en Google Drive. El clip abre cada soporte.",
+                "No se puede registrar un gasto mayor que el saldo disponible.",
+                "Mientras no esté legalizado, el gasto se puede editar, eliminar o quitarle soportes.",
+            ]),
+            ("Legalizar", [
+                "Marca los gastos (o ninguno, para tomar todos los que se ven sin legalizar) y toca «Legalizar».",
+                "La legalización recibe un número consecutivo por caja; sus gastos ya no se pueden cambiar.",
+                "En la pestaña Legalizaciones, el ícono de documento abre su PDF con los gastos y las firmas; la papelera la quita si sigue pendiente (sus gastos vuelven a quedar sin legalizar).",
+            ]),
+            ("Reembolso", [
+                "Quien administra las cajas marca la legalización como reembolsada (ícono de visto bueno) y el saldo vuelve al fondo.",
+            ]),
+            ("Reporte", ["«Reporte PDF» saca los gastos y legalizaciones del rango de fechas elegido, con el saldo de la caja."]),
         ]),
     ]),
     ("Sanidad Vegetal", [
