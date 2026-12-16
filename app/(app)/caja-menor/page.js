@@ -135,7 +135,7 @@ export default function CajaMenorPage() {
             <p className="text-secondary small mb-0">Registra los gastos con su soporte y agrúpalos en una legalización para pedir el reembolso.</p>
           </div>
           {datos && datos.cajas.length > 1 && (
-            <select className="form-select form-select-sm" style={{ maxWidth: 280 }} value={cajaUuid} onChange={(e) => setCajaUuid(e.target.value)}>
+            <select className="form-select form-select-sm" style={{ minWidth: 240, maxWidth: 360 }} value={cajaUuid} onChange={(e) => setCajaUuid(e.target.value)}>
               {datos.cajas.map((c) => (
                 <option key={c.uuid} value={c.uuid}>
                   {c.nombre}
@@ -153,70 +153,90 @@ export default function CajaMenorPage() {
           <>
             <div className="row g-2 mb-3">
               {[
-                ["Fondo", caja.montoFondo, "text-body"],
-                ["Saldo disponible", caja.saldo, caja.saldo < caja.montoFondo * 0.2 ? "text-danger" : "text-success"],
-                ["Gastos sin legalizar", caja.sinLegalizar, "text-warning"],
-                ["Por reembolsar", caja.porReembolsar, "text-primary"],
-              ].map(([t, v, cls]) => (
-                <div key={t} className="col-6 col-md-3">
-                  <div className="card border-0 shadow-sm rounded-3 p-2 h-100">
-                    <div className="small text-secondary">{t}</div>
-                    <div className={`fs-5 fw-bold ${cls}`}>{pesos(v)}</div>
+                ["Fondo", caja.montoFondo, "#475569", FiDollarSign],
+                ["Saldo disponible", caja.saldo, caja.saldo < caja.montoFondo * 0.2 ? "#dc2626" : "#16a34a", FiCheckCircle],
+                ["Gastos sin legalizar", caja.sinLegalizar, "#d97706", FiPaperclip],
+                ["Por reembolsar", caja.porReembolsar, "#2563eb", FiFileText],
+              ].map(([t, v, color, Icono]) => (
+                <div key={t} className="col-6 col-lg-3">
+                  <div className="card border-0 shadow-sm rounded-3 h-100" style={{ borderLeft: `4px solid ${color}` }}>
+                    <div className="card-body py-2 px-3 d-flex align-items-center gap-3">
+                      <span className="d-none d-sm-inline-flex align-items-center justify-content-center rounded-circle flex-shrink-0" style={{ width: 36, height: 36, background: `${color}1a`, color }}>
+                        <Icono size={17} />
+                      </span>
+                      <div className="min-w-0">
+                        <div className="small text-secondary text-truncate">{t}</div>
+                        <div className="fs-5 fw-bold lh-sm" style={{ color }}>{pesos(v)}</div>
+                      </div>
+                    </div>
                   </div>
                 </div>
               ))}
             </div>
-            <div className="small text-secondary mb-2">
-              {caja.nombre} · Responsable: {caja.responsable?.nombre || "—"}
-              {!caja.estado && <span className="text-danger"> · Caja inactiva: no admite gastos nuevos</span>}
-            </div>
+            {caja.montoFondo > 0 && (
+              <div className="mb-3">
+                <div className="d-flex justify-content-between small text-secondary mb-1">
+                  <span>
+                    <strong className="text-body">{caja.nombre}</strong> · Responsable: {caja.responsable?.nombre || "—"}
+                    {!caja.estado && <span className="text-danger"> · Caja inactiva: no admite gastos nuevos</span>}
+                  </span>
+                  <span>{Math.round((caja.saldo / caja.montoFondo) * 100)} % disponible</span>
+                </div>
+                <div className="progress" style={{ height: 6 }}>
+                  <div className="progress-bar" style={{ width: `${Math.max(0, Math.min(100, (caja.saldo / caja.montoFondo) * 100))}%`, background: caja.saldo < caja.montoFondo * 0.2 ? "#dc2626" : "#16a34a" }} />
+                </div>
+              </div>
+            )}
 
-            <div className="d-flex flex-wrap gap-2 align-items-end mb-2">
-              <div className="btn-group btn-group-sm" role="group">
-                <button type="button" className={`btn btn-sm ${tab === "gastos" ? "btn-brand" : "btn-outline-secondary"}`} onClick={() => setTab("gastos")}>Gastos</button>
-                <button type="button" className={`btn btn-sm ${tab === "legalizaciones" ? "btn-brand" : "btn-outline-secondary"}`} onClick={() => setTab("legalizaciones")}>
-                  Legalizaciones ({legalizaciones.length})
-                </button>
-              </div>
-              <div>
-                <label className="form-label small mb-0">Desde</label>
-                <input type="date" className="form-control form-control-sm" value={filtro.desde} onChange={(e) => setFiltro({ ...filtro, desde: e.target.value })} />
-              </div>
-              <div>
-                <label className="form-label small mb-0">Hasta</label>
-                <input type="date" className="form-control form-control-sm" value={filtro.hasta} onChange={(e) => setFiltro({ ...filtro, hasta: e.target.value })} />
-              </div>
-              {tab === "gastos" && (
-                <div>
-                  <label className="form-label small mb-0">Estado</label>
-                  <select className="form-select form-select-sm" value={filtro.estado} onChange={(e) => setFiltro({ ...filtro, estado: e.target.value })}>
+            <div className="card border-0 shadow-sm rounded-3 mb-2">
+              <div className="card-body py-2 px-3 d-flex flex-wrap gap-2 align-items-center">
+                <ul className="nav nav-pills small flex-nowrap">
+                  {[["gastos", `Gastos (${gastos.length})`], ["legalizaciones", `Legalizaciones (${legalizaciones.length})`]].map(([k, t]) => (
+                    <li key={k} className="nav-item">
+                      <button type="button" className={`nav-link py-1 px-3 ${tab === k ? "active" : "text-secondary"}`} style={tab === k ? { background: "#15803d" } : undefined} onClick={() => setTab(k)}>
+                        {t}
+                      </button>
+                    </li>
+                  ))}
+                </ul>
+                <div className="vr d-none d-md-block mx-1" />
+                <div className="d-flex align-items-center gap-1">
+                  <span className="small text-secondary">Desde</span>
+                  <input type="date" className="form-control form-control-sm" style={{ width: 140 }} value={filtro.desde} onChange={(e) => setFiltro({ ...filtro, desde: e.target.value })} />
+                </div>
+                <div className="d-flex align-items-center gap-1">
+                  <span className="small text-secondary">Hasta</span>
+                  <input type="date" className="form-control form-control-sm" style={{ width: 140 }} value={filtro.hasta} onChange={(e) => setFiltro({ ...filtro, hasta: e.target.value })} />
+                </div>
+                {tab === "gastos" && (
+                  <select className="form-select form-select-sm" style={{ width: 150 }} value={filtro.estado} onChange={(e) => setFiltro({ ...filtro, estado: e.target.value })}>
                     <option value="">Todos</option>
                     <option value="SIN_LEGALIZAR">Sin legalizar</option>
                     <option value="LEGALIZADO">Legalizados</option>
                   </select>
+                )}
+                <div className="ms-auto d-flex gap-2 flex-wrap">
+                  <button
+                    type="button"
+                    className="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1"
+                    onClick={() => {
+                      const q = new URLSearchParams(Object.entries({ desde: filtro.desde, hasta: filtro.hasta }).filter(([, v]) => v)).toString();
+                      abrirBlob(`/cajas-menores/${cajaUuid}/reporte/pdf${q ? `?${q}` : ""}`).catch((e) => setError(e.message));
+                    }}
+                  >
+                    <FiPrinter /> Reporte PDF
+                  </button>
+                  {tab === "gastos" && sinLegalizar.length > 0 && (
+                    <button type="button" className="btn btn-outline-primary btn-sm d-flex align-items-center gap-1" disabled={ocupado} onClick={() => setLegalizarForm({ observacion: "" })}>
+                      <FiFileText /> Legalizar {seleccion.length ? `${seleccion.length} seleccionados` : "todos"}
+                    </button>
+                  )}
+                  {tab === "gastos" && caja.estado && (
+                    <button type="button" className="btn btn-brand btn-sm d-flex align-items-center gap-1" onClick={() => setGastoForm({ ...GASTO_VACIO, fecha: hoy() })}>
+                      <FiPlus /> Nuevo gasto
+                    </button>
+                  )}
                 </div>
-              )}
-              <div className="ms-auto d-flex gap-2 flex-wrap">
-                <button
-                  type="button"
-                  className="btn btn-outline-secondary btn-sm d-flex align-items-center gap-1"
-                  onClick={() => {
-                    const q = new URLSearchParams(Object.entries({ desde: filtro.desde, hasta: filtro.hasta }).filter(([, v]) => v)).toString();
-                    abrirBlob(`/cajas-menores/${cajaUuid}/reporte/pdf${q ? `?${q}` : ""}`).catch((e) => setError(e.message));
-                  }}
-                >
-                  <FiPrinter /> Reporte PDF
-                </button>
-                {tab === "gastos" && sinLegalizar.length > 0 && (
-                  <button type="button" className="btn btn-outline-primary btn-sm d-flex align-items-center gap-1" disabled={ocupado} onClick={() => setLegalizarForm({ observacion: "" })}>
-                    <FiFileText /> Legalizar {seleccion.length ? `${seleccion.length} seleccionados` : "todos"}
-                  </button>
-                )}
-                {tab === "gastos" && caja.estado && (
-                  <button type="button" className="btn btn-brand btn-sm d-flex align-items-center gap-1" onClick={() => setGastoForm({ ...GASTO_VACIO, fecha: hoy() })}>
-                    <FiPlus /> Nuevo gasto
-                  </button>
-                )}
               </div>
             </div>
 

@@ -96,15 +96,15 @@ export default function CajasMenoresPage() {
                 <label className="form-label small mb-1">Monto del fondo ($)</label>
                 <input type="number" step="0.01" min="1" className="form-control form-control-sm" required value={form.montoFondo} onChange={(e) => setForm({ ...form, montoFondo: e.target.value })} />
               </div>
-              <div className="col-6 col-md-1">
+              <div className="col-6 col-md-1 text-nowrap">
                 <div className="form-check form-switch mb-1">
                   <input className="form-check-input" type="checkbox" id="cm-activa" checked={form.estado} onChange={(e) => setForm({ ...form, estado: e.target.checked })} />
                   <label className="form-check-label small" htmlFor="cm-activa">Activa</label>
                 </div>
               </div>
-              <div className="col-6 col-md-1 d-flex gap-2 justify-content-end">
+              <div className="col-12 col-md-2 d-flex gap-2 justify-content-end text-nowrap">
                 <button type="button" className="btn btn-outline-secondary btn-sm rounded-3" onClick={() => setForm(null)}>Cancelar</button>
-                <button type="submit" className="btn btn-brand btn-sm rounded-3" disabled={guardando}>{guardando ? "..." : "Guardar"}</button>
+                <button type="submit" className="btn btn-brand btn-sm rounded-3" disabled={guardando}>{guardando ? "Guardando..." : "Guardar"}</button>
               </div>
             </div>
           </form>
