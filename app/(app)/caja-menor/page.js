@@ -487,7 +487,16 @@ export default function CajaMenorPage() {
                 </div>
                 <div className="col-6 col-sm-3">
                   <label className="form-label small mb-1">NIT / C.C.</label>
-                  <input className="form-control form-control-sm" maxLength={30} value={gastoForm.nit} onChange={(e) => elegirNit(e.target.value)} onBlur={(e) => elegirNit(e.target.value, true)} />
+                  <input className="form-control form-control-sm" list="cm-nits" maxLength={30} value={gastoForm.nit} onChange={(e) => elegirNit(e.target.value)} onBlur={(e) => elegirNit(e.target.value, true)} />
+                  <datalist id="cm-nits">
+                    {sugerencias.proveedores
+                      .filter((p) => p.nit)
+                      .map((p) => (
+                        <option key={p.nit} value={p.nit}>
+                          {p.proveedor}
+                        </option>
+                      ))}
+                  </datalist>
                 </div>
                 <div className="col-12 col-sm-6">
                   <label className="form-label small mb-1">Proveedor</label>
