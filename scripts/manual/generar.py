@@ -225,10 +225,10 @@ def pdf(manual, destino, modulo=None):
     h = []
     fecha = esc(manual["novedades"]["fecha"])
     # Portada
-    logo = os.path.join(RAIZ, "public", "pwa", "icon-512.png")
+    logo = os.path.join(RAIZ, "scripts", "manual", "logo-manual.png")
     h += [Spacer(1, 5 * cm)]
     if os.path.exists(logo):
-        h += [Image(logo, width=3.6 * cm, height=3.6 * cm)]
+        h += [Image(logo, width=2.4 * cm, height=2.4 * cm * 334 / 200)]
     h += [Spacer(1, 0.5 * cm), HRFlowable(width="28%", thickness=6, color=acento, hAlign="CENTER", spaceAfter=0.9 * cm),
           Paragraph("Manual de uso", st["portada"]), Spacer(1, 0.5 * cm),
           Paragraph(esc(modulo["modulo"]) if modulo else "Corbana — sistema web y app móvil", st["sub"]), Spacer(1, 0.3 * cm),
