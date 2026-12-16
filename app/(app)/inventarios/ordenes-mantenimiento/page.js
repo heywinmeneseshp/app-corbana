@@ -15,29 +15,29 @@ import { TIPOS_MANTENIMIENTO, PRIORIDADES, ESTADOS_ORDEN, Insignia, TextoPriorid
 
 const clave = () => Math.random().toString(36).slice(2);
 // Lectura que se pide al ejecutar según la periodicidad del plan (por días o meses basta la fecha de ejecución).
-// Kilometraje y horómetro del tablero al terminar un mantenimiento (se piden siempre; se pueden dejar con la última lectura).
+// Kilometraje y horómetro del tablero al terminar un mantenimiento (opcionales: se llenan solo si el equipo los tiene).
 function LecturasCierre({ equipo, km, horas, onChange, col = "col-6" }) {
   const ult = (v, u) => (v != null && v !== "" ? `Última: ${Number(v).toLocaleString("es-CO")} ${u}` : "");
   return (
     <>
       <div className={col}>
         <label className="form-label small fw-medium mb-1">
-          Kilometraje al terminar (km) <span className="text-danger">*</span>
+          Kilometraje al terminar (km)
         </label>
-        <input type="number" min="0" step="any" required className="form-control form-control-sm rounded-3" value={km} placeholder={ult(equipo?.kilometraje, "km")} onChange={(e) => onChange({ lecturaKm: e.target.value })} />
+        <input type="number" min="0" step="any" className="form-control form-control-sm rounded-3" value={km} placeholder={ult(equipo?.kilometraje, "km")} onChange={(e) => onChange({ lecturaKm: e.target.value })} />
       </div>
       <div className={col}>
         <label className="form-label small fw-medium mb-1">
-          Horómetro al terminar (h) <span className="text-danger">*</span>
+          Horómetro al terminar (h)
         </label>
-        <input type="number" min="0" step="any" required className="form-control form-control-sm rounded-3" value={horas} placeholder={ult(equipo?.horometro, "h")} onChange={(e) => onChange({ lecturaHoras: e.target.value })} />
+        <input type="number" min="0" step="any" className="form-control form-control-sm rounded-3" value={horas} placeholder={ult(equipo?.horometro, "h")} onChange={(e) => onChange({ lecturaHoras: e.target.value })} />
       </div>
     </>
   );
 }
 
-const numLectura = (v) => Number(String(v).replace(",", "."));
-const faltaLectura = (km, horas) => String(km ?? "").trim() === "" || String(horas ?? "").trim() === "";
+// Lecturas opcionales (p. ej. una planta eléctrica no tiene kilometraje): vacío = no se registra.
+const numLectura = (v) => (String(v ?? "").trim() === "" ? null : Number(String(v).replace(",", ".")));
 
 const vacio = () => ({
   equipoUuid: "",
@@ -275,7 +275,6 @@ export default function OrdenesMantenimientoPage() {
         servicios: f.servicios.filter((s) => s.descripcion.trim()).map((s) => ({ descripcion: s.descripcion.trim(), proveedor: s.proveedor || null, costo: num(s.costo) })),
       };
       if (modal.ejecutar) {
-        if (faltaLectura(f.lecturaKm, f.lecturaHoras)) throw new Error("Escribe el kilometraje y el horómetro del equipo al terminar el mantenimiento (0 si no aplica).");
         if (!modal.evidencias?.length) throw new Error("Sube la evidencia del mantenimiento (al menos una foto, PDF o video).");
         if (f.ejecutorTipo === "EXTERNO" && !f.proveedorUuid) throw new Error("Escoge el proveedor que hizo el mantenimiento (o créalo con «+ Nuevo»).");
         if (f.fechaInicio && f.fechaInicio > f.fecha) throw new Error("La fecha de inicio no puede ser posterior a la fecha en que se terminó.");
@@ -333,7 +332,6 @@ export default function OrdenesMantenimientoPage() {
     setSaving(true);
     setError("");
     try {
-      if (faltaLectura(cierre.lecturaKm, cierre.lecturaHoras)) throw new Error("Escribe el kilometraje y el horómetro del equipo al terminar el mantenimiento (0 si no aplica).");
       await apiFetch(`/inventarios/ordenes-mantenimiento/${cierre.orden.uuid}/cerrar`, {
         method: "POST",
         body: JSON.stringify({
