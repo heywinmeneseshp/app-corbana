@@ -1189,7 +1189,7 @@ function PronosticoSemanal() {
 
         {data?.ratioSerie?.serie?.length > 0 && (
           <div className="row g-3 mb-3">
-          <div className="col-12 col-xl-7">
+          <div className="col-12 col-xl-6">
             <GraficoRatio
               datos={anioRatio ? data.ratioSerie.serie.map((p) => ({ ...p, ratioAnio: p.porAnio?.[anioRatio] ?? null })) : data.ratioSerie.serie}
               lineasExtra={anioRatio ? [{ dataKey: "ratioAnio", name: `Ratio ${anioRatio} (misma semana)`, color: "#ea580c" }] : []}
@@ -1227,7 +1227,7 @@ function PronosticoSemanal() {
               }
             />
           </div>
-          <div className="col-12 col-xl-5">
+          <div className="col-12 col-xl-6">
             <PatronCorteCard
               key={Object.keys(data.patronCorte || {}).join(",")}
               porGrupo={data.patronCorte}
