@@ -11,7 +11,11 @@ const pesos = (n) => `$ ${Number(n || 0).toLocaleString("es-CO", { maximumFracti
 const fecha = (iso) => (iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "");
 const hoy = () => new Date(Date.now() - 5 * 3600 * 1000).toISOString().slice(0, 10);
 const CONCEPTO_VACIO = { concepto: "", cantidad: "1", valorUnitario: "", subtotal: "" };
-const GASTO_VACIO = { uuid: null, fecha: "", conceptos: [{ ...CONCEPTO_VACIO }], proveedor: "", nit: "", numeroFactura: "", observacion: "", archivos: [] };
+const GASTO_VACIO = { uuid: null, fecha: "", conceptos: [{ ...CONCEPTO_VACIO }], proveedor: "", nit: "", tipoDocumento: "FACTURA", numeroFactura: "", observacion: "", retenciones: [], archivos: [] };
+const TIPOS_RETENCION = { RETEFUENTE: "Retefuente", RETEICA: "ReteICA", RETEIVA: "ReteIVA", OTRA: "Otra" };
+const TIPO_DOC = { FACTURA: "Factura", CUENTA_COBRO: "Cuenta de cobro" };
+// Valor de una retención: con porcentaje se calcula sobre el bruto (suma de conceptos); si se escribió el valor, ese.
+const valorRetencion = (x, bruto) => (x.modo === "pct" ? Math.round(((bruto * (Number(x.porcentaje) || 0)) / 100) * 100) / 100 : Number(x.valor) || 0);
 // Texto escrito que no está en el catálogo (se creará al guardar).
 const esNuevo = (lista, texto) => {
   const t = String(texto || "").replace(/\s+/g, " ").trim().toLowerCase();
@@ -138,6 +142,10 @@ export default function CajaMenorPage() {
     return p && p.proveedor.toLowerCase() !== gastoForm.proveedor.trim().toLowerCase() ? p : null;
   })();
 
+  const brutoForm = gastoForm ? totalConceptos(gastoForm.conceptos) : 0;
+  const retencionesForm = gastoForm ? gastoForm.retenciones.reduce((t, x) => t + valorRetencion(x, brutoForm), 0) : 0;
+  const totalAPagar = Math.round((brutoForm - retencionesForm) * 100) / 100;
+
   async function guardarGasto(e) {
     e.preventDefault();
     const f = gastoForm;
@@ -145,6 +153,10 @@ export default function CajaMenorPage() {
       setError(`El NIT ${f.nit} ya es del proveedor «${nitDeOtro.proveedor}». Escoge ese proveedor o corrige el NIT.`);
       return;
     }
+    // Retenciones: por porcentaje (el servidor lo calcula sobre el bruto) o por valor escrito.
+    const retenciones = f.retenciones
+      .filter((x) => (x.modo === "pct" ? Number(x.porcentaje) > 0 : Number(x.valor) > 0))
+      .map((x) => ({ tipo: x.tipo, descripcion: x.descripcion || null, ...(x.modo === "pct" ? { porcentaje: Number(x.porcentaje) } : { valor: Number(x.valor) }) }));
     const conceptos = f.conceptos
       .filter((c) => c.concepto.trim() || c.valorUnitario || c.subtotal)
       .map((c) => ({ concepto: c.concepto.trim(), cantidad: Number(c.cantidad) || 1, valorUnitario: Number(c.valorUnitario), valor: Number(c.subtotal) }));
@@ -152,7 +164,7 @@ export default function CajaMenorPage() {
       if (f.uuid) {
         await apiFetch(`/cajas-menores/gastos/${f.uuid}`, {
           method: "PUT",
-          body: JSON.stringify({ fecha: f.fecha, conceptos, proveedor: f.proveedor, nit: f.nit, numeroFactura: f.numeroFactura, observacion: f.observacion }),
+          body: JSON.stringify({ fecha: f.fecha, conceptos, retenciones, tipoDocumento: f.tipoDocumento, proveedor: f.proveedor, nit: f.nit, numeroFactura: f.numeroFactura, observacion: f.observacion }),
         });
         if (f.archivos.length) {
           const fd = new FormData();
@@ -163,6 +175,8 @@ export default function CajaMenorPage() {
         const fd = new FormData();
         for (const k of ["fecha", "proveedor", "nit", "numeroFactura", "observacion"]) if (String(f[k] ?? "").trim()) fd.append(k, f[k]);
         fd.append("conceptos", JSON.stringify(conceptos));
+        fd.append("retenciones", JSON.stringify(retenciones));
+        fd.append("tipoDocumento", f.tipoDocumento);
         f.archivos.forEach((a) => fd.append("soportes", a));
         await apiFetchFormData(`/cajas-menores/${cajaUuid}/gastos`, fd);
       }
@@ -298,7 +312,7 @@ export default function CajaMenorPage() {
                         <th className="fw-medium">Fecha</th>
                         <th className="fw-medium">Concepto</th>
                         <th className="fw-medium">Proveedor</th>
-                        <th className="fw-medium">Factura</th>
+                        <th className="fw-medium">Documento</th>
                         <th className="fw-medium">Soportes</th>
                         <th className="fw-medium">Legalización</th>
                         <th className="fw-medium text-end">Valor</th>
@@ -312,7 +326,7 @@ export default function CajaMenorPage() {
                         </tr>
                       )}
                       {gastos.map((g) => {
-                        const conDetalle = g.conceptos?.length > 1 || g.conceptos?.[0]?.cantidad > 1 || Boolean(g.observacion);
+                        const conDetalle = g.conceptos?.length > 1 || g.conceptos?.[0]?.cantidad > 1 || Boolean(g.observacion) || g.soportes.length > 0 || g.retenciones?.length > 0;
                         const abierto = abiertos.includes(g.uuid);
                         return (
                         <Fragment key={g.uuid}>
@@ -350,25 +364,23 @@ export default function CajaMenorPage() {
                             {g.proveedor || "—"}
                             {g.nit ? <span className="text-secondary"> · NIT {g.nit}</span> : null}
                           </td>
-                          <td className="small">{g.numeroFactura || "—"}</td>
+                          <td className="small text-nowrap">
+                            {g.tipoDocumento === "CUENTA_COBRO" ? <span className="text-secondary">Cta. cobro </span> : null}
+                            {g.numeroFactura || (g.tipoDocumento === "CUENTA_COBRO" ? "" : "—")}
+                            {g.totalRetenciones > 0 && <div className="text-secondary">Ret. {pesos(g.totalRetenciones)}</div>}
+                          </td>
                           <td className="small">
                             {g.soportes.length === 0 && <span className="text-danger">Sin soporte</span>}
-                            {g.soportes.map((s, i) => (
-                              <span key={s.uuid} className="me-2 text-nowrap">
-                                <button type="button" className="btn btn-link btn-sm p-0 rounded-1" title={s.nombre} onClick={() => abrirBlob(`/cajas-menores/soportes/${s.uuid}/archivo`).catch((e) => setError(e.message))}>
-                                  <FiPaperclip /> {i + 1}
-                                </button>
-                                {!g.legalizacion && (
-                                  <button
-                                    type="button"
-                                    className="btn btn-link btn-sm p-0 text-danger rounded-1"
-                                    title="Quitar soporte"
-                                    onClick={() => confirm("¿Quitar este soporte?") && accion(() => apiFetch(`/cajas-menores/soportes/${s.uuid}`, { method: "DELETE" }))}
-                                  >
-                                    <FiX />
-                                  </button>
-                                )}
-                              </span>
+                            {g.soportes.map((s) => (
+                              <button
+                                key={s.uuid}
+                                type="button"
+                                className="btn btn-link btn-sm p-0 me-2 text-decoration-none"
+                                title={`Abrir ${s.nombre || "soporte"}`}
+                                onClick={() => abrirBlob(`/cajas-menores/soportes/${s.uuid}/archivo`).catch((e) => setError(e.message))}
+                              >
+                                <FiPaperclip size={15} />
+                              </button>
                             ))}
                           </td>
                           <td className="small">
@@ -384,7 +396,7 @@ export default function CajaMenorPage() {
                           <td className="text-end text-nowrap celda-acciones">
                             {!g.legalizacion && (
                               <>
-                                <button type="button" className="btn btn-link btn-sm text-secondary p-0 me-2 rounded-1" title="Editar" onClick={() => abrirGasto({ ...g, conceptos: g.conceptos?.length ? g.conceptos.map((c) => ({ concepto: c.concepto, cantidad: String(c.cantidad ?? 1), valorUnitario: String(c.valorUnitario ?? c.valor), subtotal: String(c.valor) })) : [{ concepto: g.concepto, cantidad: "1", valorUnitario: String(g.valor), subtotal: String(g.valor) }], proveedor: g.proveedor || "", nit: g.nit || "", numeroFactura: g.numeroFactura || "", observacion: g.observacion || "", archivos: [] })}>
+                                <button type="button" className="btn btn-link btn-sm text-secondary p-0 me-2 rounded-1" title="Editar" onClick={() => abrirGasto({ ...g, conceptos: g.conceptos?.length ? g.conceptos.map((c) => ({ concepto: c.concepto, cantidad: String(c.cantidad ?? 1), valorUnitario: String(c.valorUnitario ?? c.valor), subtotal: String(c.valor) })) : [{ concepto: g.concepto, cantidad: "1", valorUnitario: String(g.valor), subtotal: String(g.valor) }], proveedor: g.proveedor || "", nit: g.nit || "", tipoDocumento: g.tipoDocumento || "FACTURA", numeroFactura: g.numeroFactura || "", observacion: g.observacion || "", retenciones: (g.retenciones || []).map((x) => ({ tipo: x.tipo, descripcion: x.descripcion || "", modo: x.porcentaje !== null ? "pct" : "valor", porcentaje: x.porcentaje !== null ? String(x.porcentaje) : "", valor: String(x.valor) })), archivos: [] })}>
                                   <FiEdit2 />
                                 </button>
                                 <button
@@ -422,8 +434,26 @@ export default function CajaMenorPage() {
                                       <td className="text-end fw-medium">{pesos(c.valor)}</td>
                                     </tr>
                                   ))}
+                                  {g.retenciones?.length > 0 && (
+                                    <>
+                                      <tr>
+                                        <td colSpan={3} className="text-end text-secondary">Subtotal</td>
+                                        <td className="text-end">{pesos(g.valorBruto)}</td>
+                                      </tr>
+                                      {g.retenciones.map((x, i) => (
+                                        <tr key={`r${i}`}>
+                                          <td colSpan={3} className="text-end text-secondary">
+                                            {TIPOS_RETENCION[x.tipo] || x.tipo}
+                                            {x.descripcion ? ` (${x.descripcion})` : ""}
+                                            {x.porcentaje !== null ? ` ${x.porcentaje} %` : ""}
+                                          </td>
+                                          <td className="text-end text-danger">− {pesos(x.valor)}</td>
+                                        </tr>
+                                      ))}
+                                    </>
+                                  )}
                                   <tr>
-                                    <td colSpan={3} className="text-end text-secondary">Total</td>
+                                    <td colSpan={3} className="text-end text-secondary">{g.retenciones?.length > 0 ? "Total pagado" : "Total"}</td>
                                     <td className="text-end fw-bold">{pesos(g.valor)}</td>
                                   </tr>
                                 </tbody>
@@ -431,6 +461,28 @@ export default function CajaMenorPage() {
                               {g.observacion && (
                                 <div className="small mt-2">
                                   <span className="text-secondary">Observaciones:</span> {g.observacion}
+                                </div>
+                              )}
+                              {g.soportes.length > 0 && (
+                                <div className="small mt-2 d-flex flex-wrap gap-2 align-items-center">
+                                  <span className="text-secondary">Soportes:</span>
+                                  {g.soportes.map((s) => (
+                                    <span key={s.uuid} className="text-nowrap">
+                                      <button type="button" className="btn btn-link btn-sm p-0" onClick={() => abrirBlob(`/cajas-menores/soportes/${s.uuid}/archivo`).catch((e) => setError(e.message))}>
+                                        <FiPaperclip /> {s.nombre || "Soporte"}
+                                      </button>
+                                      {!g.legalizacion && (
+                                        <button
+                                          type="button"
+                                          className="btn btn-link btn-sm p-0 ms-1 text-danger"
+                                          title="Quitar soporte"
+                                          onClick={() => confirm("¿Quitar este soporte?") && accion(() => apiFetch(`/cajas-menores/soportes/${s.uuid}`, { method: "DELETE" }))}
+                                        >
+                                          <FiX />
+                                        </button>
+                                      )}
+                                    </span>
+                                  ))}
                                 </div>
                               )}
                             </td>
@@ -535,13 +587,20 @@ export default function CajaMenorPage() {
             <form className="p-3" onSubmit={guardarGasto}>
               {error && <div className="alert alert-danger py-1 small">{error}</div>}
               <div className="row g-2">
-                <div className="col-6">
+                <div className="col-6 col-sm-4">
                   <label className="form-label small mb-1">Fecha</label>
                   <input type="date" className="form-control form-control-sm" required max={hoy()} value={gastoForm.fecha} onChange={(e) => setGastoForm({ ...gastoForm, fecha: e.target.value })} />
                 </div>
-                <div className="col-6">
-                  <label className="form-label small mb-1">Total ($)</label>
-                  <div className="form-control form-control-sm bg-light fw-bold text-end">{pesos(totalConceptos(gastoForm.conceptos))}</div>
+                <div className="col-6 col-sm-4">
+                  <label className="form-label small mb-1">Tipo de documento</label>
+                  <select className="form-select form-select-sm" value={gastoForm.tipoDocumento} onChange={(e) => setGastoForm({ ...gastoForm, tipoDocumento: e.target.value })}>
+                    <option value="FACTURA">Factura</option>
+                    <option value="CUENTA_COBRO">Cuenta de cobro</option>
+                  </select>
+                </div>
+                <div className="col-12 col-sm-4">
+                  <label className="form-label small mb-1">Total a pagar ($)</label>
+                  <div className="form-control form-control-sm bg-light fw-bold text-end" title="Conceptos − retenciones">{pesos(totalAPagar)}</div>
                 </div>
                 <div className="col-6 col-sm-3">
                   <label className="form-label small mb-1">NIT / C.C.</label>
@@ -579,7 +638,7 @@ export default function CajaMenorPage() {
                   </datalist>
                 </div>
                 <div className="col-6 col-sm-3">
-                  <label className="form-label small mb-1">N.° factura</label>
+                  <label className="form-label small mb-1">{gastoForm.tipoDocumento === "CUENTA_COBRO" ? "N.° cuenta de cobro" : "N.° factura"}</label>
                   <input className="form-control form-control-sm" maxLength={50} value={gastoForm.numeroFactura} onChange={(e) => setGastoForm({ ...gastoForm, numeroFactura: e.target.value })} />
                 </div>
                 <div className="col-12">
@@ -625,6 +684,64 @@ export default function CajaMenorPage() {
                   <button type="button" className="btn btn-link btn-sm p-0 d-flex align-items-center gap-1" onClick={() => setGastoForm((f) => ({ ...f, conceptos: [...f.conceptos, { ...CONCEPTO_VACIO }] }))}>
                     <FiPlus /> Agregar concepto
                   </button>
+                  <div className="mt-3 d-flex align-items-center gap-2">
+                    <label className="form-label small mb-0">Retenciones</label>
+                    <button
+                      type="button"
+                      className="btn btn-link btn-sm p-0 d-flex align-items-center gap-1"
+                      onClick={() => setGastoForm((f) => ({ ...f, retenciones: [...f.retenciones, { tipo: "RETEFUENTE", descripcion: "", modo: "pct", porcentaje: "", valor: "" }] }))}
+                    >
+                      <FiPlus /> Agregar retención
+                    </button>
+                  </div>
+                  {gastoForm.retenciones.map((x, i) => {
+                    const setRet = (cambio) => setGastoForm((f) => ({ ...f, retenciones: f.retenciones.map((y, j) => (j === i ? { ...y, ...cambio } : y)) }));
+                    const valor = valorRetencion(x, brutoForm);
+                    return (
+                      <div key={i} className="d-flex flex-wrap flex-sm-nowrap gap-2 mt-1 align-items-center">
+                        <select className="form-select form-select-sm" style={{ width: 140 }} value={x.tipo} onChange={(e) => setRet({ tipo: e.target.value })}>
+                          {Object.entries(TIPOS_RETENCION).map(([k, t]) => (
+                            <option key={k} value={k}>{t}</option>
+                          ))}
+                        </select>
+                        <input className="form-control form-control-sm flex-grow-1" style={{ minWidth: 120 }} maxLength={100} placeholder="Detalle (opcional)" value={x.descripcion} onChange={(e) => setRet({ descripcion: e.target.value })} />
+                        <div className="input-group input-group-sm flex-nowrap" style={{ width: 150 }}>
+                          <input
+                            type="number"
+                            step="any"
+                            min="0"
+                            max="99.99"
+                            className="form-control text-end" style={{ minWidth: 80 }}
+                            placeholder="%"
+                            value={x.modo === "pct" ? x.porcentaje : brutoForm > 0 && valor > 0 ? String(Math.round((valor / brutoForm) * 10000) / 100) : ""}
+                            onChange={(e) => setRet({ modo: "pct", porcentaje: e.target.value })}
+                          />
+                          <span className="input-group-text">%</span>
+                        </div>
+                        <input
+                          type="number"
+                          step="0.01"
+                          min="0"
+                          className="form-control form-control-sm text-end"
+                          style={{ width: 120 }}
+                          placeholder="Valor"
+                          title="Escribe el porcentaje o el valor: el otro se calcula"
+                          value={x.modo === "pct" ? (valor ? String(valor) : "") : x.valor}
+                          onChange={(e) => setRet({ modo: "valor", valor: e.target.value })}
+                        />
+                        <button type="button" className="btn btn-link btn-sm text-danger p-0" title="Quitar retención" onClick={() => setGastoForm((f) => ({ ...f, retenciones: f.retenciones.filter((_, j) => j !== i) }))}>
+                          <FiX />
+                        </button>
+                      </div>
+                    );
+                  })}
+                  {gastoForm.retenciones.length > 0 && (
+                    <div className="d-flex justify-content-end gap-3 small mt-2">
+                      <span>Subtotal: <strong>{pesos(brutoForm)}</strong></span>
+                      <span>Retenciones: <strong className="text-danger">− {pesos(retencionesForm)}</strong></span>
+                      <span>Total a pagar: <strong>{pesos(totalAPagar)}</strong></span>
+                    </div>
+                  )}
                   <datalist id="cm-conceptos">
                     {sugerencias.conceptos.map((c) => (
                       <option key={c} value={c} />

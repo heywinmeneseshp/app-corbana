@@ -112,9 +112,9 @@ export default function CajasMenoresPage() {
                     .map((u) => {
                       const x = usuarios.find((y) => y.uuid === u);
                       return (
-                        <span key={u} className="badge rounded-1 fw-normal d-inline-flex align-items-center gap-1" style={{ background: "#e0f2fe", color: "#075985" }}>
+                        <span key={u} className="badge rounded-1 fw-normal d-inline-flex align-items-center gap-1" style={{ background: "#dcfce7", color: "#15803d" }}>
                           {x ? nombreUsuario(x) : "Usuario"}
-                          <button type="button" className="btn btn-link btn-sm p-0 lh-1" style={{ color: "#075985" }} title="Quitar" onClick={() => setForm({ ...form, usuarioUuids: form.usuarioUuids.filter((y) => y !== u) })}>
+                          <button type="button" className="btn btn-link btn-sm p-0 lh-1 text-decoration-none" style={{ color: "#15803d" }} title="Quitar" onClick={() => setForm({ ...form, usuarioUuids: form.usuarioUuids.filter((y) => y !== u) })}>
                             ×
                           </button>
                         </span>
