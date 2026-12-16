@@ -6,6 +6,7 @@ import { usePathname, useRouter } from "next/navigation";
 import {
   FiRepeat,
   FiDollarSign,
+  FiAward,
   FiCloud,
   FiCheckCircle,
   FiMaximize,
@@ -60,7 +61,7 @@ import AppLogo from "@/components/AppLogo";
 import { EVENTO_MENU_MOVIL, useEsMovil } from "@/lib/menuMovil";
 import { areasVisibles, EVENTO_AREA, NAV_COMUNES, areaPorKey, conInicio, getArea, pedirArea, setArea } from "@/lib/areas";
 
-const ICONO_AREA = { sanidad: FiDroplet, inventarios: FiPackage, fincas: FiMap, comercializadora: GiCargoShip, rrhh: FiUsers, clima: FiCloud, reportes: FiBarChart2, maestros: FiDatabase, cajaMenor: FiDollarSign };
+const ICONO_AREA = { sanidad: FiDroplet, inventarios: FiPackage, fincas: FiMap, comercializadora: GiCargoShip, rrhh: FiUsers, clima: FiCloud, reportes: FiBarChart2, maestros: FiDatabase, cajaMenor: FiDollarSign, certificaciones: FiAward };
 
 // Estructura del menú como datos, no JSX repetido — permite ordenar los
 // submenús alfabéticamente y filtrarlos por el buscador con la misma lógica
@@ -174,6 +175,7 @@ const NAV = [
   { type: "link", key: "programacionCorte", label: "Programación de Corte", icon: GiScissors, permKey: "programacionCorte", href: "/programacion-corte" },
   { type: "link", key: "precalibracion", label: "Precalibración", icon: GiWeightScale, permKey: "precalibracion", href: "/precalibracion" },
   { type: "link", key: "cajaNacional", label: "Caja nacional", icon: FiBox, permKey: "cajaNacional", href: "/caja-nacional" },
+  { type: "link", key: "certificaciones", label: "Certificaciones y auditorías", icon: FiAward, permKey: "certificaciones", href: "/certificaciones" },
   { type: "link", key: "cajaMenor", label: "Caja menor", icon: FiDollarSign, permKey: "cajaMenor", href: "/caja-menor" },
   {
     type: "section",
@@ -505,6 +507,7 @@ export default function Sidebar() {
       cajaNacional: hasPermission("menu.caja_nacional"),
       cajasNacionales: hasPermission("menu.maestros.cajas_nacionales"),
       cajaMenor: hasPermission("menu.caja_menor"),
+      certificaciones: hasPermission("menu.certificaciones"),
       cajasMenores: hasPermission("menu.maestros.cajas_menores") || hasPermission("caja_menor.administrar"),
       asistencia: hasPermission("menu.asistencia"),
       colaboradoresMenu: hasPermission("menu.maestros.colaboradores") || hasPermission("menu.asistencia") || hasPermission("capacitacion.gestionar"),
