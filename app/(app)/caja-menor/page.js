@@ -60,6 +60,29 @@ export default function CajaMenorPage() {
   const [gastoForm, setGastoForm] = useState(null);
   const [legalizarForm, setLegalizarForm] = useState(null);
   const [error, setError] = useState("");
+  // Visor de soportes en un modal (fotos y PDF) en vez de abrir otra pestaña: { lista, idx, url, mime, cargando, error }.
+  const [visor, setVisor] = useState(null);
+
+  async function verSoporte(lista, idx) {
+    const s = lista[idx];
+    setVisor((v) => {
+      if (v?.url) URL.revokeObjectURL(v.url);
+      return { lista, idx, url: null, mime: "", cargando: true, error: "" };
+    });
+    try {
+      const blob = await apiFetchBlob(`/cajas-menores/soportes/${s.uuid}/archivo`);
+      const url = URL.createObjectURL(blob);
+      setVisor((v) => (v && v.lista === lista && v.idx === idx ? { ...v, url, mime: blob.type || s.mime || "", cargando: false } : (URL.revokeObjectURL(url), v)));
+    } catch (e) {
+      setVisor((v) => (v ? { ...v, cargando: false, error: e.message } : v));
+    }
+  }
+  function cerrarVisor() {
+    setVisor((v) => {
+      if (v?.url) URL.revokeObjectURL(v.url);
+      return null;
+    });
+  }
   const [abiertos, setAbiertos] = useState([]); // gastos con los ítems de la factura desplegados
   const [ocupado, setOcupado] = useState(false);
 
@@ -377,7 +400,7 @@ export default function CajaMenorPage() {
                                 type="button"
                                 className="btn btn-link btn-sm p-0 me-2 text-decoration-none"
                                 title={`Abrir ${s.nombre || "soporte"}`}
-                                onClick={() => abrirBlob(`/cajas-menores/soportes/${s.uuid}/archivo`).catch((e) => setError(e.message))}
+                                onClick={() => verSoporte(g.soportes, g.soportes.indexOf(s))}
                               >
                                 <FiPaperclip size={15} />
                               </button>
@@ -468,7 +491,7 @@ export default function CajaMenorPage() {
                                   <span className="text-secondary">Soportes:</span>
                                   {g.soportes.map((s) => (
                                     <span key={s.uuid} className="text-nowrap">
-                                      <button type="button" className="btn btn-link btn-sm p-0" onClick={() => abrirBlob(`/cajas-menores/soportes/${s.uuid}/archivo`).catch((e) => setError(e.message))}>
+                                      <button type="button" className="btn btn-link btn-sm p-0" onClick={() => verSoporte(g.soportes, g.soportes.indexOf(s))}>
                                         <FiPaperclip /> {s.nombre || "Soporte"}
                                       </button>
                                       {!g.legalizacion && (
@@ -581,6 +604,43 @@ export default function CajaMenorPage() {
             )}
           </>
         )}
+
+        {visor && (() => {
+          const s = visor.lista[visor.idx];
+          const esPdf = visor.mime === "application/pdf";
+          return (
+            <ModalShell title={`Soporte ${visor.lista.length > 1 ? `${visor.idx + 1} de ${visor.lista.length}` : ""}`} onClose={cerrarVisor} width="60rem">
+              <div className="p-2">
+                <div className="d-flex justify-content-between align-items-center mb-2 gap-2">
+                  <span className="small text-secondary text-truncate">{s?.nombre || ""}</span>
+                  <div className="d-flex gap-2 flex-shrink-0">
+                    {visor.lista.length > 1 && (
+                      <>
+                        <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" disabled={visor.idx === 0} onClick={() => verSoporte(visor.lista, visor.idx - 1)}>
+                          ‹ Anterior
+                        </button>
+                        <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" disabled={visor.idx === visor.lista.length - 1} onClick={() => verSoporte(visor.lista, visor.idx + 1)}>
+                          Siguiente ›
+                        </button>
+                      </>
+                    )}
+                    {visor.url && (
+                      <a className="btn btn-outline-success btn-sm rounded-1" href={visor.url} download={s?.nombre || "soporte"}>
+                        Descargar
+                      </a>
+                    )}
+                  </div>
+                </div>
+                <div className="d-flex align-items-center justify-content-center rounded-2" style={{ background: "#f1f5f9", minHeight: "60vh" }}>
+                  {visor.cargando && <span className="small text-secondary">Cargando...</span>}
+                  {visor.error && <span className="small text-danger">{visor.error}</span>}
+                  {visor.url && esPdf && <iframe title="Soporte" src={visor.url} style={{ width: "100%", height: "75vh", border: 0 }} />}
+                  {visor.url && !esPdf && <img src={visor.url} alt={s?.nombre || "Soporte"} style={{ maxWidth: "100%", maxHeight: "75vh", objectFit: "contain" }} />}
+                </div>
+              </div>
+            </ModalShell>
+          );
+        })()}
 
         {gastoForm && (
           <ModalShell title={gastoForm.uuid ? "Editar gasto" : "Nuevo gasto"} onClose={() => setGastoForm(null)} width="52rem">
