@@ -26,6 +26,7 @@ import {
   FiShield,
   FiCalendar,
   FiList,
+  FiMessageSquare,
   FiUser,
   FiCloudRain,
   FiWind,
@@ -174,6 +175,8 @@ const NAV = [
   { type: "link", key: "programacionCorte", label: "Programación de Corte", icon: GiScissors, permKey: "programacionCorte", href: "/programacion-corte" },
   { type: "link", key: "precalibracion", label: "Precalibración", icon: GiWeightScale, permKey: "precalibracion", href: "/precalibracion" },
   { type: "link", key: "cajaNacional", label: "Caja nacional", icon: FiBox, permKey: "cajaNacional", href: "/caja-nacional" },
+  // PQR: todos los usuarios la ven en todas las secciones (ver NAV_COMUNES).
+  { type: "link", key: "pqr", label: "PQR", icon: FiMessageSquare, permKey: "pqr", href: "/pqr" },
   { type: "link", key: "certificaciones", label: "Certificaciones y auditorías", icon: FiAward, permKey: "certificaciones", href: "/certificaciones" },
   { type: "link", key: "cajaMenor", label: "Caja menor", icon: FiDollarSign, permKey: "cajaMenor", href: "/caja-menor" },
   // Maestro de las cajas (crear, responsable, usuarios, correos, consecutivo): vive en la sección Caja menor.
@@ -509,6 +512,7 @@ export default function Sidebar() {
       cajasNacionales: hasPermission("menu.maestros.cajas_nacionales"),
       cajaMenor: hasPermission("menu.caja_menor"),
       certificaciones: hasPermission("menu.certificaciones"),
+      pqr: true,
       cajasMenores: hasPermission("menu.maestros.cajas_menores") || hasPermission("caja_menor.administrar"),
       asistencia: hasPermission("menu.asistencia"),
       colaboradoresMenu: hasPermission("menu.maestros.colaboradores") || hasPermission("menu.asistencia") || hasPermission("capacitacion.gestionar"),

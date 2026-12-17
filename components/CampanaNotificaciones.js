@@ -17,6 +17,7 @@ const DESTINO = {
   ESTIMACION_POR_APROBAR: "/estimaciones?vista=pendientes",
   ESTIMACION_APROBADA: "/estimaciones?vista=pendientes",
   ESTIMACION_RECHAZADA: "/estimaciones?vista=pendientes",
+  PQR: "/pqr",
 };
 const CADA_MS = 60000;
 
@@ -76,7 +77,7 @@ export default function CampanaNotificaciones() {
       window.dispatchEvent(new CustomEvent("banarica:estimaciones-pendientes"));
       return;
     }
-    const uuid = d.comprobanteUuid || d.aspersionUuid || d.almacenUuid || null;
+    const uuid = d.comprobanteUuid || d.aspersionUuid || d.almacenUuid || d.pqrUuid || null;
     router.push(uuid ? `${destino}?abrir=${encodeURIComponent(uuid)}` : destino);
     avisarAbrir(uuid);
   };

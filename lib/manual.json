@@ -938,6 +938,57 @@
    "pdf": "/manuales/modulos/caja-menor.pdf"
   },
   {
+   "modulo": "PQR",
+   "paginas": [
+    {
+     "ruta": "/pqr",
+     "titulo": "PQR",
+     "resumen": "Peticiones, quejas, reclamos y sugerencias de los usuarios del sistema.",
+     "secciones": [
+      {
+       "titulo": "Quién la usa",
+       "items": [
+        "Todos los usuarios ven «PQR» en el menú, en cualquier sección, y pueden enviar las suyas.",
+        "Cada usuario ve solo las PQR que envió.",
+        "Quien tiene el permiso «Ver y responder todas las PQR» (Roles → PQR) ve también la pestaña «Todas las PQR», las responde y les cambia el estado."
+       ]
+      },
+      {
+       "titulo": "Enviar una PQR",
+       "items": [
+        "«Nueva PQR»: elige el tipo (petición, queja, reclamo o sugerencia), escribe el asunto y la descripción, y toca «Enviar».",
+        "Recibe un número consecutivo. A quienes gestionan las PQR les llega un aviso en la campana y un correo."
+       ]
+      },
+      {
+       "titulo": "Ver y conversar",
+       "items": [
+        "Toca una fila para abrir la PQR: arriba está lo que se envió y abajo la conversación; las respuestas salen en verde.",
+        "Quien la envió puede agregar más información mientras no esté cerrada; quien gestiona recibe el aviso.",
+        "Cuando hay respuesta o cambia el estado, a quien la envió le llega un aviso en la campana y un correo con el enlace para abrirla."
+       ]
+      },
+      {
+       "titulo": "Responder (con permiso)",
+       "items": [
+        "En la pestaña «Todas las PQR» se ve quién envió cada una.",
+        "Escribe la respuesta y toca «Responder». Al responder una PQR abierta pasa sola a «En proceso».",
+        "El selector Estado cambia a Abierta, En proceso o Cerrada (con o sin mensaje). Una PQR cerrada ya no recibe mensajes de quien la envió."
+       ]
+      },
+      {
+       "titulo": "Filtros",
+       "items": [
+        "Buscar por asunto o descripción, y filtrar por tipo y estado. «Limpiar» los quita."
+       ]
+      }
+     ]
+    }
+   ],
+   "slug": "pqr",
+   "pdf": "/manuales/modulos/pqr.pdf"
+  },
+  {
    "modulo": "Sanidad Vegetal",
    "paginas": [
     {
