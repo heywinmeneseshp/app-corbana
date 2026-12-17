@@ -585,25 +585,50 @@ export default function CajaMenorPage() {
         {gastoForm && (
           <ModalShell title={gastoForm.uuid ? "Editar gasto" : "Nuevo gasto"} onClose={() => setGastoForm(null)} width="52rem">
             <form className="p-3" onSubmit={guardarGasto}>
+              <style>{`
+                .cm-sec{font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#166534;border-bottom:1px solid #d1d5db;padding-bottom:.2rem;margin:.9rem 0 .5rem}
+                .cm-grid{border:1px solid #8a9199;border-radius:.375rem;overflow:hidden}
+                .cm-grid .cm-fila{display:flex;align-items:stretch;border-top:1px solid #8a9199}
+                .cm-grid .cm-fila:first-child{border-top:0}
+                .cm-grid .cm-cab{background:#166534;color:#fff;font-size:.75rem;font-weight:600}
+                .cm-grid .cm-cab>div{padding:.3rem .5rem}
+                .cm-grid .cm-c{border-left:1px solid #8a9199;display:flex;align-items:center}
+                .cm-grid .cm-c:first-child{border-left:0}
+                .cm-grid input,.cm-grid select{border:0;border-radius:0;box-shadow:none;background-color:transparent;height:100%;min-height:2rem}
+                .cm-grid input:focus,.cm-grid select:focus{box-shadow:inset 0 0 0 2px #16653480;background-color:#fff}
+                .cm-grid .cm-cab .cm-c{border-left-color:#ffffff55}
+              `}</style>
               {error && <div className="alert alert-danger py-1 small">{error}</div>}
+
+              <div className="cm-sec mt-0">Documento</div>
               <div className="row g-2">
-                <div className="col-6 col-sm-4">
-                  <label className="form-label small mb-1">Fecha</label>
+                <div className="col-6 col-sm-3">
+                  <label className="form-label small fw-medium mb-1">Fecha</label>
                   <input type="date" className="form-control form-control-sm" required max={hoy()} value={gastoForm.fecha} onChange={(e) => setGastoForm({ ...gastoForm, fecha: e.target.value })} />
                 </div>
-                <div className="col-6 col-sm-4">
-                  <label className="form-label small mb-1">Tipo de documento</label>
+                <div className="col-6 col-sm-3">
+                  <label className="form-label small fw-medium mb-1">Tipo de documento</label>
                   <select className="form-select form-select-sm" value={gastoForm.tipoDocumento} onChange={(e) => setGastoForm({ ...gastoForm, tipoDocumento: e.target.value })}>
                     <option value="FACTURA">Factura</option>
                     <option value="CUENTA_COBRO">Cuenta de cobro</option>
                   </select>
                 </div>
-                <div className="col-12 col-sm-4">
-                  <label className="form-label small mb-1">Total a pagar ($)</label>
-                  <div className="form-control form-control-sm bg-light fw-bold text-end" title="Conceptos − retenciones">{pesos(totalAPagar)}</div>
+                <div className="col-6 col-sm-3">
+                  <label className="form-label small fw-medium mb-1">{gastoForm.tipoDocumento === "CUENTA_COBRO" ? "N.° cuenta de cobro" : "N.° factura"}</label>
+                  <input className="form-control form-control-sm" maxLength={50} value={gastoForm.numeroFactura} onChange={(e) => setGastoForm({ ...gastoForm, numeroFactura: e.target.value })} />
                 </div>
                 <div className="col-6 col-sm-3">
-                  <label className="form-label small mb-1">NIT / C.C.</label>
+                  <label className="form-label small fw-medium mb-1">Total a pagar</label>
+                  <div className="form-control form-control-sm fw-bold text-end" style={{ background: "#f0fdf4", color: "#166534", borderColor: "#86efac" }} title="Conceptos − retenciones">
+                    {pesos(totalAPagar)}
+                  </div>
+                </div>
+              </div>
+
+              <div className="cm-sec">Proveedor</div>
+              <div className="row g-2">
+                <div className="col-12 col-sm-4">
+                  <label className="form-label small fw-medium mb-1">NIT / C.C.</label>
                   <input className="form-control form-control-sm" list="cm-nits" maxLength={30} value={gastoForm.nit} onChange={(e) => elegirNit(e.target.value)} onBlur={(e) => elegirNit(e.target.value, true)} />
                   <datalist id="cm-nits">
                     {sugerencias.proveedores
@@ -615,8 +640,8 @@ export default function CajaMenorPage() {
                       ))}
                   </datalist>
                 </div>
-                <div className="col-12 col-sm-6">
-                  <label className="form-label small mb-1">Proveedor</label>
+                <div className="col-12 col-sm-8">
+                  <label className="form-label small fw-medium mb-1">Nombre o razón social</label>
                   <input className="form-control form-control-sm" list="cm-proveedores" maxLength={150} value={gastoForm.proveedor} onChange={(e) => elegirProveedor(e.target.value)} />
                   {nitDeOtro && (
                     <div className="small mt-1 text-danger">
@@ -637,24 +662,27 @@ export default function CajaMenorPage() {
                     ))}
                   </datalist>
                 </div>
-                <div className="col-6 col-sm-3">
-                  <label className="form-label small mb-1">{gastoForm.tipoDocumento === "CUENTA_COBRO" ? "N.° cuenta de cobro" : "N.° factura"}</label>
-                  <input className="form-control form-control-sm" maxLength={50} value={gastoForm.numeroFactura} onChange={(e) => setGastoForm({ ...gastoForm, numeroFactura: e.target.value })} />
+              </div>
+
+              <div className="cm-sec d-flex justify-content-between align-items-end">
+                <span>Conceptos</span>
+                <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none text-success text-capitalize fw-semibold d-flex align-items-center gap-1" style={{ fontSize: ".75rem", letterSpacing: 0 }} onClick={() => setGastoForm((f) => ({ ...f, conceptos: [...f.conceptos, { ...CONCEPTO_VACIO }] }))}>
+                  <FiPlus /> Agregar concepto
+                </button>
+              </div>
+              <div className="cm-grid">
+                <div className="cm-fila cm-cab d-none d-sm-flex">
+                  <div className="cm-c flex-grow-1">Concepto</div>
+                  <div className="cm-c" style={{ width: 80 }}>Cant.</div>
+                  <div className="cm-c" style={{ width: 130 }}>Valor unitario</div>
+                  <div className="cm-c justify-content-end" style={{ width: 130 }}>Subtotal</div>
+                  <div className="cm-c" style={{ width: 32 }} />
                 </div>
-                <div className="col-12">
-                  <label className="form-label small mb-1">Conceptos de la factura</label>
-                  <div className="d-none d-sm-flex gap-2 small text-secondary mb-1">
-                    <span className="flex-grow-1">Concepto</span>
-                    <span style={{ width: 80 }}>Cantidad</span>
-                    <span style={{ width: 120 }}>Valor unitario</span>
-                    <span style={{ width: 120 }} className="text-end">Subtotal</span>
-                    <span style={{ width: 16 }} />
-                  </div>
-                  {gastoForm.conceptos.map((c, i) => (
-                    <div key={i} className="d-flex flex-wrap flex-sm-nowrap gap-2 mb-1 align-items-center">
+                {gastoForm.conceptos.map((c, i) => (
+                  <div key={i} className="cm-fila flex-wrap flex-sm-nowrap">
+                    <div className="cm-c flex-grow-1" style={{ minWidth: 160 }}>
                       <input
-                        className="form-control form-control-sm flex-grow-1"
-                        style={{ minWidth: 160 }}
+                        className="form-control form-control-sm"
                         list="cm-conceptos"
                         required
                         maxLength={255}
@@ -663,13 +691,21 @@ export default function CajaMenorPage() {
                         onChange={(e) => setConcepto(i, { concepto: e.target.value })}
                       />
                       {esNuevo(sugerencias.conceptos, c.concepto) && (
-                        <span className="badge rounded-1 fw-normal text-nowrap" style={{ background: "#dcfce7", color: "#15803d" }} title="No está en el catálogo: se crea al guardar el gasto">
+                        <span className="badge rounded-1 fw-normal text-nowrap me-1" style={{ background: "#dcfce7", color: "#15803d" }} title="No está en el catálogo: se crea al guardar el gasto">
                           + Nuevo
                         </span>
                       )}
-                      <input type="number" step="any" min="0.001" required className="form-control form-control-sm" style={{ width: 80 }} placeholder="Cant." value={c.cantidad} onChange={(e) => setConcepto(i, recalcular(c, "cantidad", e.target.value))} />
-                      <input type="number" step="0.01" min="0.01" required className="form-control form-control-sm" style={{ width: 120 }} placeholder="Valor unit." value={c.valorUnitario} onChange={(e) => setConcepto(i, recalcular(c, "valorUnitario", e.target.value))} />
-                      <input type="number" step="0.01" min="0.01" required className="form-control form-control-sm text-end fw-medium" style={{ width: 120 }} placeholder="Subtotal" title="Cantidad × valor unitario (si lo escribes, se calcula el valor unitario)" value={c.subtotal} onChange={(e) => setConcepto(i, recalcular(c, "subtotal", e.target.value))} />
+                    </div>
+                    <div className="cm-c" style={{ width: 80 }}>
+                      <input type="number" step="any" min="0.001" required className="form-control form-control-sm text-end" placeholder="Cant." value={c.cantidad} onChange={(e) => setConcepto(i, recalcular(c, "cantidad", e.target.value))} />
+                    </div>
+                    <div className="cm-c" style={{ width: 130 }}>
+                      <input type="number" step="0.01" min="0.01" required className="form-control form-control-sm text-end" placeholder="$ 0" value={c.valorUnitario} onChange={(e) => setConcepto(i, recalcular(c, "valorUnitario", e.target.value))} />
+                    </div>
+                    <div className="cm-c" style={{ width: 130, background: "#f8fafc" }}>
+                      <input type="number" step="0.01" min="0.01" required className="form-control form-control-sm text-end fw-semibold" placeholder="$ 0" title="Cantidad × valor unitario (si lo escribes, se calcula el valor unitario)" value={c.subtotal} onChange={(e) => setConcepto(i, recalcular(c, "subtotal", e.target.value))} />
+                    </div>
+                    <div className="cm-c justify-content-center" style={{ width: 32 }}>
                       <button
                         type="button"
                         className="btn btn-link btn-sm text-danger p-0"
@@ -680,92 +716,139 @@ export default function CajaMenorPage() {
                         <FiX />
                       </button>
                     </div>
-                  ))}
-                  <button type="button" className="btn btn-link btn-sm p-0 d-flex align-items-center gap-1" onClick={() => setGastoForm((f) => ({ ...f, conceptos: [...f.conceptos, { ...CONCEPTO_VACIO }] }))}>
-                    <FiPlus /> Agregar concepto
-                  </button>
-                  <div className="mt-3 d-flex align-items-center gap-2">
-                    <label className="form-label small mb-0">Retenciones</label>
-                    <button
-                      type="button"
-                      className="btn btn-link btn-sm p-0 d-flex align-items-center gap-1"
-                      onClick={() => setGastoForm((f) => ({ ...f, retenciones: [...f.retenciones, { tipo: "RETEFUENTE", descripcion: "", modo: "pct", porcentaje: "", valor: "" }] }))}
-                    >
-                      <FiPlus /> Agregar retención
-                    </button>
+                  </div>
+                ))}
+              </div>
+              <datalist id="cm-conceptos">
+                {sugerencias.conceptos.map((c) => (
+                  <option key={c} value={c} />
+                ))}
+              </datalist>
+
+              <div className="cm-sec d-flex justify-content-between align-items-end">
+                <span>Retenciones</span>
+                <button
+                  type="button"
+                  className="btn btn-link btn-sm p-0 text-decoration-none text-success text-capitalize fw-semibold d-flex align-items-center gap-1"
+                  style={{ fontSize: ".75rem", letterSpacing: 0 }}
+                  onClick={() => setGastoForm((f) => ({ ...f, retenciones: [...f.retenciones, { tipo: "RETEFUENTE", descripcion: "", modo: "pct", porcentaje: "", valor: "" }] }))}
+                >
+                  <FiPlus /> Agregar retención
+                </button>
+              </div>
+              {gastoForm.retenciones.length === 0 ? (
+                <div className="small text-secondary">Sin retenciones.</div>
+              ) : (
+                <div className="cm-grid">
+                  <div className="cm-fila cm-cab d-none d-sm-flex">
+                    <div className="cm-c" style={{ width: 140 }}>Tipo</div>
+                    <div className="cm-c flex-grow-1">Detalle</div>
+                    <div className="cm-c" style={{ width: 100 }}>%</div>
+                    <div className="cm-c justify-content-end" style={{ width: 130 }}>Valor</div>
+                    <div className="cm-c" style={{ width: 32 }} />
                   </div>
                   {gastoForm.retenciones.map((x, i) => {
                     const setRet = (cambio) => setGastoForm((f) => ({ ...f, retenciones: f.retenciones.map((y, j) => (j === i ? { ...y, ...cambio } : y)) }));
                     const valor = valorRetencion(x, brutoForm);
                     return (
-                      <div key={i} className="d-flex flex-wrap flex-sm-nowrap gap-2 mt-1 align-items-center">
-                        <select className="form-select form-select-sm" style={{ width: 140 }} value={x.tipo} onChange={(e) => setRet({ tipo: e.target.value })}>
-                          {Object.entries(TIPOS_RETENCION).map(([k, t]) => (
-                            <option key={k} value={k}>{t}</option>
-                          ))}
-                        </select>
-                        <input className="form-control form-control-sm flex-grow-1" style={{ minWidth: 120 }} maxLength={100} placeholder="Detalle (opcional)" value={x.descripcion} onChange={(e) => setRet({ descripcion: e.target.value })} />
-                        <div className="input-group input-group-sm flex-nowrap" style={{ width: 150 }}>
+                      <div key={i} className="cm-fila flex-wrap flex-sm-nowrap">
+                        <div className="cm-c" style={{ width: 140 }}>
+                          <select className="form-select form-select-sm" value={x.tipo} onChange={(e) => setRet({ tipo: e.target.value })}>
+                            {Object.entries(TIPOS_RETENCION).map(([k, t]) => (
+                              <option key={k} value={k}>
+                                {t}
+                              </option>
+                            ))}
+                          </select>
+                        </div>
+                        <div className="cm-c flex-grow-1" style={{ minWidth: 120 }}>
+                          <input className="form-control form-control-sm" maxLength={100} placeholder="Detalle (opcional)" value={x.descripcion} onChange={(e) => setRet({ descripcion: e.target.value })} />
+                        </div>
+                        <div className="cm-c" style={{ width: 100 }}>
                           <input
                             type="number"
                             step="any"
                             min="0"
                             max="99.99"
-                            className="form-control text-end" style={{ minWidth: 80 }}
-                            placeholder="%"
+                            className="form-control form-control-sm text-end"
+                            placeholder="0"
                             value={x.modo === "pct" ? x.porcentaje : brutoForm > 0 && valor > 0 ? String(Math.round((valor / brutoForm) * 10000) / 100) : ""}
                             onChange={(e) => setRet({ modo: "pct", porcentaje: e.target.value })}
                           />
-                          <span className="input-group-text">%</span>
+                          <span className="small text-secondary pe-2">%</span>
                         </div>
-                        <input
-                          type="number"
-                          step="0.01"
-                          min="0"
-                          className="form-control form-control-sm text-end"
-                          style={{ width: 120 }}
-                          placeholder="Valor"
-                          title="Escribe el porcentaje o el valor: el otro se calcula"
-                          value={x.modo === "pct" ? (valor ? String(valor) : "") : x.valor}
-                          onChange={(e) => setRet({ modo: "valor", valor: e.target.value })}
-                        />
-                        <button type="button" className="btn btn-link btn-sm text-danger p-0" title="Quitar retención" onClick={() => setGastoForm((f) => ({ ...f, retenciones: f.retenciones.filter((_, j) => j !== i) }))}>
-                          <FiX />
-                        </button>
+                        <div className="cm-c" style={{ width: 130 }}>
+                          <input
+                            type="number"
+                            step="0.01"
+                            min="0"
+                            className="form-control form-control-sm text-end text-danger"
+                            placeholder="$ 0"
+                            title="Escribe el porcentaje o el valor: el otro se calcula"
+                            value={x.modo === "pct" ? (valor ? String(valor) : "") : x.valor}
+                            onChange={(e) => setRet({ modo: "valor", valor: e.target.value })}
+                          />
+                        </div>
+                        <div className="cm-c justify-content-center" style={{ width: 32 }}>
+                          <button type="button" className="btn btn-link btn-sm text-danger p-0" title="Quitar retención" onClick={() => setGastoForm((f) => ({ ...f, retenciones: f.retenciones.filter((_, j) => j !== i) }))}>
+                            <FiX />
+                          </button>
+                        </div>
                       </div>
                     );
                   })}
+                </div>
+              )}
+
+              {/* Resumen */}
+              <div className="d-flex justify-content-end mt-2">
+                <div className="small rounded-2 px-3 py-2" style={{ background: "#f8fafc", border: "1px solid #e2e8f0", minWidth: "15rem" }}>
+                  <div className="d-flex justify-content-between gap-3">
+                    <span className="text-secondary">Subtotal</span>
+                    <span>{pesos(brutoForm)}</span>
+                  </div>
                   {gastoForm.retenciones.length > 0 && (
-                    <div className="d-flex justify-content-end gap-3 small mt-2">
-                      <span>Subtotal: <strong>{pesos(brutoForm)}</strong></span>
-                      <span>Retenciones: <strong className="text-danger">− {pesos(retencionesForm)}</strong></span>
-                      <span>Total a pagar: <strong>{pesos(totalAPagar)}</strong></span>
+                    <div className="d-flex justify-content-between gap-3">
+                      <span className="text-secondary">Retenciones</span>
+                      <span className="text-danger">− {pesos(retencionesForm)}</span>
                     </div>
                   )}
-                  <datalist id="cm-conceptos">
-                    {sugerencias.conceptos.map((c) => (
-                      <option key={c} value={c} />
-                    ))}
-                  </datalist>
-                </div>
-                <div className="col-12">
-                  <label className="form-label small mb-1">Observaciones</label>
-                  <textarea className="form-control form-control-sm" rows={2} maxLength={500} placeholder="Opcional" value={gastoForm.observacion} onChange={(e) => setGastoForm({ ...gastoForm, observacion: e.target.value })} />
-                </div>
-                <div className="col-12">
-                  <label className="form-label small mb-1">{gastoForm.uuid ? "Agregar soportes" : "Soportes"} (foto o PDF de la factura, hasta 5)</label>
-                  <input
-                    type="file"
-                    multiple
-                    accept="image/*,application/pdf"
-                    className="form-control form-control-sm"
-                    onChange={(e) => setGastoForm({ ...gastoForm, archivos: Array.from(e.target.files || []).slice(0, 5) })}
-                  />
+                  <div className="d-flex justify-content-between gap-3 fw-bold border-top mt-1 pt-1" style={{ color: "#166534" }}>
+                    <span>Total a pagar</span>
+                    <span>{pesos(totalAPagar)}</span>
+                  </div>
                 </div>
               </div>
-              <div className="d-flex justify-content-end gap-2 mt-3">
-                <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" onClick={() => setGastoForm(null)}>Cancelar</button>
-                <button type="submit" className="btn btn-brand btn-sm rounded-1" disabled={ocupado}>{ocupado ? "Guardando..." : "Guardar"}</button>
+
+              <div className="row g-2">
+                <div className="col-12 col-sm-7">
+                  <div className="cm-sec">Observaciones</div>
+                  <textarea className="form-control form-control-sm" rows={3} maxLength={500} placeholder="Opcional" value={gastoForm.observacion} onChange={(e) => setGastoForm({ ...gastoForm, observacion: e.target.value })} />
+                </div>
+                <div className="col-12 col-sm-5">
+                  <div className="cm-sec">{gastoForm.uuid ? "Agregar soportes" : "Soportes"}</div>
+                  <label
+                    className="d-flex flex-column align-items-center justify-content-center text-center rounded-2 small text-secondary w-100"
+                    style={{ border: "1.5px dashed #94a3b8", minHeight: "4.9rem", cursor: "pointer", background: gastoForm.archivos?.length ? "#f0fdf4" : "#fff" }}
+                  >
+                    <FiPaperclip className="mb-1" />
+                    {gastoForm.archivos?.length ? (
+                      <span style={{ color: "#166534" }}>{gastoForm.archivos.length} archivo(s): {gastoForm.archivos.map((f) => f.name).join(", ")}</span>
+                    ) : (
+                      <span>Foto o PDF de la factura (hasta 5)</span>
+                    )}
+                    <input type="file" multiple accept="image/*,application/pdf" className="d-none" onChange={(e) => setGastoForm({ ...gastoForm, archivos: Array.from(e.target.files || []).slice(0, 5) })} />
+                  </label>
+                </div>
+              </div>
+
+              <div className="d-flex justify-content-end gap-2 mt-3 pt-2 border-top">
+                <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" onClick={() => setGastoForm(null)}>
+                  Cancelar
+                </button>
+                <button type="submit" className="btn btn-brand btn-sm rounded-1" disabled={ocupado}>
+                  {ocupado ? "Guardando..." : "Guardar gasto"}
+                </button>
               </div>
             </form>
           </ModalShell>
