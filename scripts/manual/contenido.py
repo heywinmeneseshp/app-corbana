@@ -16,8 +16,10 @@ NOVEDADES = {
             "Certificados por finca con aviso de vencimiento, auditorías con puntaje de cumplimiento y hallazgos con acción, responsable, fecha límite y evidencias.",
         ]),
         ("Caja menor (nuevo)", [
-            "Nuevo maestro Maestros → Cajas menores: cada caja tiene un fondo fijo y un responsable.",
-            "El responsable ve la sección «Caja menor» solo con sus cajas: registra gastos con la foto de la factura, los legaliza y saca el PDF.",
+            "Nueva sección «Caja menor» con Configurar cajas y Conceptos de gasto: cada caja tiene un fondo fijo, un responsable y, si se quiere, otros usuarios.",
+            "Quien maneja la caja registra gastos con la foto de la factura (se ven en una ventana con zoom), los legaliza y saca el PDF con los soportes de cada factura.",
+            "Cada legalización se envía por correo con un clic a los correos configurados en la caja, con copia al responsable y a los otros usuarios.",
+            "Cada caja puede empezar sus legalizaciones en el número que se necesite.",
             "Quien administra las cajas marca las legalizaciones como reembolsadas y el saldo se repone.",
         ]),
         ("Contenedores por transportadora (Proyección)", [
@@ -99,23 +101,6 @@ MODULOS = [
         ("/maestros/productos", "Productos", "Catálogo de productos (fruta) con sus datos de empaque.", [
             ("Datos", ["Peso neto y bruto por caja, cajas por palet y por minipalet.", "Clientes de Logística a los que se vende el producto (para ver las cajas por cliente)."]),
             ("Sincronización con Logística", "Elige los combos de Logística que quieres traer como productos."),
-        ]),
-        ("/maestros/cajas-menores", "Cajas menores", "Cajas menores (fondo fijo en efectivo) y el usuario responsable de cada una.", [
-            ("Datos", ["Nombre de la caja.", "Responsable: el usuario que maneja la caja y registra sus gastos.", "Otros usuarios (opcional): también manejan la caja (gastos, soportes y legalizaciones); el responsable sigue siendo uno solo.", "Monto del fondo: el valor fijo que se le entrega.", "Legalizaciones inician en N.°: número de la primera legalización de la caja (para seguir una numeración anterior); las siguientes continúan desde ahí.", "Correos de la legalización: a quiénes se envía el PDF de cada legalización (el responsable y los otros usuarios van en copia).", "Activa: una caja inactiva no admite gastos nuevos y su responsable deja de verla."]),
-            ("Cómo usarlo", [
-                "«Nueva caja menor» abre la ventana para crear la caja; el lápiz la edita en la misma ventana y la papelera la elimina (solo si no tiene gastos sin reembolsar).",
-                "Al asignarle una caja a un usuario (como responsable o como otro usuario), le aparece automáticamente la sección «Caja menor» (solo con sus cajas) desde su próximo inicio de sesión; no hace falta darle permisos.",
-                "La tabla muestra de cada caja lo que falta por legalizar, lo que está por reembolsar y el saldo.",
-                "Crear, editar y reembolsar cajas requiere el permiso «Crear, editar y reembolsar cajas menores» (Roles → Maestros → Cajas menores).",
-            ]),
-        ]),
-        ("/caja-menor/conceptos", "Conceptos de gasto", "Catálogo de conceptos que se sugieren al registrar los gastos de caja menor.", [
-            ("Cómo usarlo", [
-                "Catálogo de conceptos: los nuevos se crean solos al registrar un gasto, y aquí también se agregan a mano.",
-                "El lápiz corrige el nombre (también en los gastos que lo usan); el ícono de unir junta un concepto repetido con otro (sus gastos pasan al que queda).",
-                "Activo / Inactivo: un concepto inactivo no sale como sugerencia. Solo se elimina si ningún gasto lo usa.",
-                "Los proveedores se administran en Maestros → Proveedores; el NIT no se puede repetir (se compara sin puntos, espacios ni guion).",
-            ]),
         ]),
         ("/maestros/cajas-nacionales", "Cajas nacionales", "Tipos de caja nacional con su peso bruto y neto (los usa el registro de Caja nacional).", [
             ("Datos", ["Nombre de la caja.", "Peso bruto y peso neto en kg (el neto no puede ser mayor que el bruto)."]),
@@ -371,8 +356,9 @@ MODULOS = [
     ("Caja menor", [
         ("/caja-menor", "Caja menor", "Gastos pagados con la caja menor, con su soporte, y su legalización para pedir el reembolso.", [
             ("Quién la ve", [
-                "Solo el responsable de una caja (asignada en Maestros → Cajas menores) y quien administra las cajas.",
-                "El responsable ve únicamente sus cajas; si tiene varias, las elige arriba a la derecha.",
+                "El responsable de la caja, los otros usuarios asignados a ella (en Caja menor → Configurar cajas) y quien administra las cajas.",
+                "Cada usuario ve únicamente sus cajas; si tiene varias, las elige arriba a la derecha.",
+                "La sección aparece sola al asignarle una caja al usuario, desde su próximo inicio de sesión; no hace falta darle permisos.",
             ]),
             ("Resumen", [
                 "Fondo: el monto fijo de la caja.",
@@ -381,25 +367,72 @@ MODULOS = [
                 "Por reembolsar: gastos ya legalizados que esperan el reembolso.",
             ]),
             ("Registrar un gasto", [
-                "«Nuevo gasto»: fecha, NIT (si ya está en el catálogo se llena el proveedor), proveedor, número de factura y los conceptos de la factura con cantidad y valor unitario; «Agregar concepto» suma otro renglón y el total es la suma de los subtotales.",
-                "Un concepto o proveedor que no está en el catálogo se marca «+ Nuevo» y se crea al guardar el gasto.",
-                "Tipo de documento: factura o cuenta de cobro. «Agregar retención» descuenta retefuente, reteICA, reteIVA u otra: escribe el porcentaje (se calcula sobre el subtotal) o el valor. El total a pagar (lo que sale de la caja) es subtotal − retenciones.",
+                "«Nuevo gasto» abre una ventana por secciones: datos de la factura, conceptos, retenciones, resumen y soportes.",
+                "Datos de la factura: fecha, tipo de documento (factura o cuenta de cobro), NIT, proveedor y número. Al escoger un proveedor del catálogo se llena su NIT; si el NIT ya existe, se usa ese proveedor (un NIT no se repite).",
+                "Conceptos: cada renglón lleva concepto, cantidad y valor unitario; «Agregar concepto» suma otro. Al escribir aparecen los del catálogo; uno que no existe se marca «+ Nuevo» y se crea al guardar.",
+                "Retenciones (opcional): retefuente, reteICA, reteIVA u otra; escribe el porcentaje (sobre el subtotal) o el valor.",
+                "El cuadro de resumen muestra subtotal, retenciones y el total a pagar (lo que sale de la caja = subtotal − retenciones).",
+                "Soportes: arrastra o elige la foto o el PDF de la factura (hasta 5 archivos); se guardan en Google Drive.",
                 "Observaciones (opcional): una nota del gasto. En la tabla, la flecha del concepto despliega los ítems de la factura y la observación.",
-                "Al escribir un concepto o un proveedor aparecen los del catálogo para escogerlos; al escoger un proveedor se llena su NIT. Si escribes uno que no existe, se crea solo al guardar.",
-                "Si el NIT ya es de un proveedor del catálogo, el gasto queda con ese proveedor (un NIT no se repite).",
-                "Adjunta la foto o el PDF de la factura (hasta 5 archivos); se guardan en Google Drive. El clip abre cada soporte.",
                 "No se puede registrar un gasto mayor que el saldo disponible.",
                 "Mientras no esté legalizado, el gasto se puede editar, eliminar o quitarle soportes.",
             ]),
+            ("Ver los soportes", [
+                "El clip abre el soporte en una ventana dentro del sistema, sin abrir otra pestaña.",
+                "Arriba están los botones de acercar, alejar, ajustar, pantalla completa y descargar; también se acerca con Ctrl + rueda del mouse o con doble clic.",
+                "Si la factura tiene varios soportes, se pasa de uno a otro con las flechas.",
+            ]),
             ("Legalizar", [
                 "Marca los gastos (o ninguno, para tomar todos los que se ven sin legalizar) y toca «Legalizar».",
-                "La legalización recibe un número consecutivo por caja; sus gastos ya no se pueden cambiar.",
-                "En la pestaña Legalizaciones, el ícono de documento abre su PDF con los gastos, las firmas y, al final, los soportes de cada factura (una página por soporte); el sobre lo envía por correo a los correos configurados en la caja, con copia al responsable y a los otros usuarios (queda en verde cuando ya se envió); la papelera la quita si sigue pendiente (sus gastos vuelven a quedar sin legalizar).",
+                "La legalización recibe un número consecutivo por caja (empieza en el número configurado en la caja); sus gastos ya no se pueden cambiar.",
+                "En la pestaña Legalizaciones, el ícono de documento abre su PDF: los gastos, las firmas y, al final, los soportes de cada factura, uno por página.",
+                "La papelera quita la legalización si sigue pendiente; sus gastos vuelven a quedar sin legalizar.",
+            ]),
+            ("Enviar la legalización por correo", [
+                "El sobre de cada legalización envía su PDF (con los soportes) a los correos configurados en la caja.",
+                "En copia van el responsable y los otros usuarios de la caja.",
+                "Pide confirmación antes de enviar y al terminar muestra a quién se envió. El sobre queda en verde cuando ya se envió (al pasar el mouse se ve la fecha) y se puede reenviar.",
+                "Si la caja no tiene correos de destino, avisa que hay que agregarlos en Configurar cajas.",
             ]),
             ("Reembolso", [
                 "Quien administra las cajas marca la legalización como reembolsada (ícono de visto bueno) y el saldo vuelve al fondo.",
             ]),
             ("Reporte", ["«Reporte PDF» saca los gastos y legalizaciones del rango de fechas elegido, con el saldo de la caja."]),
+        ]),
+        ("/maestros/cajas-menores", "Configurar cajas", "Cajas menores (fondo fijo en efectivo): responsable, usuarios, correos y numeración de cada una.", [
+            ("Dónde está", "En la sección Caja menor → Configurar cajas. Requiere el permiso «Crear, editar y reembolsar cajas menores» (Roles → Maestros → Cajas menores)."),
+            ("Filtros", ["Buscar por nombre de la caja o del responsable, filtrar por responsable y por estado (por defecto, solo las activas). «Limpiar» los quita."]),
+            ("Crear o editar", [
+                "«Nueva caja menor» abre una ventana; el lápiz edita la caja en la misma ventana. Los errores se muestran dentro de ella.",
+                "Arriba a la derecha está el interruptor Activa / Inactiva: una caja inactiva no admite gastos nuevos y sus usuarios dejan de verla.",
+            ]),
+            ("Datos de la caja", [
+                "Nombre de la caja.",
+                "Responsable: el usuario que maneja la caja; es uno solo y su firma sale en el PDF.",
+                "Monto del fondo: el valor fijo que se le entrega.",
+                "Legalizaciones inician en N.°: número de la primera legalización (para seguir una numeración anterior); las siguientes continúan desde ahí. Si ya hay legalizaciones con un número mayor, sigue desde la última.",
+            ]),
+            ("Otros usuarios que manejan la caja", [
+                "Opcional. Escribe el nombre y elige el usuario de la lista que va apareciendo; queda como etiqueta verde debajo del campo. La × lo quita.",
+                "Estos usuarios también registran gastos, soportes y legalizaciones, y reciben copia del correo de cada legalización.",
+            ]),
+            ("Envío de legalizaciones por correo", [
+                "Para: los correos a los que se envía el PDF de cada legalización, separados por coma. Avisa si alguno está mal escrito.",
+                "En copia van siempre el responsable y los otros usuarios de la caja.",
+            ]),
+            ("Tabla", [
+                "Muestra de cada caja su responsable, el fondo, lo que falta por legalizar, lo que está por reembolsar y el saldo.",
+                "La papelera elimina la caja solo si no tiene gastos sin reembolsar.",
+            ]),
+        ]),
+        ("/caja-menor/conceptos", "Conceptos de gasto", "Catálogo de conceptos que se sugieren al registrar los gastos de caja menor.", [
+            ("Dónde está", "En la sección Caja menor → Conceptos de gasto."),
+            ("Cómo usarlo", [
+                "Los conceptos nuevos se crean solos al registrar un gasto; aquí también se agregan a mano.",
+                "El lápiz corrige el nombre (también en los gastos que lo usan); el ícono de unir junta un concepto repetido con otro (sus gastos pasan al que queda).",
+                "Activo / Inactivo: un concepto inactivo no sale como sugerencia. Solo se elimina si ningún gasto lo usa.",
+                "Los proveedores se administran en Maestros → Proveedores; el NIT no se puede repetir (se compara sin puntos, espacios ni guion).",
+            ]),
         ]),
     ]),
     ("Sanidad Vegetal", [
