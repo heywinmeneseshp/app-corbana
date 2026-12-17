@@ -766,6 +766,59 @@ export default function OrdenesMantenimientoPage() {
                     <textarea required rows={modal.ejecutar ? 4 : 2} maxLength={5000} className="form-control form-control-sm rounded-3" value={modal.form.descripcion} onChange={(e) => setForm({ descripcion: e.target.value })} />
                   </div>
                   )}
+                  {modal.ejecutar && (
+                    <div className={colFila}>
+                      <label className="form-label small fw-medium mb-1">Fecha de inicio</label>
+                      <input type="date" className="form-control form-control-sm rounded-3" value={modal.form.fechaInicio} max={modal.form.fecha || undefined} onChange={(e) => setForm({ fechaInicio: e.target.value })} />
+                    </div>
+                  )}
+                  <div className={colFila}>
+                    <label className="form-label small fw-medium mb-1">{modal.ejecutar ? "Fecha en que se terminó" : "Fecha"}</label>
+                    <input type="date" required className="form-control form-control-sm rounded-3" value={modal.form.fecha} onChange={(e) => setForm({ fecha: e.target.value })} />
+                  </div>
+                  <div className={colFila}>
+                    <label className="form-label small fw-medium mb-1">Tipo</label>
+                    <select className="form-select form-select-sm rounded-3" value={modal.form.tipo} onChange={(e) => setForm({ tipo: e.target.value })}>
+                      {TIPOS_MANTENIMIENTO.map((t) => (
+                        <option key={t.value} value={t.value}>
+                          {t.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  {/* Al ejecutar no se pregunta la prioridad: el trabajo ya se hizo. */}
+                  {!modal.ejecutar && (
+                  <div className="col-6 col-md-3">
+                    <label className="form-label small fw-medium mb-1">Prioridad</label>
+                    <select className="form-select form-select-sm rounded-3" value={modal.form.prioridad} onChange={(e) => setForm({ prioridad: e.target.value })}>
+                      {PRIORIDADES.map((p) => (
+                        <option key={p.value} value={p.value}>
+                          {p.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  )}
+                  {!modal.ejecutar && (
+                  <div className="col-6 col-md-3">
+                    <label className="form-label small fw-medium mb-1">Estado</label>
+                    <select className="form-select form-select-sm rounded-3" value={modal.form.estado} onChange={(e) => setForm({ estado: e.target.value })}>
+                      {ESTADOS_ORDEN.filter((s) => s.value !== "CERRADA").map((s) => (
+                        <option key={s.value} value={s.value}>
+                          {s.label}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                  )}
+                  {modal.ejecutar && (
+                    <LecturasCierre
+                      equipo={equipos.find((e) => e.uuid === modal.form.equipoUuid)}
+                      km={modal.form.lecturaKm}
+                      horas={modal.form.lecturaHoras}
+                      onChange={setForm}
+                    />
+                  )}
                   {modal.ejecutar && modal.checklist?.length > 0 && (
                   <div className="col-12">
                   {(() => {
@@ -859,59 +912,6 @@ export default function OrdenesMantenimientoPage() {
                   );
                   })()}
                   </div>
-                  )}
-                  {modal.ejecutar && (
-                    <div className={colFila}>
-                      <label className="form-label small fw-medium mb-1">Fecha de inicio</label>
-                      <input type="date" className="form-control form-control-sm rounded-3" value={modal.form.fechaInicio} max={modal.form.fecha || undefined} onChange={(e) => setForm({ fechaInicio: e.target.value })} />
-                    </div>
-                  )}
-                  <div className={colFila}>
-                    <label className="form-label small fw-medium mb-1">{modal.ejecutar ? "Fecha en que se terminó" : "Fecha"}</label>
-                    <input type="date" required className="form-control form-control-sm rounded-3" value={modal.form.fecha} onChange={(e) => setForm({ fecha: e.target.value })} />
-                  </div>
-                  <div className={colFila}>
-                    <label className="form-label small fw-medium mb-1">Tipo</label>
-                    <select className="form-select form-select-sm rounded-3" value={modal.form.tipo} onChange={(e) => setForm({ tipo: e.target.value })}>
-                      {TIPOS_MANTENIMIENTO.map((t) => (
-                        <option key={t.value} value={t.value}>
-                          {t.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  {/* Al ejecutar no se pregunta la prioridad: el trabajo ya se hizo. */}
-                  {!modal.ejecutar && (
-                  <div className="col-6 col-md-3">
-                    <label className="form-label small fw-medium mb-1">Prioridad</label>
-                    <select className="form-select form-select-sm rounded-3" value={modal.form.prioridad} onChange={(e) => setForm({ prioridad: e.target.value })}>
-                      {PRIORIDADES.map((p) => (
-                        <option key={p.value} value={p.value}>
-                          {p.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  )}
-                  {!modal.ejecutar && (
-                  <div className="col-6 col-md-3">
-                    <label className="form-label small fw-medium mb-1">Estado</label>
-                    <select className="form-select form-select-sm rounded-3" value={modal.form.estado} onChange={(e) => setForm({ estado: e.target.value })}>
-                      {ESTADOS_ORDEN.filter((s) => s.value !== "CERRADA").map((s) => (
-                        <option key={s.value} value={s.value}>
-                          {s.label}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-                  )}
-                  {modal.ejecutar && (
-                    <LecturasCierre
-                      equipo={equipos.find((e) => e.uuid === modal.form.equipoUuid)}
-                      km={modal.form.lecturaKm}
-                      horas={modal.form.lecturaHoras}
-                      onChange={setForm}
-                    />
                   )}
                   {modal.ejecutar && (
                     <div className="col-12">
