@@ -23,6 +23,10 @@ export default function AppLayout({ children }) {
 
   useEffect(() => {
     if (!localStorage.getItem("corbana_user")) {
+      // Guarda la página pedida (p. ej. el enlace de un correo) para volver a ella después de iniciar sesión.
+      try {
+        sessionStorage.setItem("corbana_volver_a", window.location.pathname + window.location.search);
+      } catch {}
       router.replace("/login");
       return;
     }

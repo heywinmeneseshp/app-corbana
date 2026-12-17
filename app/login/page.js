@@ -52,7 +52,13 @@ export default function LoginPage() {
 
       saveSession(data.data);
       marcarNuevaSesion();
-      router.push("/");
+      let destino = "/";
+      try {
+        const v = sessionStorage.getItem("corbana_volver_a");
+        sessionStorage.removeItem("corbana_volver_a");
+        if (v && v.startsWith("/") && !v.startsWith("//") && !v.startsWith("/login")) destino = v;
+      } catch {}
+      router.push(destino);
     } catch (err) {
       setError(err.message);
     } finally {
