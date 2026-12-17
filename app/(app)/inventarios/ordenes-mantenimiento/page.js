@@ -464,7 +464,7 @@ export default function OrdenesMantenimientoPage() {
     }
   }
   // Al ejecutar la fila es Fecha · Tipo (· Lectura): repartida en partes iguales, sin huecos.
-  const colFila = !modal?.ejecutar ? "col-6 col-md-3" : "col-6";
+  const colFila = !modal?.ejecutar ? "col-6 col-md-3" : "col-12 col-sm-4";
   const planesDelEquipo = modal ? planes.filter((p) => !modal.form.equipoUuid || p.equipo?.uuid === modal.form.equipoUuid) : [];
 
   return (
