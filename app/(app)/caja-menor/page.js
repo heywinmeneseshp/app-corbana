@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import { FiCheckCircle, FiChevronDown, FiChevronRight, FiDollarSign, FiEdit2, FiFileText, FiPaperclip, FiPlus, FiPrinter, FiTrash2, FiX } from "react-icons/fi";
+import { FiCheckCircle, FiChevronDown, FiChevronLeft, FiChevronRight, FiDollarSign, FiDownload, FiEdit2, FiFileText, FiMaximize2, FiMinimize2, FiPaperclip, FiPlus, FiPrinter, FiTrash2, FiX, FiZoomIn, FiZoomOut } from "react-icons/fi";
 import { apiFetch, apiFetchBlob, apiFetchFormData } from "@/lib/api";
 import RequirePermission from "@/components/RequirePermission";
 import ModalShell from "@/components/ModalShell";
@@ -62,6 +62,20 @@ export default function CajaMenorPage() {
   const [error, setError] = useState("");
   // Visor de soportes en un modal (fotos y PDF) en vez de abrir otra pestaña: { lista, idx, url, mime, cargando, error }.
   const [visor, setVisor] = useState(null);
+  const [pantallaCompleta, setPantallaCompleta] = useState(false);
+  useEffect(() => {
+    const f = () => {
+      setPantallaCompleta(Boolean(document.fullscreenElement));
+      // El ancho de ajuste cambia con el tamaño de la ventana: se vuelve al 100 %.
+      setVisor((v) => (v ? { ...v, zoom: 1, base: 0 } : v));
+      setTimeout(() => {
+        const img = document.querySelector(".visor-vista img");
+        if (img) setVisor((v) => (v ? { ...v, base: img.offsetWidth } : v));
+      }, 150);
+    };
+    document.addEventListener("fullscreenchange", f);
+    return () => document.removeEventListener("fullscreenchange", f);
+  }, []);
 
   async function verSoporte(lista, idx) {
     const s = lista[idx];
@@ -608,72 +622,105 @@ export default function CajaMenorPage() {
         {visor && (() => {
           const s = visor.lista[visor.idx];
           const esPdf = visor.mime === "application/pdf";
+          const zoom = (f) => setVisor((v) => ({ ...v, zoom: Math.min(6, Math.max(0.25, f(v.zoom))) }));
           return (
             <ModalShell title={`Soporte ${visor.lista.length > 1 ? `${visor.idx + 1} de ${visor.lista.length}` : ""}`} onClose={cerrarVisor} width="60rem">
-              <div className="p-2">
-                <div className="d-flex justify-content-between align-items-center mb-2 gap-2">
-                  <span className="small text-secondary text-truncate">{s?.nombre || ""}</span>
-                  <div className="d-flex gap-2 flex-shrink-0">
+              <style>{`
+                .visor-panel{display:flex;flex-direction:column;gap:.5rem}
+                .visor-barra{display:flex;align-items:center;justify-content:space-between;gap:.5rem;flex-wrap:wrap}
+                .visor-grupo{display:inline-flex;align-items:center;background:#f1f5f9;border:1px solid #e2e8f0;border-radius:.5rem;padding:2px}
+                .visor-btn{border:0;background:transparent;color:#334155;min-width:30px;height:28px;border-radius:.375rem;display:inline-flex;align-items:center;justify-content:center;gap:.3rem;font-size:.8rem;padding:0 .45rem;text-decoration:none}
+                .visor-btn:hover:not(:disabled){background:#fff;color:#166534;box-shadow:0 1px 2px #0000001a}
+                .visor-btn:disabled{opacity:.35}
+                .visor-zoom{min-width:3.2rem;font-variant-numeric:tabular-nums;font-weight:600}
+                .visor-vista{background:#f1f5f9;min-height:60vh;max-height:76vh;overflow:auto;display:flex;border-radius:.5rem}
+                .visor-panel:fullscreen{background:rgba(0,0,0,.88);padding:.75rem 1rem}
+                .visor-panel:fullscreen .visor-vista{background:transparent;max-height:none;flex:1;min-height:0}
+                .visor-panel:fullscreen .visor-nombre{color:#e5e7eb}
+                .visor-panel:fullscreen .visor-grupo{background:rgba(255,255,255,.1);border-color:rgba(255,255,255,.18)}
+                .visor-panel:fullscreen .visor-btn{color:#f1f5f9}
+                .visor-panel:fullscreen .visor-btn:hover:not(:disabled){background:rgba(255,255,255,.18);color:#fff;box-shadow:none}
+                .visor-panel:fullscreen .visor-vista img.ajustada{max-height:calc(100vh - 5rem)!important}
+              `}</style>
+              <div id="visor-panel" className="visor-panel p-2">
+                <div className="visor-barra">
+                  <span className="visor-nombre small text-secondary text-truncate" style={{ maxWidth: "40%" }} title={s?.nombre || ""}>
+                    <FiPaperclip className="me-1" />
+                    {s?.nombre || ""}
+                  </span>
+                  <div className="d-flex align-items-center gap-2 flex-wrap">
                     {visor.lista.length > 1 && (
-                      <>
-                        <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" disabled={visor.idx === 0} onClick={() => verSoporte(visor.lista, visor.idx - 1)}>
-                          ‹ Anterior
+                      <div className="visor-grupo">
+                        <button type="button" className="visor-btn" title="Anterior" disabled={visor.idx === 0} onClick={() => verSoporte(visor.lista, visor.idx - 1)}>
+                          <FiChevronLeft />
                         </button>
-                        <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" disabled={visor.idx === visor.lista.length - 1} onClick={() => verSoporte(visor.lista, visor.idx + 1)}>
-                          Siguiente ›
+                        <span className="small px-1 visor-nombre">
+                          {visor.idx + 1}/{visor.lista.length}
+                        </span>
+                        <button type="button" className="visor-btn" title="Siguiente" disabled={visor.idx === visor.lista.length - 1} onClick={() => verSoporte(visor.lista, visor.idx + 1)}>
+                          <FiChevronRight />
                         </button>
-                      </>
+                      </div>
                     )}
                     {visor.url && !esPdf && (
-                      <div className="btn-group btn-group-sm">
-                        <button type="button" className="btn btn-outline-secondary rounded-start-1" title="Alejar" onClick={() => setVisor((v) => ({ ...v, zoom: Math.max(0.25, v.zoom / 1.25) }))}>
-                          −
+                      <div className="visor-grupo">
+                        <button type="button" className="visor-btn" title="Alejar" onClick={() => zoom((z) => z / 1.25)}>
+                          <FiZoomOut />
                         </button>
-                        <button type="button" className="btn btn-outline-secondary" title="Tamaño ajustado" onClick={() => setVisor((v) => ({ ...v, zoom: 1 }))}>
+                        <button type="button" className="visor-btn visor-zoom" title="Ajustar a la ventana" onClick={() => zoom(() => 1)}>
                           {Math.round(visor.zoom * 100)}%
                         </button>
-                        <button type="button" className="btn btn-outline-secondary rounded-end-1" title="Acercar" onClick={() => setVisor((v) => ({ ...v, zoom: Math.min(6, v.zoom * 1.25) }))}>
-                          +
+                        <button type="button" className="visor-btn" title="Acercar" onClick={() => zoom((z) => z * 1.25)}>
+                          <FiZoomIn />
                         </button>
                       </div>
                     )}
                     {visor.url && (
-                      <button
-                        type="button"
-                        className="btn btn-outline-secondary btn-sm rounded-1"
-                        title="Ver en pantalla completa (Esc para salir)"
-                        onClick={() => document.getElementById("visor-soporte")?.requestFullscreen?.().catch(() => {})}
-                      >
-                        ⛶ Pantalla completa
-                      </button>
-                    )}
-                    {visor.url && (
-                      <a className="btn btn-outline-success btn-sm rounded-1" href={visor.url} download={s?.nombre || "soporte"}>
-                        Descargar
-                      </a>
+                      <div className="visor-grupo">
+                        <button
+                          type="button"
+                          className="visor-btn"
+                          title={pantallaCompleta ? "Salir de pantalla completa (Esc)" : "Pantalla completa"}
+                          onClick={() => (document.fullscreenElement ? document.exitFullscreen() : document.getElementById("visor-panel")?.requestFullscreen?.())?.catch?.(() => {})}
+                        >
+                          {pantallaCompleta ? <FiMinimize2 /> : <FiMaximize2 />}
+                        </button>
+                        <a className="visor-btn" href={visor.url} download={s?.nombre || "soporte"} title="Descargar">
+                          <FiDownload />
+                        </a>
+                      </div>
                     )}
                   </div>
                 </div>
-                {/* Con zoom la imagen se desplaza dentro del recuadro; la rueda del mouse con Ctrl acerca o aleja. */}
+                {/* Con zoom la imagen se desplaza dentro del recuadro; Ctrl + rueda del mouse acerca o aleja; doble clic alterna 100 % / 200 %. */}
                 <div
-                  id="visor-soporte"
-                  className="rounded-2"
-                  style={{ background: "#f1f5f9", minHeight: "60vh", maxHeight: "78vh", overflow: "auto", display: "flex", alignItems: visor.zoom > 1 ? "flex-start" : "center", justifyContent: visor.zoom > 1 ? "flex-start" : "center" }}
+                  className="visor-vista"
+                  style={{ alignItems: visor.zoom > 1 ? "flex-start" : "center", justifyContent: visor.zoom > 1 ? "flex-start" : "center" }}
                   onWheel={(e) => {
                     if (esPdf || !e.ctrlKey) return;
                     e.preventDefault();
-                    setVisor((v) => ({ ...v, zoom: Math.min(6, Math.max(0.25, v.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15))) }));
+                    zoom((z) => z * (e.deltaY < 0 ? 1.15 : 1 / 1.15));
                   }}
                 >
-                  {visor.cargando && <span className="small text-secondary">Cargando...</span>}
-                  {visor.error && <span className="small text-danger">{visor.error}</span>}
-                  {visor.url && esPdf && <iframe title="Soporte" src={visor.url} style={{ width: "100%", height: "100%", minHeight: "75vh", border: 0 }} />}
+                  {visor.cargando && <span className="small text-secondary m-auto">Cargando...</span>}
+                  {visor.error && <span className="small text-danger m-auto">{visor.error}</span>}
+                  {visor.url && esPdf && <iframe title="Soporte" src={visor.url} style={{ width: "100%", minHeight: pantallaCompleta ? "calc(100vh - 5rem)" : "74vh", border: 0 }} />}
                   {visor.url && !esPdf && (
                     <img
                       src={visor.url}
                       alt={s?.nombre || "Soporte"}
-                      onDoubleClick={() => setVisor((v) => ({ ...v, zoom: v.zoom > 1 ? 1 : 2 }))}
-                      style={visor.zoom === 1 ? { maxWidth: "100%", maxHeight: "75vh", objectFit: "contain", cursor: "zoom-in" } : { width: `${visor.zoom * 100}%`, maxWidth: "none", cursor: "zoom-out" }}
+                      className={visor.zoom === 1 ? "ajustada" : ""}
+                      // Ancho con que la imagen cabe en la ventana: el zoom parte de ahí y escala ancho y alto por igual.
+                      onLoad={(e) => {
+                        const ancho = e.currentTarget.offsetWidth;
+                        setVisor((v) => (v ? { ...v, base: ancho } : v));
+                      }}
+                      onDoubleClick={() => zoom((z) => (z > 1 ? 1 : 2))}
+                      style={
+                        visor.zoom === 1
+                          ? { maxWidth: "100%", maxHeight: pantallaCompleta ? "calc(100vh - 5rem)" : "74vh", objectFit: "contain", cursor: "zoom-in" }
+                          : { width: `${(visor.base || 600) * visor.zoom}px`, height: "auto", maxWidth: "none", maxHeight: "none", flexShrink: 0, cursor: "zoom-out", margin: "auto" }
+                      }
                     />
                   )}
                 </div>
