@@ -1053,11 +1053,11 @@ export default function OrdenesMantenimientoPage() {
                         const listos = deSec.filter((it) => it.calificacion).length;
                         const cerrada = (modal.seccionesCerradas || []).includes(sec);
                         return (
-                          <div key={sec} className="border rounded-3 mb-1">
+                          <div key={sec} className="rounded-2 mb-2 overflow-hidden" style={{ border: "1px solid #8a9199" }}>
                             <button
                               type="button"
                               className="btn btn-sm w-100 d-flex justify-content-between align-items-center px-2 py-1 text-start"
-                              style={{ backgroundColor: "#166534", color: "#fff", borderRadius: "0.45rem 0.45rem 0 0" }}
+                              style={{ backgroundColor: "#166534", color: "#fff", borderRadius: 0 }}
                               onClick={() => setModal((m) => ({ ...m, seccionesCerradas: cerrada ? (m.seccionesCerradas || []).filter((x) => x !== sec) : [...(m.seccionesCerradas || []), sec] }))}
                             >
                               <span className="small fw-semibold">
@@ -1071,9 +1071,9 @@ export default function OrdenesMantenimientoPage() {
                               deSec.map((it) => {
                                 const actual = CALIFICACIONES.find((c) => c.value === it.calificacion);
                                 return (
-                                  <div key={it.key} className="row g-1 align-items-center mx-0 px-1 py-1 border-top">
-                                    <div className="col-12 col-md-6 small">{it.descripcion}</div>
-                                    <div className="col-5 col-md-3">
+                                  <div key={it.key} className="row g-0 align-items-stretch mx-0" style={{ borderTop: "1px solid #8a9199" }}>
+                                    <div className="col-12 col-md-6 small px-2 py-1 d-flex align-items-center">{it.descripcion}</div>
+                                    <div className="col-5 col-md-3 p-1" style={{ borderLeft: "1px solid #8a9199" }}>
                                     <select
                                       className="form-select form-select-sm rounded-3"
                                       style={{ color: actual?.color, backgroundColor: actual?.bg, fontWeight: actual ? 600 : 400 }}
@@ -1088,7 +1088,7 @@ export default function OrdenesMantenimientoPage() {
                                       ))}
                                     </select>
                                     </div>
-                                    <div className="col-7 col-md-3">
+                                    <div className="col-7 col-md-3 p-1" style={{ borderLeft: "1px solid #8a9199" }}>
                                     <input
                                       type="text"
                                       maxLength={3000}
