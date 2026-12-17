@@ -995,68 +995,64 @@ export default function OrdenesMantenimientoPage() {
                           </button>
                         </div>
                       </div>
-                      <div className="progress mb-3" style={{ height: 4 }}>
+                      <div className="progress mb-2" style={{ height: 3 }}>
                         <div className="progress-bar bg-success" style={{ width: `${(hechos / lista.length) * 100}%` }} />
                       </div>
-                      {secciones.map((sec) => (
-                        <div key={sec} className="card border-0 shadow-sm rounded-3 mb-2">
-                          <div className="card-header bg-white border-0 pt-2 pb-1 small fw-semibold" style={{ color: "#166534" }}>
-                            {sec}
-                          </div>
-                          <div className="card-body pt-0 pb-2">
-                            {lista
-                              .filter((it) => it.seccion === sec)
-                              .map((it) => {
+                      {secciones.map((sec) => {
+                        const deSec = lista.filter((it) => it.seccion === sec);
+                        const listos = deSec.filter((it) => it.calificacion).length;
+                        const cerrada = (modal.seccionesCerradas || []).includes(sec);
+                        return (
+                          <div key={sec} className="border rounded-3 mb-1">
+                            <button
+                              type="button"
+                              className="btn btn-sm w-100 d-flex justify-content-between align-items-center px-2 py-1 text-start"
+                              style={{ backgroundColor: "#f8f9fa" }}
+                              onClick={() => setModal((m) => ({ ...m, seccionesCerradas: cerrada ? (m.seccionesCerradas || []).filter((x) => x !== sec) : [...(m.seccionesCerradas || []), sec] }))}
+                            >
+                              <span className="small fw-semibold" style={{ color: "#166534" }}>
+                                {cerrada ? "▸" : "▾"} {sec}
+                              </span>
+                              <span className={`small ${listos === deSec.length ? "text-success" : "text-secondary"}`}>
+                                {listos}/{deSec.length}
+                              </span>
+                            </button>
+                            {!cerrada &&
+                              deSec.map((it) => {
                                 const actual = CALIFICACIONES.find((c) => c.value === it.calificacion);
-                                const conNota = it.abierta || it.observaciones || ["OBSERVACION", "INSATISFACTORIO"].includes(it.calificacion);
                                 return (
-                                  <div key={it.key} className="py-2 border-top" style={{ borderLeft: `3px solid ${actual?.color || "transparent"}`, paddingLeft: 10 }}>
-                                    <div className="d-flex flex-wrap justify-content-between align-items-center gap-2">
-                                      <div className="small">{it.descripcion}</div>
-                                      <div className="d-flex flex-wrap gap-1">
-                                        {CALIFICACIONES.map((c) => {
-                                          const activo = it.calificacion === c.value;
-                                          return (
-                                            <button
-                                              key={c.value}
-                                              type="button"
-                                              className="btn btn-sm rounded-pill px-2 py-0"
-                                              style={{
-                                                fontSize: "0.75rem",
-                                                border: `1px solid ${activo ? c.color : "#dee2e6"}`,
-                                                backgroundColor: activo ? c.bg : "#fff",
-                                                color: activo ? c.color : "#6c757d",
-                                                fontWeight: activo ? 600 : 400,
-                                              }}
-                                              onClick={() => setItemChecklist(it.key, { calificacion: activo ? "" : c.value })}
-                                            >
-                                              {c.label}
-                                            </button>
-                                          );
-                                        })}
-                                        {!conNota && (
-                                          <button type="button" className="btn btn-link btn-sm p-0 ms-1 text-decoration-none text-secondary" style={{ fontSize: "0.75rem" }} onClick={() => setItemChecklist(it.key, { abierta: true })}>
-                                            + nota
-                                          </button>
-                                        )}
-                                      </div>
+                                  <div key={it.key} className="d-flex flex-wrap align-items-center gap-1 px-2 py-1 border-top">
+                                    <div className="small flex-grow-1" style={{ minWidth: "12rem" }}>
+                                      {it.descripcion}
                                     </div>
-                                    {conNota && (
-                                      <input
-                                        type="text"
-                                        maxLength={3000}
-                                        className="form-control form-control-sm rounded-3 mt-1"
-                                        placeholder={["OBSERVACION", "INSATISFACTORIO"].includes(it.calificacion) ? "¿Qué se encontró?" : "Nota (opcional)"}
-                                        value={it.observaciones}
-                                        onChange={(e) => setItemChecklist(it.key, { observaciones: e.target.value })}
-                                      />
-                                    )}
+                                    <select
+                                      className="form-select form-select-sm rounded-3"
+                                      style={{ width: "9.5rem", color: actual?.color, backgroundColor: actual?.bg, fontWeight: actual ? 600 : 400 }}
+                                      value={it.calificacion}
+                                      onChange={(e) => setItemChecklist(it.key, { calificacion: e.target.value })}
+                                    >
+                                      <option value="">Calificar...</option>
+                                      {CALIFICACIONES.map((c) => (
+                                        <option key={c.value} value={c.value}>
+                                          {c.label}
+                                        </option>
+                                      ))}
+                                    </select>
+                                    <input
+                                      type="text"
+                                      maxLength={3000}
+                                      className="form-control form-control-sm rounded-3"
+                                      style={{ width: "12rem" }}
+                                      placeholder={["OBSERVACION", "INSATISFACTORIO"].includes(it.calificacion) ? "¿Qué se encontró?" : "Nota"}
+                                      value={it.observaciones}
+                                      onChange={(e) => setItemChecklist(it.key, { observaciones: e.target.value })}
+                                    />
                                   </div>
                                 );
                               })}
                           </div>
-                        </div>
-                      ))}
+                        );
+                      })}
                     </div>
                   );
                 })()}
