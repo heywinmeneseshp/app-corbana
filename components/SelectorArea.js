@@ -3,7 +3,7 @@
 // Pantalla de inicio: elige la sección con la que vas a trabajar. El menú lateral muestra solo sus módulos.
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
-import { areasVisibles, EVENTO_AREA, areaPorKey, conInicio, getArea, getUltimaArea, setArea } from "@/lib/areas";
+import { areasVisibles, EVENTO_AREA, areaPorKey, conInicio, getArea, getUltimaArea, setArea, fijarArea } from "@/lib/areas";
 
 const TEMA = { sanidad: "green", inventarios: "blue", fincas: "green", comercializadora: "green", rrhh: "teal", clima: "amber", reportes: "blue", maestros: "slate", cajaMenor: "teal", certificaciones: "blue" };
 
@@ -204,7 +204,20 @@ const CSS = `
 export default function SelectorArea({ children = null }) {
   const router = useRouter();
   // El layout solo pinta en el cliente, así que se puede leer sessionStorage al iniciar.
-  const [abierto, setAbierto] = useState(() => !getArea());
+  const [abierto, setAbierto] = useState(() => {
+    if (getArea()) return false;
+    // Si se entra directo a una página (p. ej. el enlace de un correo), se elige sola la sección de esa página.
+    const seg = window.location.pathname.split("/")[1];
+    if (seg) {
+      const visibles = areasVisibles();
+      const a = visibles.find((x) => x.entrada && x.entrada.split("/")[1] === seg) || visibles.find((x) => x.key === getUltimaArea()) || visibles[0];
+      if (a) {
+        fijarArea(a.key);
+        return false;
+      }
+    }
+    return true;
+  });
   const [ultima, setUltima] = useState(() => getUltimaArea());
 
   useEffect(() => {
