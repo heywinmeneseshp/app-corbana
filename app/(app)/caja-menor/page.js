@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import { FiCheckCircle, FiChevronDown, FiChevronLeft, FiChevronRight, FiDollarSign, FiDownload, FiEdit2, FiFileText, FiMaximize2, FiMinimize2, FiPaperclip, FiPlus, FiPrinter, FiTrash2, FiX, FiZoomIn, FiZoomOut } from "react-icons/fi";
+import { FiCheckCircle, FiChevronDown, FiChevronLeft, FiChevronRight, FiDollarSign, FiDownload, FiEdit2, FiFileText, FiMail, FiMaximize2, FiMinimize2, FiPaperclip, FiPlus, FiPrinter, FiTrash2, FiX, FiZoomIn, FiZoomOut } from "react-icons/fi";
 import { apiFetch, apiFetchBlob, apiFetchFormData } from "@/lib/api";
 import RequirePermission from "@/components/RequirePermission";
 import ModalShell from "@/components/ModalShell";
@@ -585,6 +585,21 @@ export default function CajaMenorPage() {
                           <td className="text-end text-nowrap celda-acciones">
                             <button type="button" className="btn btn-link btn-sm text-secondary p-0 me-2 rounded-1" title="Ver PDF" onClick={() => abrirBlob(`/cajas-menores/legalizaciones/${l.uuid}/pdf`).catch((e) => setError(e.message))}>
                               <FiFileText />
+                            </button>
+                            <button
+                              type="button"
+                              className={`btn btn-link btn-sm p-0 me-2 rounded-1 ${l.correoEnviadoEn ? "text-success" : "text-secondary"}`}
+                              title={l.correoEnviadoEn ? `Enviada por correo el ${fecha(l.correoEnviadoEn)}. Clic para reenviar.` : "Enviar el PDF por correo"}
+                              disabled={ocupado}
+                              onClick={() => {
+                                if (!confirm(`¿Enviar por correo el PDF de la legalización N.° ${l.numero}${l.correoEnviadoEn ? " otra vez" : ""}?\n\nVa a los correos configurados en la caja, con copia al responsable y a los usuarios de la caja.`)) return;
+                                accion(async () => {
+                                  const r = await apiFetch(`/cajas-menores/legalizaciones/${l.uuid}/correo`, { method: "POST" });
+                                  alert(`Correo enviado a ${r.para.join(", ")}${r.cc?.length ? `\nCopia: ${r.cc.join(", ")}` : ""}`);
+                                });
+                              }}
+                            >
+                              <FiMail />
                             </button>
                             {l.estado === "PENDIENTE" && datos?.esGestor && (
                               <button

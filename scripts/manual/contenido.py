@@ -101,7 +101,7 @@ MODULOS = [
             ("Sincronización con Logística", "Elige los combos de Logística que quieres traer como productos."),
         ]),
         ("/maestros/cajas-menores", "Cajas menores", "Cajas menores (fondo fijo en efectivo) y el usuario responsable de cada una.", [
-            ("Datos", ["Nombre de la caja.", "Responsable: el usuario que maneja la caja y registra sus gastos.", "Otros usuarios (opcional): también manejan la caja (gastos, soportes y legalizaciones); el responsable sigue siendo uno solo.", "Monto del fondo: el valor fijo que se le entrega.", "Activa: una caja inactiva no admite gastos nuevos y su responsable deja de verla."]),
+            ("Datos", ["Nombre de la caja.", "Responsable: el usuario que maneja la caja y registra sus gastos.", "Otros usuarios (opcional): también manejan la caja (gastos, soportes y legalizaciones); el responsable sigue siendo uno solo.", "Monto del fondo: el valor fijo que se le entrega.", "Correos de la legalización: a quiénes se envía el PDF de cada legalización (el responsable y los otros usuarios van en copia).", "Activa: una caja inactiva no admite gastos nuevos y su responsable deja de verla."]),
             ("Cómo usarlo", [
                 "«Nueva caja menor» crea la caja; el lápiz la edita y la papelera la elimina (solo si no tiene gastos sin reembolsar).",
                 "Al asignarle una caja a un usuario (como responsable o como otro usuario), le aparece automáticamente la sección «Caja menor» (solo con sus cajas) desde su próximo inicio de sesión; no hace falta darle permisos.",
@@ -392,7 +392,7 @@ MODULOS = [
             ("Legalizar", [
                 "Marca los gastos (o ninguno, para tomar todos los que se ven sin legalizar) y toca «Legalizar».",
                 "La legalización recibe un número consecutivo por caja; sus gastos ya no se pueden cambiar.",
-                "En la pestaña Legalizaciones, el ícono de documento abre su PDF con los gastos y las firmas; la papelera la quita si sigue pendiente (sus gastos vuelven a quedar sin legalizar).",
+                "En la pestaña Legalizaciones, el ícono de documento abre su PDF con los gastos, las firmas y, al final, los soportes de cada factura (una página por soporte); el sobre lo envía por correo a los correos configurados en la caja, con copia al responsable y a los otros usuarios (queda en verde cuando ya se envió); la papelera la quita si sigue pendiente (sus gastos vuelven a quedar sin legalizar).",
             ]),
             ("Reembolso", [
                 "Quien administra las cajas marca la legalización como reembolsada (ícono de visto bueno) y el saldo vuelve al fondo.",

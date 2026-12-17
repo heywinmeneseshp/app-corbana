@@ -195,6 +195,7 @@
         "Responsable: el usuario que maneja la caja y registra sus gastos.",
         "Otros usuarios (opcional): también manejan la caja (gastos, soportes y legalizaciones); el responsable sigue siendo uno solo.",
         "Monto del fondo: el valor fijo que se le entrega.",
+        "Correos de la legalización: a quiénes se envía el PDF de cada legalización (el responsable y los otros usuarios van en copia).",
         "Activa: una caja inactiva no admite gastos nuevos y su responsable deja de verla."
        ]
       },
@@ -856,7 +857,7 @@
        "items": [
         "Marca los gastos (o ninguno, para tomar todos los que se ven sin legalizar) y toca «Legalizar».",
         "La legalización recibe un número consecutivo por caja; sus gastos ya no se pueden cambiar.",
-        "En la pestaña Legalizaciones, el ícono de documento abre su PDF con los gastos y las firmas; la papelera la quita si sigue pendiente (sus gastos vuelven a quedar sin legalizar)."
+        "En la pestaña Legalizaciones, el ícono de documento abre su PDF con los gastos, las firmas y, al final, los soportes de cada factura (una página por soporte); el sobre lo envía por correo a los correos configurados en la caja, con copia al responsable y a los otros usuarios (queda en verde cuando ya se envió); la papelera la quita si sigue pendiente (sus gastos vuelven a quedar sin legalizar)."
        ]
       },
       {

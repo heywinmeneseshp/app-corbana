@@ -7,7 +7,10 @@ import { apiFetch } from "@/lib/api";
 import RequirePermission from "@/components/RequirePermission";
 import InfoModulo from "@/components/InfoModulo";
 
-const VACIA = { uuid: null, nombre: "", responsableUuid: "", usuarioUuids: [], montoFondo: "", estado: true };
+const VACIA = { uuid: null, nombre: "", responsableUuid: "", usuarioUuids: [], montoFondo: "", estado: true, correos: "" };
+// Correos escritos separados por coma, punto y coma o espacio.
+const separarCorreos = (t) => [...new Set(String(t || "").split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))];
+const correoValido = (c) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c);
 const pesos = (n) => `$ ${Number(n || 0).toLocaleString("es-CO", { maximumFractionDigits: 2 })}`;
 const nombreUsuario = (u) => [u.nombre, u.apellido].filter(Boolean).join(" ") || u.usuario || u.email;
 
@@ -39,7 +42,9 @@ export default function CajasMenoresPage() {
     setGuardando(true);
     setError("");
     try {
-      const body = JSON.stringify({ nombre: form.nombre, responsableUuid: form.responsableUuid, usuarioUuids: form.usuarioUuids.filter((u) => u !== form.responsableUuid), montoFondo: Number(form.montoFondo), estado: form.estado });
+      const malos = separarCorreos(form.correos).filter((c) => !correoValido(c));
+      if (malos.length) throw new Error(`Correo no válido: ${malos.join(", ")}`);
+      const body = JSON.stringify({ nombre: form.nombre, responsableUuid: form.responsableUuid, usuarioUuids: form.usuarioUuids.filter((u) => u !== form.responsableUuid), montoFondo: Number(form.montoFondo), estado: form.estado, correosDestino: separarCorreos(form.correos) });
       if (form.uuid) await apiFetch(`/cajas-menores/${form.uuid}`, { method: "PUT", body });
       else await apiFetch("/cajas-menores", { method: "POST", body });
       setForm(null);
@@ -136,6 +141,17 @@ export default function CajasMenoresPage() {
                 </div>
                 <div className="small text-secondary mt-1">El responsable es uno solo; estos usuarios también pueden registrar gastos, soportes y legalizaciones, y ven el módulo Caja menor al volver a iniciar sesión.</div>
               </div>
+              <div className="col-12 order-md-last">
+                <label className="form-label small mb-1">Correos a los que se envía la legalización</label>
+                <input
+                  type="text"
+                  className={`form-control form-control-sm ${separarCorreos(form.correos).some((c) => !correoValido(c)) ? "is-invalid" : ""}`}
+                  placeholder="contabilidad@empresa.com, tesoreria@empresa.com"
+                  value={form.correos}
+                  onChange={(e) => setForm({ ...form, correos: e.target.value })}
+                />
+                <div className="small text-secondary mt-1">Separados por coma. El responsable y los otros usuarios de la caja van en copia.</div>
+              </div>
               <div className="col-12 col-md-2 d-flex gap-2 justify-content-end text-nowrap">
                 <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" onClick={() => setForm(null)}>Cancelar</button>
                 <button type="submit" className="btn btn-brand btn-sm rounded-1" disabled={guardando}>{guardando ? "Guardando..." : "Guardar"}</button>
@@ -182,7 +198,7 @@ export default function CajasMenoresPage() {
                       <span className={`small ${c.estado ? "text-success" : "text-secondary"}`}>● {c.estado ? "Activa" : "Inactiva"}</span>
                     </td>
                     <td className="text-end text-nowrap celda-acciones">
-                      <button type="button" className="btn btn-link btn-sm text-secondary p-0 me-2 rounded-1" title="Editar" onClick={() => setForm({ uuid: c.uuid, nombre: c.nombre, responsableUuid: c.responsable?.uuid || "", usuarioUuids: (c.usuarios || []).map((u) => u.uuid), montoFondo: c.montoFondo, estado: c.estado })}>
+                      <button type="button" className="btn btn-link btn-sm text-secondary p-0 me-2 rounded-1" title="Editar" onClick={() => setForm({ uuid: c.uuid, nombre: c.nombre, responsableUuid: c.responsable?.uuid || "", usuarioUuids: (c.usuarios || []).map((u) => u.uuid), montoFondo: c.montoFondo, estado: c.estado, correos: (c.correosDestino || []).join(", ") })}>
                         <FiEdit2 />
                       </button>
                       <button type="button" className="btn btn-link btn-sm text-danger p-0 rounded-1" title="Eliminar" onClick={() => eliminar(c)}>
