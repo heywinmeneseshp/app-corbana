@@ -31,6 +31,7 @@ function emptyForm() {
     modelo: "",
     serie: "",
     configuracion: "",
+    medicion: "AMBOS",
     fechaAdquisicion: "",
     ubicacionUuid: "",
     centroCostoUuid: "",
@@ -132,6 +133,7 @@ export default function EquiposInventarioPage() {
       modelo: equipo.modelo || "",
       serie: equipo.serie || "",
       configuracion: equipo.configuracion || "",
+      medicion: equipo.medicion || "AMBOS",
       fechaAdquisicion: equipo.fechaAdquisicion || "",
       ubicacionUuid: equipo.ubicacion?.uuid || "",
       centroCostoUuid: equipo.centroCosto?.uuid || "",
@@ -157,6 +159,7 @@ export default function EquiposInventarioPage() {
         modelo: form.modelo || null,
         serie: form.serie || null,
         configuracion: form.configuracion || null,
+        medicion: form.medicion || "AMBOS",
         fechaAdquisicion: form.fechaAdquisicion || null,
         ubicacionUuid: form.ubicacionUuid || null,
         centroCostoUuid: form.centroCostoUuid || null,
@@ -431,6 +434,15 @@ export default function EquiposInventarioPage() {
                     value={form.configuracion}
                     onChange={(e) => setForm((f) => ({ ...f, configuracion: e.target.value }))}
                   />
+                </div>
+                <div className="col-4">
+                  <label className="form-label small fw-medium">Lectura que usa</label>
+                  <select className="form-select rounded-3" value={form.medicion} onChange={(e) => setForm((f) => ({ ...f, medicion: e.target.value }))}>
+                    <option value="KM">Kilometraje</option>
+                    <option value="HORAS">Horas de uso</option>
+                    <option value="AMBOS">Kilometraje y horas</option>
+                    <option value="NINGUNA">Ninguna</option>
+                  </select>
                 </div>
                 <div className="col-4">
                   <label className="form-label small fw-medium">Fecha de adquisición</label>

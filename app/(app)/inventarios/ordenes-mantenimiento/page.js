@@ -18,20 +18,25 @@ const clave = () => Math.random().toString(36).slice(2);
 // Kilometraje y horómetro del tablero al terminar un mantenimiento (opcionales: se llenan solo si el equipo los tiene).
 function LecturasCierre({ equipo, km, horas, onChange, col = "col-6" }) {
   const ult = (v, u) => (v != null && v !== "" ? `Última: ${Number(v).toLocaleString("es-CO")} ${u}` : "");
+  // Solo la lectura que usa el equipo (Equipos → «Lectura que usa»); sin equipo elegido no se muestra nada.
+  const medicion = equipo?.medicion || (equipo ? "AMBOS" : "NINGUNA");
+  const conKm = medicion === "KM" || medicion === "AMBOS";
+  const conHoras = medicion === "HORAS" || medicion === "AMBOS";
+  const ancho = conKm && conHoras ? col : "col-12 col-sm-6";
   return (
     <>
-      <div className={col}>
-        <label className="form-label small fw-medium mb-1">
-          Kilometraje al terminar (km)
-        </label>
-        <input type="number" min="0" step="any" className="form-control form-control-sm rounded-3" value={km} placeholder={ult(equipo?.kilometraje, "km")} onChange={(e) => onChange({ lecturaKm: e.target.value })} />
-      </div>
-      <div className={col}>
-        <label className="form-label small fw-medium mb-1">
-          Horómetro al terminar (h)
-        </label>
-        <input type="number" min="0" step="any" className="form-control form-control-sm rounded-3" value={horas} placeholder={ult(equipo?.horometro, "h")} onChange={(e) => onChange({ lecturaHoras: e.target.value })} />
-      </div>
+      {conKm && (
+        <div className={ancho}>
+          <label className="form-label small fw-medium mb-1">Kilometraje al terminar (km)</label>
+          <input type="number" min="0" step="any" className="form-control form-control-sm rounded-3" value={km} placeholder={ult(equipo?.kilometraje, "km")} onChange={(e) => onChange({ lecturaKm: e.target.value })} />
+        </div>
+      )}
+      {conHoras && (
+        <div className={ancho}>
+          <label className="form-label small fw-medium mb-1">Horómetro al terminar (h)</label>
+          <input type="number" min="0" step="any" className="form-control form-control-sm rounded-3" value={horas} placeholder={ult(equipo?.horometro, "h")} onChange={(e) => onChange({ lecturaHoras: e.target.value })} />
+        </div>
+      )}
     </>
   );
 }
@@ -264,7 +269,7 @@ export default function OrdenesMantenimientoPage() {
     setCreandoCatalogo(true);
     setFormError("");
     try {
-      const body = { codigo: d.codigo.trim(), nombre: d.nombre.trim() };
+      const body = { codigo: d.codigo.trim(), nombre: d.nombre.trim(), medicion: d.medicion };
       for (const k of ["marca", "modelo", "serie"]) if (d[k].trim()) body[k] = d[k].trim();
       const eq = await apiFetch("/inventarios/equipos", { method: "POST", body: JSON.stringify(body) });
       setEquipos((l) => [...l, eq].sort((a, b) => String(a.codigo).localeCompare(String(b.codigo))));
@@ -703,7 +708,7 @@ export default function OrdenesMantenimientoPage() {
                         Equipo <span className="text-danger">*</span>
                       </span>
                       {!modal.editing && !nuevoEquipo && hasPermission("inventario.equipos.crear") && (
-                        <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none text-success" onClick={() => setNuevoEquipo({ codigo: "", nombre: "", marca: "", modelo: "", serie: "" })}>
+                        <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none text-success" onClick={() => setNuevoEquipo({ codigo: "", nombre: "", marca: "", modelo: "", serie: "", medicion: "HORAS" })}>
                           + Nuevo equipo
                         </button>
                       )}
@@ -744,6 +749,14 @@ export default function OrdenesMantenimientoPage() {
                               <input type="text" maxLength={k === "nombre" ? 150 : k === "codigo" ? 50 : 100} className="form-control form-control-sm rounded-3" placeholder={ph} value={nuevoEquipo[k]} onChange={(e) => setNuevoEquipo((d) => ({ ...d, [k]: e.target.value }))} />
                             </div>
                           ))}
+                          <div className="col-12 col-md-4">
+                            <select className="form-select form-select-sm rounded-3" value={nuevoEquipo.medicion} onChange={(e) => setNuevoEquipo((d) => ({ ...d, medicion: e.target.value }))}>
+                              <option value="KM">Usa kilometraje</option>
+                              <option value="HORAS">Usa horas de uso</option>
+                              <option value="AMBOS">Usa kilometraje y horas</option>
+                              <option value="NINGUNA">Sin lectura</option>
+                            </select>
+                          </div>
                         </div>
                         <div className="d-flex justify-content-end gap-2 mt-2">
                           <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" onClick={() => setNuevoEquipo(null)}>
