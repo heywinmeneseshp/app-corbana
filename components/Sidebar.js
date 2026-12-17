@@ -178,6 +178,7 @@ const NAV = [
   { type: "link", key: "cajaMenor", label: "Caja menor", icon: FiDollarSign, permKey: "cajaMenor", href: "/caja-menor" },
   // Maestro de las cajas (crear, responsable, usuarios, correos, consecutivo): vive en la sección Caja menor.
   { type: "link", key: "cajasMenores", label: "Configurar cajas", icon: FiDatabase, permKey: "cajasMenores", href: "/maestros/cajas-menores" },
+  { type: "link", key: "conceptosGasto", label: "Conceptos de gasto", icon: FiList, permKey: "cajasMenores", href: "/caja-menor/conceptos" },
   {
     type: "section",
     key: "colaboradoresMenu",

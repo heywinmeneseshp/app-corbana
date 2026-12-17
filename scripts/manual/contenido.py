@@ -103,13 +103,15 @@ MODULOS = [
         ("/maestros/cajas-menores", "Cajas menores", "Cajas menores (fondo fijo en efectivo) y el usuario responsable de cada una.", [
             ("Datos", ["Nombre de la caja.", "Responsable: el usuario que maneja la caja y registra sus gastos.", "Otros usuarios (opcional): también manejan la caja (gastos, soportes y legalizaciones); el responsable sigue siendo uno solo.", "Monto del fondo: el valor fijo que se le entrega.", "Legalizaciones inician en N.°: número de la primera legalización de la caja (para seguir una numeración anterior); las siguientes continúan desde ahí.", "Correos de la legalización: a quiénes se envía el PDF de cada legalización (el responsable y los otros usuarios van en copia).", "Activa: una caja inactiva no admite gastos nuevos y su responsable deja de verla."]),
             ("Cómo usarlo", [
-                "«Nueva caja menor» crea la caja; el lápiz la edita y la papelera la elimina (solo si no tiene gastos sin reembolsar).",
+                "«Nueva caja menor» abre la ventana para crear la caja; el lápiz la edita en la misma ventana y la papelera la elimina (solo si no tiene gastos sin reembolsar).",
                 "Al asignarle una caja a un usuario (como responsable o como otro usuario), le aparece automáticamente la sección «Caja menor» (solo con sus cajas) desde su próximo inicio de sesión; no hace falta darle permisos.",
                 "La tabla muestra de cada caja lo que falta por legalizar, lo que está por reembolsar y el saldo.",
                 "Crear, editar y reembolsar cajas requiere el permiso «Crear, editar y reembolsar cajas menores» (Roles → Maestros → Cajas menores).",
             ]),
-            ("Conceptos de gasto", [
-                "Abajo está el catálogo de conceptos: los nuevos se crean solos al registrar un gasto, y aquí también se agregan a mano.",
+        ]),
+        ("/caja-menor/conceptos", "Conceptos de gasto", "Catálogo de conceptos que se sugieren al registrar los gastos de caja menor.", [
+            ("Cómo usarlo", [
+                "Catálogo de conceptos: los nuevos se crean solos al registrar un gasto, y aquí también se agregan a mano.",
                 "El lápiz corrige el nombre (también en los gastos que lo usan); el ícono de unir junta un concepto repetido con otro (sus gastos pasan al que queda).",
                 "Activo / Inactivo: un concepto inactivo no sale como sugerencia. Solo se elimina si ningún gasto lo usa.",
                 "Los proveedores se administran en Maestros → Proveedores; el NIT no se puede repetir (se compara sin puntos, espacios ni guion).",

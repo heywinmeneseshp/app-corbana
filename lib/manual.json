@@ -203,16 +203,23 @@
       {
        "titulo": "Cómo usarlo",
        "items": [
-        "«Nueva caja menor» crea la caja; el lápiz la edita y la papelera la elimina (solo si no tiene gastos sin reembolsar).",
+        "«Nueva caja menor» abre la ventana para crear la caja; el lápiz la edita en la misma ventana y la papelera la elimina (solo si no tiene gastos sin reembolsar).",
         "Al asignarle una caja a un usuario (como responsable o como otro usuario), le aparece automáticamente la sección «Caja menor» (solo con sus cajas) desde su próximo inicio de sesión; no hace falta darle permisos.",
         "La tabla muestra de cada caja lo que falta por legalizar, lo que está por reembolsar y el saldo.",
         "Crear, editar y reembolsar cajas requiere el permiso «Crear, editar y reembolsar cajas menores» (Roles → Maestros → Cajas menores)."
        ]
-      },
+      }
+     ]
+    },
+    {
+     "ruta": "/caja-menor/conceptos",
+     "titulo": "Conceptos de gasto",
+     "resumen": "Catálogo de conceptos que se sugieren al registrar los gastos de caja menor.",
+     "secciones": [
       {
-       "titulo": "Conceptos de gasto",
+       "titulo": "Cómo usarlo",
        "items": [
-        "Abajo está el catálogo de conceptos: los nuevos se crean solos al registrar un gasto, y aquí también se agregan a mano.",
+        "Catálogo de conceptos: los nuevos se crean solos al registrar un gasto, y aquí también se agregan a mano.",
         "El lápiz corrige el nombre (también en los gastos que lo usan); el ícono de unir junta un concepto repetido con otro (sus gastos pasan al que queda).",
         "Activo / Inactivo: un concepto inactivo no sale como sugerencia. Solo se elimina si ningún gasto lo usa.",
         "Los proveedores se administran en Maestros → Proveedores; el NIT no se puede repetir (se compara sin puntos, espacios ni guion)."
