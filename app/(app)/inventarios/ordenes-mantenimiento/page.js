@@ -1007,13 +1007,13 @@ export default function OrdenesMantenimientoPage() {
                             <button
                               type="button"
                               className="btn btn-sm w-100 d-flex justify-content-between align-items-center px-2 py-1 text-start"
-                              style={{ backgroundColor: "#f8f9fa" }}
+                              style={{ backgroundColor: "#166534", color: "#fff", borderRadius: "0.45rem 0.45rem 0 0" }}
                               onClick={() => setModal((m) => ({ ...m, seccionesCerradas: cerrada ? (m.seccionesCerradas || []).filter((x) => x !== sec) : [...(m.seccionesCerradas || []), sec] }))}
                             >
-                              <span className="small fw-semibold" style={{ color: "#166534" }}>
+                              <span className="small fw-semibold">
                                 {cerrada ? "▸" : "▾"} {sec}
                               </span>
-                              <span className={`small ${listos === deSec.length ? "text-success" : "text-secondary"}`}>
+                              <span className="small" style={{ opacity: listos === deSec.length ? 1 : 0.8 }}>
                                 {listos}/{deSec.length}
                               </span>
                             </button>
@@ -1021,13 +1021,12 @@ export default function OrdenesMantenimientoPage() {
                               deSec.map((it) => {
                                 const actual = CALIFICACIONES.find((c) => c.value === it.calificacion);
                                 return (
-                                  <div key={it.key} className="d-flex flex-wrap align-items-center gap-1 px-2 py-1 border-top">
-                                    <div className="small flex-grow-1" style={{ minWidth: "12rem" }}>
-                                      {it.descripcion}
-                                    </div>
+                                  <div key={it.key} className="row g-1 align-items-center mx-0 px-1 py-1 border-top">
+                                    <div className="col-12 col-md-6 small">{it.descripcion}</div>
+                                    <div className="col-5 col-md-3">
                                     <select
                                       className="form-select form-select-sm rounded-3"
-                                      style={{ width: "9.5rem", color: actual?.color, backgroundColor: actual?.bg, fontWeight: actual ? 600 : 400 }}
+                                      style={{ color: actual?.color, backgroundColor: actual?.bg, fontWeight: actual ? 600 : 400 }}
                                       value={it.calificacion}
                                       onChange={(e) => setItemChecklist(it.key, { calificacion: e.target.value })}
                                     >
@@ -1038,15 +1037,17 @@ export default function OrdenesMantenimientoPage() {
                                         </option>
                                       ))}
                                     </select>
+                                    </div>
+                                    <div className="col-7 col-md-3">
                                     <input
                                       type="text"
                                       maxLength={3000}
                                       className="form-control form-control-sm rounded-3"
-                                      style={{ width: "12rem" }}
                                       placeholder={["OBSERVACION", "INSATISFACTORIO"].includes(it.calificacion) ? "¿Qué se encontró?" : "Nota"}
                                       value={it.observaciones}
                                       onChange={(e) => setItemChecklist(it.key, { observaciones: e.target.value })}
                                     />
+                                    </div>
                                   </div>
                                 );
                               })}
