@@ -336,6 +336,7 @@ export default function OrdenesMantenimientoPage() {
         if (f.ejecutorTipo === "EXTERNO" && !f.proveedorUuid) throw new Error("Escoge el proveedor que hizo el mantenimiento (o créalo con «+ Nuevo»).");
         if (f.fechaInicio && f.fechaInicio > f.fecha) throw new Error("La fecha de inicio no puede ser posterior a la fecha en que se terminó.");
         const checklist = modal.checklist || [];
+        if (checklist.length && !body.descripcion?.trim()) body.descripcion = planes.find((p) => p.uuid === f.planUuid)?.nombre || modal.checklistNombre || "Mantenimiento según checklist";
         if (checklist.some((i) => !i.calificacion)) throw new Error("Califica todos los ítems del checklist (o márcalos con «Todo satisfactorio»).");
         body.estado = "ABIERTA";
         if (f.fechaInicio) body.fecha = f.fechaInicio;
@@ -756,12 +757,15 @@ export default function OrdenesMantenimientoPage() {
                       </div>
                     </div>
                   )}
+                  {/* Con checklist del plan, el trabajo realizado es el checklist: no se pide la descripción (se usa el nombre del plan). */}
+                  {!(modal.ejecutar && modal.checklist?.length > 0) && (
                   <div className="col-12">
                     <label className="form-label small fw-medium mb-1">
                       {modal.ejecutar ? "Trabajo realizado" : "Trabajo a realizar"} <span className="text-danger">*</span>
                     </label>
                     <textarea required rows={modal.ejecutar ? 4 : 2} maxLength={5000} className="form-control form-control-sm rounded-3" value={modal.form.descripcion} onChange={(e) => setForm({ descripcion: e.target.value })} />
                   </div>
+                  )}
                   {modal.ejecutar && (
                     <div className={colFila}>
                       <label className="form-label small fw-medium mb-1">Fecha de inicio</label>
