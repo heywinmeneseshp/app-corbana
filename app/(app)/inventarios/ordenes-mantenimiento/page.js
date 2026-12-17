@@ -1028,6 +1028,7 @@ export default function OrdenesMantenimientoPage() {
                   const secciones = [...new Set(lista.map((i) => i.seccion))];
                   return (
                     <div className="mt-3">
+                      <style>{`.celda-checklist{border:0;border-radius:0;height:100%;min-height:2rem;box-shadow:none;background-color:transparent}.celda-checklist:focus{box-shadow:inset 0 0 0 2px #16653480;background-color:#fff}`}</style>
                       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                         <div>
                           <div className="small fw-semibold">
@@ -1077,10 +1078,10 @@ export default function OrdenesMantenimientoPage() {
                                 return (
                                   <div key={it.key} className="row g-0 align-items-stretch mx-0" style={{ borderTop: "1px solid #8a9199" }}>
                                     <div className="col-12 col-md-6 small px-2 py-1 d-flex align-items-center">{it.descripcion}</div>
-                                    <div className="col-5 col-md-3 p-1" style={{ borderLeft: "1px solid #8a9199" }}>
+                                    <div className="col-5 col-md-3" style={{ borderLeft: "1px solid #8a9199" }}>
                                     <select
-                                      className="form-select form-select-sm rounded-3"
-                                      style={{ color: actual?.color, backgroundColor: actual?.bg, fontWeight: actual ? 600 : 400 }}
+                                      className="form-select form-select-sm celda-checklist"
+                                      style={{ color: actual?.color, backgroundColor: actual?.bg || "transparent", fontWeight: actual ? 600 : 400 }}
                                       value={it.calificacion}
                                       onChange={(e) => setItemChecklist(it.key, { calificacion: e.target.value })}
                                     >
@@ -1092,11 +1093,11 @@ export default function OrdenesMantenimientoPage() {
                                       ))}
                                     </select>
                                     </div>
-                                    <div className="col-7 col-md-3 p-1" style={{ borderLeft: "1px solid #8a9199" }}>
+                                    <div className="col-7 col-md-3" style={{ borderLeft: "1px solid #8a9199" }}>
                                     <input
                                       type="text"
                                       maxLength={3000}
-                                      className="form-control form-control-sm rounded-3"
+                                      className="form-control form-control-sm celda-checklist"
                                       placeholder={["OBSERVACION", "INSATISFACTORIO"].includes(it.calificacion) ? "¿Qué se encontró?" : "Nota"}
                                       value={it.observaciones}
                                       onChange={(e) => setItemChecklist(it.key, { observaciones: e.target.value })}
