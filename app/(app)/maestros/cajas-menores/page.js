@@ -7,7 +7,7 @@ import { apiFetch } from "@/lib/api";
 import RequirePermission from "@/components/RequirePermission";
 import InfoModulo from "@/components/InfoModulo";
 
-const VACIA = { uuid: null, nombre: "", responsableUuid: "", usuarioUuids: [], montoFondo: "", estado: true, correos: "" };
+const VACIA = { uuid: null, nombre: "", responsableUuid: "", usuarioUuids: [], montoFondo: "", estado: true, correos: "", consecutivoInicial: "1" };
 // Correos escritos separados por coma, punto y coma o espacio.
 const separarCorreos = (t) => [...new Set(String(t || "").split(/[\s,;]+/).map((x) => x.trim().toLowerCase()).filter(Boolean))];
 const correoValido = (c) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(c);
@@ -44,7 +44,7 @@ export default function CajasMenoresPage() {
     try {
       const malos = separarCorreos(form.correos).filter((c) => !correoValido(c));
       if (malos.length) throw new Error(`Correo no válido: ${malos.join(", ")}`);
-      const body = JSON.stringify({ nombre: form.nombre, responsableUuid: form.responsableUuid, usuarioUuids: form.usuarioUuids.filter((u) => u !== form.responsableUuid), montoFondo: Number(form.montoFondo), estado: form.estado, correosDestino: separarCorreos(form.correos) });
+      const body = JSON.stringify({ nombre: form.nombre, responsableUuid: form.responsableUuid, usuarioUuids: form.usuarioUuids.filter((u) => u !== form.responsableUuid), montoFondo: Number(form.montoFondo), estado: form.estado, correosDestino: separarCorreos(form.correos), consecutivoInicial: Number(form.consecutivoInicial) || 1 });
       if (form.uuid) await apiFetch(`/cajas-menores/${form.uuid}`, { method: "PUT", body });
       else await apiFetch("/cajas-menores", { method: "POST", body });
       setForm(null);
@@ -102,6 +102,12 @@ export default function CajasMenoresPage() {
               <div className="col-6 col-md-2">
                 <label className="form-label small mb-1">Monto del fondo ($)</label>
                 <input type="number" step="0.01" min="1" className="form-control form-control-sm" required value={form.montoFondo} onChange={(e) => setForm({ ...form, montoFondo: e.target.value })} />
+              </div>
+              <div className="col-12 order-md-last" style={{ maxWidth: "14rem" }}>
+                <label className="form-label small mb-1" title="Número de la primera legalización de esta caja (p. ej. para seguir la numeración que se llevaba antes)">
+                  Legalizaciones inician en N.°
+                </label>
+                <input type="number" min="1" step="1" className="form-control form-control-sm" required value={form.consecutivoInicial} onChange={(e) => setForm({ ...form, consecutivoInicial: e.target.value })} />
               </div>
               <div className="col-6 col-md-1 text-nowrap">
                 <div className="form-check form-switch mb-1">
@@ -198,7 +204,7 @@ export default function CajasMenoresPage() {
                       <span className={`small ${c.estado ? "text-success" : "text-secondary"}`}>● {c.estado ? "Activa" : "Inactiva"}</span>
                     </td>
                     <td className="text-end text-nowrap celda-acciones">
-                      <button type="button" className="btn btn-link btn-sm text-secondary p-0 me-2 rounded-1" title="Editar" onClick={() => setForm({ uuid: c.uuid, nombre: c.nombre, responsableUuid: c.responsable?.uuid || "", usuarioUuids: (c.usuarios || []).map((u) => u.uuid), montoFondo: c.montoFondo, estado: c.estado, correos: (c.correosDestino || []).join(", ") })}>
+                      <button type="button" className="btn btn-link btn-sm text-secondary p-0 me-2 rounded-1" title="Editar" onClick={() => setForm({ uuid: c.uuid, nombre: c.nombre, responsableUuid: c.responsable?.uuid || "", usuarioUuids: (c.usuarios || []).map((u) => u.uuid), montoFondo: c.montoFondo, estado: c.estado, correos: (c.correosDestino || []).join(", "), consecutivoInicial: String(c.consecutivoInicial || 1) })}>
                         <FiEdit2 />
                       </button>
                       <button type="button" className="btn btn-link btn-sm text-danger p-0 rounded-1" title="Eliminar" onClick={() => eliminar(c)}>
