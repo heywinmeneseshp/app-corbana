@@ -100,6 +100,7 @@ export default function OrdenesMantenimientoPage() {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const [cierre, setCierre] = useState(null); // { orden, almacenUuid, observaciones }
+  const [expandidas, setExpandidas] = useState([]); // órdenes con el trabajo desplegado en la tabla
   const [eleccion, setEleccion] = useState(false); // «Nueva orden»: ¿registrar un mantenimiento ya hecho o abrir una orden?
   const [nuevoEquipo, setNuevoEquipo] = useState(null); // { codigo, nombre, marca, modelo, serie } mientras se crea desde la orden
   const [nuevoProveedor, setNuevoProveedor] = useState(null); // { nombre, identificacion }
@@ -578,21 +579,47 @@ export default function OrdenesMantenimientoPage() {
                       <tr key={o.uuid}>
                         <td className="fw-medium text-nowrap">{o.numero}</td>
                         <td className="text-nowrap">{formatoFecha(o.fecha)}</td>
-                        <td>
-                          <span className="fw-medium">{o.equipo?.codigo}</span> <span className="text-secondary">{o.equipo?.nombre}</span>
+                        <td style={{ minWidth: "11rem", maxWidth: "15rem" }}>
+                          <div className="fw-medium">{o.equipo?.codigo}</div>
+                          <div className="small text-secondary text-truncate" title={o.equipo?.nombre}>
+                            {o.equipo?.nombre}
+                          </div>
                         </td>
-                        <td>
-                          {o.descripcion}
-                          {o.plan && <div className="text-secondary">Plan: {o.plan.nombre}</div>}
+                        <td style={{ minWidth: "18rem" }}>
+                          {/* Trabajo resumido a 2 líneas; clic para verlo completo. */}
+                          {(() => {
+                            const abiertaFila = expandidas.includes(o.uuid);
+                            const largo = (o.descripcion || "").length > 160;
+                            return (
+                              <>
+                                <div
+                                  style={abiertaFila ? { whiteSpace: "pre-line" } : { display: "-webkit-box", WebkitLineClamp: 2, WebkitBoxOrient: "vertical", overflow: "hidden" }}
+                                  title={abiertaFila ? undefined : o.descripcion}
+                                >
+                                  {o.descripcion}
+                                </div>
+                                {largo && (
+                                  <button
+                                    type="button"
+                                    className="btn btn-link btn-sm p-0 text-decoration-none small"
+                                    onClick={() => setExpandidas((l) => (abiertaFila ? l.filter((x) => x !== o.uuid) : [...l, o.uuid]))}
+                                  >
+                                    {abiertaFila ? "Ver menos" : "Ver más"}
+                                  </button>
+                                )}
+                                {o.plan && <div className="small text-secondary">Plan: {o.plan.nombre}</div>}
+                              </>
+                            );
+                          })()}
                         </td>
-                        <td>{etiqueta(TIPOS_MANTENIMIENTO, o.tipo)}</td>
-                        <td>
+                        <td className="text-nowrap">{etiqueta(TIPOS_MANTENIMIENTO, o.tipo)}</td>
+                        <td className="text-nowrap">
                           <TextoPrioridad value={o.prioridad} />
                         </td>
                         <td className="text-end text-nowrap">{dinero(o.costoTotal)}</td>
                         <td>
                           <Insignia lista={ESTADOS_ORDEN} value={o.estado} />
-                          {o.fechaCierre && <div className="text-secondary">{formatoFecha(o.fechaCierre)}</div>}
+                          {o.fechaCierre && <div className="small text-secondary text-nowrap">{formatoFecha(o.fechaCierre)}</div>}
                         </td>
                         <td className="text-end text-nowrap">
                           <button type="button" className="btn btn-sm btn-link p-1 text-primary" title="Ver informe del servicio (PDF)" disabled={generandoInforme} onClick={() => descargarInforme(o)}>
