@@ -573,6 +573,15 @@ export default function Sidebar() {
   const area = areaPorKey(areaKey);
 
   const query = normalizar(busqueda.trim());
+  // Al abrir un resultado de la búsqueda que es de otra sección, se cambia a esa sección (si no, la página
+  // queda bajo la sección anterior) y se limpia la búsqueda.
+  const irDesdeBusqueda = (navKey) => {
+    if (!busqueda) return;
+    setBusqueda("");
+    if (area && (area.nav.includes(navKey) || NAV_COMUNES.includes(navKey))) return;
+    const destino = areasVisibles().find((a) => a.nav.includes(navKey));
+    if (destino) setArea(destino.key);
+  };
   // Con texto en el buscador se busca en TODOS los menús (de cualquier sección), no solo en los de la sección elegida.
   const buscandoTodo = query.length > 0;
   const secciones = useMemo(() => {
@@ -732,7 +741,7 @@ export default function Sidebar() {
           if (entry.type === "link") {
             const Icon = entry.icon;
             return (
-              <Link key={entry.key} href={entry.href} className={navLinkClass(entry.activoEn ? entry.activoEn.includes(pathname) : esLinkActivo(pathname, entry.href, TOP_LEVEL_LINK_HREFS))} title={entry.label}>
+              <Link key={entry.key} href={entry.href} onClick={() => irDesdeBusqueda(entry.key)} className={navLinkClass(entry.activoEn ? entry.activoEn.includes(pathname) : esLinkActivo(pathname, entry.href, TOP_LEVEL_LINK_HREFS))} title={entry.label}>
                 <Icon size={18} />
                 {label(entry.label)}
               </Link>
@@ -777,7 +786,7 @@ export default function Sidebar() {
                     // Más los prefijos excluidos de la sección: "Resumen y stock" (/inventarios) no se marca estando en /inventarios/equipos.
                     const hermanosHrefs = [...entry.items.map((i) => i.href), ...(entry.excluirPrefijos || [])];
                     return (
-                      <Link key={item.key} href={item.href} className={navLinkClass(esLinkActivo(pathname, item.href, hermanosHrefs))}>
+                      <Link key={item.key} href={item.href} onClick={() => irDesdeBusqueda(entry.key)} className={navLinkClass(esLinkActivo(pathname, item.href, hermanosHrefs))}>
                         <ItemIcon size={16} />
                         {item.label}
                       </Link>
