@@ -1650,8 +1650,9 @@ export default function ElaboracionesPage() {
               </div>
               {(filtros.search || filtros.insumoUuid || filtros.ingredienteActivoUuid) && (
                 <div className="col-12 col-md-auto">
-                  <button type="button" className="btn btn-sm btn-brand rounded-3 w-100 d-flex align-items-center justify-content-center gap-1" onClick={limpiarFiltros}>
-                    <FiFilter /> Limpiar
+                  {/* Los filtros se aplican solos al cambiarlos; este botón solo los borra (antes parecía «Filtrar»). */}
+                  <button type="button" className="btn btn-sm btn-outline-secondary rounded-1 w-100 d-flex align-items-center justify-content-center gap-1" onClick={limpiarFiltros} title="Quitar todos los filtros">
+                    <FiX /> Limpiar filtros
                   </button>
                 </div>
               )}
