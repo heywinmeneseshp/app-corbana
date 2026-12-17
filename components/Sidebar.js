@@ -81,7 +81,6 @@ const NAV = [
       { key: "fincas", label: "Fincas", icon: GiFarmTractor, permKey: "fincas", href: "/maestros/fincas" },
       { key: "productos", label: "Productos", icon: FiBox, permKey: "productos", href: "/maestros/productos" },
       { key: "cajasNacionales", label: "Cajas nacionales", icon: FiBox, permKey: "cajasNacionales", href: "/maestros/cajas-nacionales" },
-      { key: "cajasMenores", label: "Cajas menores", icon: FiDollarSign, permKey: "cajasMenores", href: "/maestros/cajas-menores" },
       { key: "gruposFinca", label: "Grupos de Finca", icon: GiFarmTractor, permKey: "gruposFinca", href: "/maestros/grupos-finca" },
       { key: "transportadoras", label: "Transportadoras", icon: FiTruck, permKey: "transportadoras", href: "/maestros/transportadoras" },
       { key: "sanidadPistas", label: "Pistas", icon: FiSend, permKey: "sanidadPistas", href: "/sanidad-vegetal/pistas" },
@@ -177,6 +176,8 @@ const NAV = [
   { type: "link", key: "cajaNacional", label: "Caja nacional", icon: FiBox, permKey: "cajaNacional", href: "/caja-nacional" },
   { type: "link", key: "certificaciones", label: "Certificaciones y auditorías", icon: FiAward, permKey: "certificaciones", href: "/certificaciones" },
   { type: "link", key: "cajaMenor", label: "Caja menor", icon: FiDollarSign, permKey: "cajaMenor", href: "/caja-menor" },
+  // Maestro de las cajas (crear, responsable, usuarios, correos, consecutivo): vive en la sección Caja menor.
+  { type: "link", key: "cajasMenores", label: "Configurar cajas", icon: FiDatabase, permKey: "cajasMenores", href: "/maestros/cajas-menores" },
   {
     type: "section",
     key: "colaboradoresMenu",
