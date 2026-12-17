@@ -67,7 +67,7 @@ export default function CajaMenorPage() {
     const s = lista[idx];
     setVisor((v) => {
       if (v?.url) URL.revokeObjectURL(v.url);
-      return { lista, idx, url: null, mime: "", cargando: true, error: "" };
+      return { lista, idx, url: null, mime: "", cargando: true, error: "", zoom: 1 };
     });
     try {
       const blob = await apiFetchBlob(`/cajas-menores/soportes/${s.uuid}/archivo`);
@@ -624,6 +624,29 @@ export default function CajaMenorPage() {
                         </button>
                       </>
                     )}
+                    {visor.url && !esPdf && (
+                      <div className="btn-group btn-group-sm">
+                        <button type="button" className="btn btn-outline-secondary rounded-start-1" title="Alejar" onClick={() => setVisor((v) => ({ ...v, zoom: Math.max(0.25, v.zoom / 1.25) }))}>
+                          −
+                        </button>
+                        <button type="button" className="btn btn-outline-secondary" title="Tamaño ajustado" onClick={() => setVisor((v) => ({ ...v, zoom: 1 }))}>
+                          {Math.round(visor.zoom * 100)}%
+                        </button>
+                        <button type="button" className="btn btn-outline-secondary rounded-end-1" title="Acercar" onClick={() => setVisor((v) => ({ ...v, zoom: Math.min(6, v.zoom * 1.25) }))}>
+                          +
+                        </button>
+                      </div>
+                    )}
+                    {visor.url && (
+                      <button
+                        type="button"
+                        className="btn btn-outline-secondary btn-sm rounded-1"
+                        title="Ver en pantalla completa (Esc para salir)"
+                        onClick={() => document.getElementById("visor-soporte")?.requestFullscreen?.().catch(() => {})}
+                      >
+                        ⛶ Pantalla completa
+                      </button>
+                    )}
                     {visor.url && (
                       <a className="btn btn-outline-success btn-sm rounded-1" href={visor.url} download={s?.nombre || "soporte"}>
                         Descargar
@@ -631,11 +654,28 @@ export default function CajaMenorPage() {
                     )}
                   </div>
                 </div>
-                <div className="d-flex align-items-center justify-content-center rounded-2" style={{ background: "#f1f5f9", minHeight: "60vh" }}>
+                {/* Con zoom la imagen se desplaza dentro del recuadro; la rueda del mouse con Ctrl acerca o aleja. */}
+                <div
+                  id="visor-soporte"
+                  className="rounded-2"
+                  style={{ background: "#f1f5f9", minHeight: "60vh", maxHeight: "78vh", overflow: "auto", display: "flex", alignItems: visor.zoom > 1 ? "flex-start" : "center", justifyContent: visor.zoom > 1 ? "flex-start" : "center" }}
+                  onWheel={(e) => {
+                    if (esPdf || !e.ctrlKey) return;
+                    e.preventDefault();
+                    setVisor((v) => ({ ...v, zoom: Math.min(6, Math.max(0.25, v.zoom * (e.deltaY < 0 ? 1.15 : 1 / 1.15))) }));
+                  }}
+                >
                   {visor.cargando && <span className="small text-secondary">Cargando...</span>}
                   {visor.error && <span className="small text-danger">{visor.error}</span>}
-                  {visor.url && esPdf && <iframe title="Soporte" src={visor.url} style={{ width: "100%", height: "75vh", border: 0 }} />}
-                  {visor.url && !esPdf && <img src={visor.url} alt={s?.nombre || "Soporte"} style={{ maxWidth: "100%", maxHeight: "75vh", objectFit: "contain" }} />}
+                  {visor.url && esPdf && <iframe title="Soporte" src={visor.url} style={{ width: "100%", height: "100%", minHeight: "75vh", border: 0 }} />}
+                  {visor.url && !esPdf && (
+                    <img
+                      src={visor.url}
+                      alt={s?.nombre || "Soporte"}
+                      onDoubleClick={() => setVisor((v) => ({ ...v, zoom: v.zoom > 1 ? 1 : 2 }))}
+                      style={visor.zoom === 1 ? { maxWidth: "100%", maxHeight: "75vh", objectFit: "contain", cursor: "zoom-in" } : { width: `${visor.zoom * 100}%`, maxWidth: "none", cursor: "zoom-out" }}
+                    />
+                  )}
                 </div>
               </div>
             </ModalShell>
