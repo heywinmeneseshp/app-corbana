@@ -766,6 +766,100 @@ export default function OrdenesMantenimientoPage() {
                     <textarea required rows={modal.ejecutar ? 4 : 2} maxLength={5000} className="form-control form-control-sm rounded-3" value={modal.form.descripcion} onChange={(e) => setForm({ descripcion: e.target.value })} />
                   </div>
                   )}
+                  {modal.ejecutar && modal.checklist?.length > 0 && (
+                  <div className="col-12">
+                  {(() => {
+                  const lista = modal.checklist;
+                  const hechos = lista.filter((i) => i.calificacion).length;
+                  const secciones = [...new Set(lista.map((i) => i.seccion))];
+                  return (
+                    <div>
+                      <style>{`.celda-checklist{border:0;border-radius:0;height:100%;min-height:2rem;box-shadow:none;background-color:transparent}.celda-checklist:focus{box-shadow:inset 0 0 0 2px #16653480;background-color:#fff}`}</style>
+                      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
+                        <div>
+                          <div className="small fw-semibold">
+                            Checklist del plan{modal.checklistNombre ? ` · ${modal.checklistNombre}` : ""} <span className="text-danger">*</span>
+                          </div>
+                          <div className="small text-secondary">Lo que quede en Observación o Insatisfactorio se vuelve hallazgo de la orden.</div>
+                        </div>
+                        <div className="d-flex align-items-center gap-2">
+                          <span className={`badge rounded-pill ${hechos === lista.length ? "text-bg-success" : "text-bg-light border"}`}>
+                            {hechos} / {lista.length} calificados
+                          </span>
+                          <button
+                            type="button"
+                            className="btn btn-outline-success btn-sm rounded-1"
+                            onClick={() => setModal((m) => ({ ...m, checklist: m.checklist.map((i) => (i.calificacion ? i : { ...i, calificacion: "SATISFACTORIO" })) }))}
+                          >
+                            <FiCheckCircle className="me-1" />
+                            Todo satisfactorio
+                          </button>
+                        </div>
+                      </div>
+                      <div className="progress mb-2" style={{ height: 3 }}>
+                        <div className="progress-bar bg-success" style={{ width: `${(hechos / lista.length) * 100}%` }} />
+                      </div>
+                      {secciones.map((sec) => {
+                        const deSec = lista.filter((it) => it.seccion === sec);
+                        const listos = deSec.filter((it) => it.calificacion).length;
+                        const cerrada = (modal.seccionesCerradas || []).includes(sec);
+                        return (
+                          <div key={sec} className="rounded-2 mb-2 overflow-hidden" style={{ border: "1px solid #8a9199" }}>
+                            <button
+                              type="button"
+                              className="btn btn-sm w-100 d-flex justify-content-between align-items-center px-2 py-1 text-start"
+                              style={{ backgroundColor: "#166534", color: "#fff", borderRadius: 0 }}
+                              onClick={() => setModal((m) => ({ ...m, seccionesCerradas: cerrada ? (m.seccionesCerradas || []).filter((x) => x !== sec) : [...(m.seccionesCerradas || []), sec] }))}
+                            >
+                              <span className="small fw-semibold">
+                                {cerrada ? "▸" : "▾"} {sec}
+                              </span>
+                              <span className="small" style={{ opacity: listos === deSec.length ? 1 : 0.8 }}>
+                                {listos}/{deSec.length}
+                              </span>
+                            </button>
+                            {!cerrada &&
+                              deSec.map((it) => {
+                                const actual = CALIFICACIONES.find((c) => c.value === it.calificacion);
+                                return (
+                                  <div key={it.key} className="row g-0 align-items-stretch mx-0" style={{ borderTop: "1px solid #8a9199" }}>
+                                    <div className="col-12 col-md-6 small px-2 py-1 d-flex align-items-center">{it.descripcion}</div>
+                                    <div className="col-5 col-md-3" style={{ borderLeft: "1px solid #8a9199" }}>
+                                    <select
+                                      className="form-select form-select-sm celda-checklist"
+                                      style={{ color: actual?.color, backgroundColor: actual?.bg || "transparent", fontWeight: actual ? 600 : 400 }}
+                                      value={it.calificacion}
+                                      onChange={(e) => setItemChecklist(it.key, { calificacion: e.target.value })}
+                                    >
+                                      <option value="">Calificar...</option>
+                                      {CALIFICACIONES.map((c) => (
+                                        <option key={c.value} value={c.value}>
+                                          {c.label}
+                                        </option>
+                                      ))}
+                                    </select>
+                                    </div>
+                                    <div className="col-7 col-md-3" style={{ borderLeft: "1px solid #8a9199" }}>
+                                    <input
+                                      type="text"
+                                      maxLength={3000}
+                                      className="form-control form-control-sm celda-checklist"
+                                      placeholder={["OBSERVACION", "INSATISFACTORIO"].includes(it.calificacion) ? "¿Qué se encontró?" : "Nota"}
+                                      value={it.observaciones}
+                                      onChange={(e) => setItemChecklist(it.key, { observaciones: e.target.value })}
+                                    />
+                                    </div>
+                                  </div>
+                                );
+                              })}
+                          </div>
+                        );
+                      })}
+                    </div>
+                  );
+                  })()}
+                  </div>
+                  )}
                   {modal.ejecutar && (
                     <div className={colFila}>
                       <label className="form-label small fw-medium mb-1">Fecha de inicio</label>
@@ -1021,97 +1115,6 @@ export default function OrdenesMantenimientoPage() {
                     ))}
                   </datalist>
                 </div>
-
-                {modal.ejecutar && modal.checklist?.length > 0 && (() => {
-                  const lista = modal.checklist;
-                  const hechos = lista.filter((i) => i.calificacion).length;
-                  const secciones = [...new Set(lista.map((i) => i.seccion))];
-                  return (
-                    <div className="mt-3">
-                      <style>{`.celda-checklist{border:0;border-radius:0;height:100%;min-height:2rem;box-shadow:none;background-color:transparent}.celda-checklist:focus{box-shadow:inset 0 0 0 2px #16653480;background-color:#fff}`}</style>
-                      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
-                        <div>
-                          <div className="small fw-semibold">
-                            Checklist del plan{modal.checklistNombre ? ` · ${modal.checklistNombre}` : ""} <span className="text-danger">*</span>
-                          </div>
-                          <div className="small text-secondary">Lo que quede en Observación o Insatisfactorio se vuelve hallazgo de la orden.</div>
-                        </div>
-                        <div className="d-flex align-items-center gap-2">
-                          <span className={`badge rounded-pill ${hechos === lista.length ? "text-bg-success" : "text-bg-light border"}`}>
-                            {hechos} / {lista.length} calificados
-                          </span>
-                          <button
-                            type="button"
-                            className="btn btn-outline-success btn-sm rounded-1"
-                            onClick={() => setModal((m) => ({ ...m, checklist: m.checklist.map((i) => (i.calificacion ? i : { ...i, calificacion: "SATISFACTORIO" })) }))}
-                          >
-                            <FiCheckCircle className="me-1" />
-                            Todo satisfactorio
-                          </button>
-                        </div>
-                      </div>
-                      <div className="progress mb-2" style={{ height: 3 }}>
-                        <div className="progress-bar bg-success" style={{ width: `${(hechos / lista.length) * 100}%` }} />
-                      </div>
-                      {secciones.map((sec) => {
-                        const deSec = lista.filter((it) => it.seccion === sec);
-                        const listos = deSec.filter((it) => it.calificacion).length;
-                        const cerrada = (modal.seccionesCerradas || []).includes(sec);
-                        return (
-                          <div key={sec} className="rounded-2 mb-2 overflow-hidden" style={{ border: "1px solid #8a9199" }}>
-                            <button
-                              type="button"
-                              className="btn btn-sm w-100 d-flex justify-content-between align-items-center px-2 py-1 text-start"
-                              style={{ backgroundColor: "#166534", color: "#fff", borderRadius: 0 }}
-                              onClick={() => setModal((m) => ({ ...m, seccionesCerradas: cerrada ? (m.seccionesCerradas || []).filter((x) => x !== sec) : [...(m.seccionesCerradas || []), sec] }))}
-                            >
-                              <span className="small fw-semibold">
-                                {cerrada ? "▸" : "▾"} {sec}
-                              </span>
-                              <span className="small" style={{ opacity: listos === deSec.length ? 1 : 0.8 }}>
-                                {listos}/{deSec.length}
-                              </span>
-                            </button>
-                            {!cerrada &&
-                              deSec.map((it) => {
-                                const actual = CALIFICACIONES.find((c) => c.value === it.calificacion);
-                                return (
-                                  <div key={it.key} className="row g-0 align-items-stretch mx-0" style={{ borderTop: "1px solid #8a9199" }}>
-                                    <div className="col-12 col-md-6 small px-2 py-1 d-flex align-items-center">{it.descripcion}</div>
-                                    <div className="col-5 col-md-3" style={{ borderLeft: "1px solid #8a9199" }}>
-                                    <select
-                                      className="form-select form-select-sm celda-checklist"
-                                      style={{ color: actual?.color, backgroundColor: actual?.bg || "transparent", fontWeight: actual ? 600 : 400 }}
-                                      value={it.calificacion}
-                                      onChange={(e) => setItemChecklist(it.key, { calificacion: e.target.value })}
-                                    >
-                                      <option value="">Calificar...</option>
-                                      {CALIFICACIONES.map((c) => (
-                                        <option key={c.value} value={c.value}>
-                                          {c.label}
-                                        </option>
-                                      ))}
-                                    </select>
-                                    </div>
-                                    <div className="col-7 col-md-3" style={{ borderLeft: "1px solid #8a9199" }}>
-                                    <input
-                                      type="text"
-                                      maxLength={3000}
-                                      className="form-control form-control-sm celda-checklist"
-                                      placeholder={["OBSERVACION", "INSATISFACTORIO"].includes(it.calificacion) ? "¿Qué se encontró?" : "Nota"}
-                                      value={it.observaciones}
-                                      onChange={(e) => setItemChecklist(it.key, { observaciones: e.target.value })}
-                                    />
-                                    </div>
-                                  </div>
-                                );
-                              })}
-                          </div>
-                        );
-                      })}
-                    </div>
-                  );
-                })()}
 
                 {modal.ejecutar && (
                   <div className="mt-2">
