@@ -16,7 +16,10 @@ import { descargarDetalleAspersionPdf } from "@/lib/aspersionDetallePdf";
 const enKg = (c) => {
   const simbolo = (c.unidad?.simbolo || "").trim();
   const factor = /^acondicionador$/i.test((c.articulo?.nombre || "").trim()) ? { g: 0.001, gr: 0.001, mg: 0.000001 }[simbolo.toLowerCase()] : null;
-  return factor ? { cantidad: Number(c.cantidad) * factor, simbolo: "Kg" } : { cantidad: c.cantidad, simbolo: c.unidad?.simbolo || "" };
+  if (factor) return { cantidad: Number(c.cantidad) * factor, simbolo: "Kg" };
+  // Los líquidos guardados en mililitros se muestran en litros (más fácil de leer en campo: 75,7 L y no 75.708 ml).
+  if (simbolo.toLowerCase() === "ml") return { cantidad: Number(c.cantidad) / 1000, simbolo: "L" };
+  return { cantidad: c.cantidad, simbolo: c.unidad?.simbolo || "" };
 };
 
 const MEDIO_LABEL = { AVION: "Avión", DRON: "Dron" };
@@ -257,7 +260,7 @@ export default function DetalleAspersionModal({
                         )}
                       </td>
                       <td className="text-secondary">
-                        {c.unidad?.simbolo || c.unidad?.nombre || "—"}
+                        {enKg(c).simbolo || c.unidad?.nombre || "—"}
                       </td>
                       <td className="text-secondary text-end">
                         {c.cantidad != null && hectareas > 0
