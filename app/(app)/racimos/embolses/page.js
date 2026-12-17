@@ -336,6 +336,25 @@ export default function RegistrarEmbolsePage() {
                         </div>
                       );
                     })()}
+                    {!prematuro && (() => {
+                      const actual = semanas.find((s) => s.uuid === semanaEmbolseUuid);
+                      if (!actual) return null;
+                      return (
+                        <div className="small text-secondary mt-1 d-flex align-items-center gap-1">
+                          Se registrará con la cinta y semana de embolse <strong>{actual.codigo}</strong>
+                          {actual.color && (
+                            <span className="d-inline-flex align-items-center gap-1">
+                              <span
+                                className="d-inline-block rounded-circle"
+                                style={{ width: 12, height: 12, backgroundColor: COLOR_HEX[actual.color] || "#94a3b8", border: "1px solid #94a3b8" }}
+                              />
+                              {actual.color}
+                            </span>
+                          )}
+                          .
+                        </div>
+                      );
+                    })()}
                   </div>
                 </div>
               </div>
