@@ -85,38 +85,45 @@ export default function CajasMenoresPage() {
 
         {form && (
           <form className="card border-0 shadow-sm rounded-3 p-3 mb-3" onSubmit={guardar}>
-            <div className="row g-2 align-items-end">
-              <div className="col-12 col-md-3">
-                <label className="form-label small mb-1">Nombre</label>
-                <input className="form-control form-control-sm" required maxLength={120} value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} />
+            <style>{`.cm-sec{font-size:.72rem;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:#166534;border-bottom:1px solid #d1d5db;padding-bottom:.2rem;margin:0 0 .5rem}`}</style>
+            <div className="d-flex justify-content-between align-items-center mb-2">
+              <h2 className="h6 fw-semibold mb-0">{form.uuid ? `Editar caja: ${form.nombre}` : "Nueva caja menor"}</h2>
+              <div className="form-check form-switch mb-0">
+                <input className="form-check-input" type="checkbox" id="cm-activa" checked={form.estado} onChange={(e) => setForm({ ...form, estado: e.target.checked })} />
+                <label className="form-check-label small" htmlFor="cm-activa">{form.estado ? "Activa" : "Inactiva"}</label>
               </div>
-              <div className="col-12 col-md-4">
-                <label className="form-label small mb-1">Responsable</label>
-                <select className="form-select form-select-sm" required value={form.responsableUuid} onChange={(e) => setForm({ ...form, responsableUuid: e.target.value })}>
-                  <option value="">Selecciona un usuario</option>
-                  {usuarios.map((u) => (
-                    <option key={u.uuid} value={u.uuid}>{nombreUsuario(u)}</option>
-                  ))}
-                </select>
-              </div>
-              <div className="col-6 col-md-2">
-                <label className="form-label small mb-1">Monto del fondo ($)</label>
-                <input type="number" step="0.01" min="1" className="form-control form-control-sm" required value={form.montoFondo} onChange={(e) => setForm({ ...form, montoFondo: e.target.value })} />
-              </div>
-              <div className="col-12 order-md-last" style={{ maxWidth: "14rem" }}>
-                <label className="form-label small mb-1" title="Número de la primera legalización de esta caja (p. ej. para seguir la numeración que se llevaba antes)">
-                  Legalizaciones inician en N.°
-                </label>
-                <input type="number" min="1" step="1" className="form-control form-control-sm" required value={form.consecutivoInicial} onChange={(e) => setForm({ ...form, consecutivoInicial: e.target.value })} />
-              </div>
-              <div className="col-6 col-md-1 text-nowrap">
-                <div className="form-check form-switch mb-1">
-                  <input className="form-check-input" type="checkbox" id="cm-activa" checked={form.estado} onChange={(e) => setForm({ ...form, estado: e.target.checked })} />
-                  <label className="form-check-label small" htmlFor="cm-activa">Activa</label>
+            </div>
+            <div className="row g-3">
+              <div className="col-12 col-lg-6">
+                <div className="cm-sec">Datos de la caja</div>
+                <div className="row g-2">
+                  <div className="col-12">
+                    <label className="form-label small fw-medium mb-1">Nombre</label>
+                    <input className="form-control form-control-sm" required maxLength={120} value={form.nombre} onChange={(e) => setForm({ ...form, nombre: e.target.value })} />
+                  </div>
+                  <div className="col-12">
+                    <label className="form-label small fw-medium mb-1">Responsable</label>
+                    <select className="form-select form-select-sm" required value={form.responsableUuid} onChange={(e) => setForm({ ...form, responsableUuid: e.target.value })}>
+                      <option value="">Selecciona un usuario</option>
+                      {usuarios.map((u) => (
+                        <option key={u.uuid} value={u.uuid}>{nombreUsuario(u)}</option>
+                      ))}
+                    </select>
+                  </div>
+                  <div className="col-6">
+                    <label className="form-label small fw-medium mb-1">Monto del fondo ($)</label>
+                    <input type="number" step="0.01" min="1" className="form-control form-control-sm text-end" required value={form.montoFondo} onChange={(e) => setForm({ ...form, montoFondo: e.target.value })} />
+                  </div>
+                  <div className="col-6">
+                    <label className="form-label small fw-medium mb-1" title="Número de la primera legalización de esta caja (p. ej. para seguir la numeración que se llevaba antes)">
+                      Legalizaciones inician en N.°
+                    </label>
+                    <input type="number" min="1" step="1" className="form-control form-control-sm text-end" required value={form.consecutivoInicial} onChange={(e) => setForm({ ...form, consecutivoInicial: e.target.value })} />
+                  </div>
                 </div>
               </div>
-              <div className="col-12 order-md-last">
-                <label className="form-label small mb-1">Otros usuarios que manejan la caja (opcional)</label>
+              <div className="col-12 col-lg-6">
+                <div className="cm-sec">Otros usuarios que manejan la caja</div>
                 <div className="d-flex flex-wrap gap-1 align-items-center">
                   {form.usuarioUuids
                     .filter((u) => u !== form.responsableUuid)
@@ -145,10 +152,9 @@ export default function CajasMenoresPage() {
                       ))}
                   </select>
                 </div>
-                <div className="small text-secondary mt-1">El responsable es uno solo; estos usuarios también pueden registrar gastos, soportes y legalizaciones, y ven el módulo Caja menor al volver a iniciar sesión.</div>
-              </div>
-              <div className="col-12 order-md-last">
-                <label className="form-label small mb-1">Correos a los que se envía la legalización</label>
+                <div className="small text-secondary mt-1 mb-3">Opcional. También registran gastos, soportes y legalizaciones; ven el módulo al volver a iniciar sesión.</div>
+                <div className="cm-sec">Envío de legalizaciones por correo</div>
+                <label className="form-label small fw-medium mb-1">Para</label>
                 <input
                   type="text"
                   className={`form-control form-control-sm ${separarCorreos(form.correos).some((c) => !correoValido(c)) ? "is-invalid" : ""}`}
@@ -156,12 +162,12 @@ export default function CajasMenoresPage() {
                   value={form.correos}
                   onChange={(e) => setForm({ ...form, correos: e.target.value })}
                 />
-                <div className="small text-secondary mt-1">Separados por coma. El responsable y los otros usuarios de la caja van en copia.</div>
+                <div className="small text-secondary mt-1">Separados por coma. En copia van el responsable y los otros usuarios.</div>
               </div>
-              <div className="col-12 col-md-2 d-flex gap-2 justify-content-end text-nowrap">
-                <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" onClick={() => setForm(null)}>Cancelar</button>
-                <button type="submit" className="btn btn-brand btn-sm rounded-1" disabled={guardando}>{guardando ? "Guardando..." : "Guardar"}</button>
-              </div>
+            </div>
+            <div className="d-flex gap-2 justify-content-end mt-3 pt-2 border-top">
+              <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" onClick={() => setForm(null)}>Cancelar</button>
+              <button type="submit" className="btn btn-brand btn-sm rounded-1" disabled={guardando}>{guardando ? "Guardando..." : "Guardar"}</button>
             </div>
           </form>
         )}
