@@ -34,6 +34,11 @@ export default function ReporteLabores() {
   const [error, setError] = useState("");
   const [modalConfig, setModalConfig] = useState(false);
   const [visitaModalUuid, setVisitaModalUuid] = useState(null);
+  // Enlace del correo (?visita=uuid): abre directamente esa evaluación.
+  useEffect(() => {
+    const v = new URLSearchParams(window.location.search).get("visita");
+    if (v) setVisitaModalUuid(v);
+  }, []);
 
   useEffect(() => {
     apiFetch("/fincas?limit=100")
