@@ -774,7 +774,7 @@ export default function OrdenesMantenimientoPage() {
                   const secciones = [...new Set(lista.map((i) => i.seccion))];
                   return (
                     <div>
-                      <style>{`.celda-checklist{border:0;border-radius:0;height:100%;min-height:2rem;box-shadow:none;background-color:transparent}.celda-checklist:focus{box-shadow:inset 0 0 0 2px #16653480;background-color:#fff}`}</style>
+                      <style>{`select.celda-checklist{padding-left:.45rem;padding-right:1.6rem;background-position:right .35rem center}.celda-checklist{border:0;border-radius:0;height:100%;min-height:2rem;box-shadow:none;background-color:transparent}.celda-checklist:focus{box-shadow:inset 0 0 0 2px #16653480;background-color:#fff}`}</style>
                       <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 mb-2">
                         <div>
                           <div className="small fw-semibold">
@@ -823,8 +823,8 @@ export default function OrdenesMantenimientoPage() {
                                 const actual = CALIFICACIONES.find((c) => c.value === it.calificacion);
                                 return (
                                   <div key={it.key} className="row g-0 align-items-stretch mx-0" style={{ borderTop: "1px solid #8a9199" }}>
-                                    <div className="col-12 col-md-6 small px-2 py-1 d-flex align-items-center">{it.descripcion}</div>
-                                    <div className="col-5 col-md-3" style={{ borderLeft: "1px solid #8a9199" }}>
+                                    <div className="col-12 col-md small px-2 py-1 d-flex align-items-center">{it.descripcion}</div>
+                                    <div className="col-auto" style={{ borderLeft: "1px solid #8a9199", width: "9.25rem" }}>
                                     <select
                                       className="form-select form-select-sm celda-checklist"
                                       style={{ color: actual?.color, backgroundColor: actual?.bg || "transparent", fontWeight: actual ? 600 : 400 }}
@@ -839,7 +839,7 @@ export default function OrdenesMantenimientoPage() {
                                       ))}
                                     </select>
                                     </div>
-                                    <div className="col-7 col-md-3" style={{ borderLeft: "1px solid #8a9199" }}>
+                                    <div className="col col-md-3" style={{ borderLeft: "1px solid #8a9199" }}>
                                     <input
                                       type="text"
                                       maxLength={3000}
