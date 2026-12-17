@@ -61,6 +61,21 @@ const vacio = () => ({
   fechaInicio: "",
   recibidoPor: "",
 });
+// Borrador del «Registrar mantenimiento realizado» en el navegador: si se cierra la pestaña, se apaga el equipo o se va la luz,
+// al volver a abrir el formulario se recupera lo escrito (los archivos de evidencia no se pueden guardar y hay que elegirlos de nuevo).
+const CLAVE_BORRADOR = "corbana:borrador-mantenimiento-realizado";
+const leerBorrador = () => {
+  try {
+    return JSON.parse(localStorage.getItem(CLAVE_BORRADOR) || "null");
+  } catch {
+    return null;
+  }
+};
+const borrarBorrador = () => {
+  try {
+    localStorage.removeItem(CLAVE_BORRADOR);
+  } catch {}
+};
 const num = (v) => Number(String(v ?? "").replace(",", ".")) || 0;
 
 // Órdenes de trabajo de mantenimiento: repuestos (salen del inventario al cerrar), mano de obra y servicios externos. Al cerrar, la
@@ -169,6 +184,20 @@ export default function OrdenesMantenimientoPage() {
     };
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modal?.ejecutar, plantillaUuid]);
+  // Guarda el borrador mientras se escribe (solo al registrar un mantenimiento nuevo ya hecho).
+  useEffect(() => {
+    if (!modal?.borrador) return; // solo el registro abierto desde «Nueva orden» (no el que viene de un plan)
+    const t = setTimeout(() => {
+      try {
+        localStorage.setItem(
+          CLAVE_BORRADOR,
+          JSON.stringify({ guardadoEn: new Date().toISOString(), form: modal.form, checklist: modal.checklist || null, checklistDe: modal.checklistDe || "", checklistNombre: modal.checklistNombre || "" }),
+        );
+      } catch {}
+    }, 400);
+    return () => clearTimeout(t);
+  }, [modal?.borrador, modal?.form, modal?.checklist, modal?.checklistDe, modal?.checklistNombre]);
+
   const setItemChecklist = (key, patch) => setModal((m) => ({ ...m, checklist: m.checklist.map((i) => (i.key === key ? { ...i, ...patch } : i)) }));
 
   function cambiarFiltro(patch) {
@@ -185,9 +214,12 @@ export default function OrdenesMantenimientoPage() {
     setNuevoProveedor(null);
     if (!orden) {
       const almacenUuid = almacenes.length === 1 ? almacenes[0].uuid : "";
+      const borrador = ejecutar ? leerBorrador() : null;
       setModal(
         ejecutar
-          ? { editing: null, ejecutar: true, evidencias: [], form: { ...vacio(), tipo: "CORRECTIVO", lecturaKm: "", lecturaHoras: "", almacenUuid } }
+          ? borrador?.form
+            ? { editing: null, ejecutar: true, borrador: true, evidencias: [], borradorRecuperado: borrador.guardadoEn, form: { ...vacio(), ...borrador.form }, checklist: borrador.checklist || null, checklistDe: borrador.checklistDe || "", checklistNombre: borrador.checklistNombre || "" }
+            : { editing: null, ejecutar: true, borrador: true, evidencias: [], form: { ...vacio(), tipo: "CORRECTIVO", lecturaKm: "", lecturaHoras: "", almacenUuid } }
           : { editing: null, form: { ...vacio(), almacenUuid } },
       );
       return;
@@ -352,6 +384,7 @@ export default function OrdenesMantenimientoPage() {
         }
       } else if (modal.editing) await apiFetch(`/inventarios/ordenes-mantenimiento/${modal.editing.uuid}`, { method: "PUT", body: JSON.stringify(body) });
       else await apiFetch("/inventarios/ordenes-mantenimiento", { method: "POST", body: JSON.stringify(body) });
+      if (modal.borrador) borrarBorrador();
       setModal(null);
       load();
     } catch (err) {
@@ -643,6 +676,23 @@ export default function OrdenesMantenimientoPage() {
             {modal.editing && tabOrden === "checklist" && <OrdenChecklist ordenUuid={modal.editing.uuid} cerrada={!editable} onCambio={() => setModal((m) => ({ ...m, refrescar: (m.refrescar || 0) + 1 }))} />}
             {modal.editing && tabOrden === "hallazgos" && <OrdenHallazgos ordenUuid={modal.editing.uuid} refrescar={modal.refrescar || 0} />}
             {modal.editing && tabOrden === "servicio" && <OrdenServicio ordenUuid={modal.editing.uuid} />}
+            {modal.ejecutar && modal.borradorRecuperado && (
+              <div className="alert alert-info py-2 small d-flex flex-wrap justify-content-between align-items-center gap-2">
+                <span>
+                  Se recuperó lo que llevabas escrito ({new Date(modal.borradorRecuperado).toLocaleString("es-CO", { dateStyle: "medium", timeStyle: "short" })}). Vuelve a elegir los archivos de evidencia.
+                </span>
+                <button
+                  type="button"
+                  className="btn btn-link btn-sm p-0 text-decoration-none text-danger"
+                  onClick={() => {
+                    borrarBorrador();
+                    abrir(null, true);
+                  }}
+                >
+                  Descartar y empezar de nuevo
+                </button>
+              </div>
+            )}
             <form onSubmit={guardar} style={tabOrden !== "general" ? { display: "none" } : undefined}>
               <fieldset disabled={!editable}>
                 <div className="row g-2 mb-2">
