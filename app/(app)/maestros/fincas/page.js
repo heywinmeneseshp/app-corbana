@@ -675,6 +675,8 @@ function LotesModal({ finca, onClose }) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [aviso, setAviso] = useState("");
+  const [manejos, setManejos] = useState({}); // loteUuid -> { organico, desde, historial }
+  const [cambiandoManejo, setCambiandoManejo] = useState(null); // loteUuid en proceso
   const [eventos, setEventos] = useState([]); // todas las actualizaciones de área de la finca (semana desc, último primero)
   const [valores, setValores] = useState({}); // `${loteUuid}|total|produccion` -> string
   const [base, setBase] = useState({}); // valores originales de la semana elegida (para detectar cambios)
@@ -738,11 +740,13 @@ function LotesModal({ finca, onClose }) {
     setError("");
     try {
       const incluirParam = esAdmin && mostrarOcultos ? "&incluirEliminados=true" : "";
-      const [{ items }, historial, semanasRes] = await Promise.all([
+      const [{ items }, historial, semanasRes, listaManejos] = await Promise.all([
         apiFetch(`/fincas/${finca.uuid}/lotes?limit=100${incluirParam}`),
         apiFetch(`/fincas/${finca.uuid}/lotes/area-historial?limit=1000`),
         semanas.length ? Promise.resolve(null) : apiFetch(`/semanas?limit=100&anio=${new Date().getFullYear()}`),
+        apiFetch(`/lotes/manejo?fincaUuid=${finca.uuid}`),
       ]);
+      setManejos(Object.fromEntries(listaManejos.map((m) => [m.loteUuid, m])));
       let lista = semanas;
       if (semanasRes) {
         const hoy = new Date().toLocaleDateString("sv-SE", { timeZone: "America/Bogota" });
@@ -847,6 +851,25 @@ function LotesModal({ finca, onClose }) {
       setError(err.message);
     } finally {
       setGuardando(false);
+    }
+  }
+
+  // Orgánico / convencional: solo cambia los racimos que se embolsen de ahí en adelante; la API decide desde qué semana rige.
+  async function handleManejo(lote) {
+    const organico = !manejos[lote.uuid]?.organico;
+    const clase = organico ? "orgánico" : "convencional";
+    if (!confirm(`¿Marcar el lote ${lote.nombre} como ${clase}? Los racimos ya embolsados no cambian: solo serán ${clase === "orgánico" ? "orgánicos" : "convencionales"} los de las próximas cintas.`)) return;
+    setError("");
+    setAviso("");
+    setCambiandoManejo(lote.uuid);
+    try {
+      const res = await apiFetch(`/lotes/${lote.uuid}/manejo`, { method: "POST", body: JSON.stringify({ organico }) });
+      setManejos((prev) => ({ ...prev, [lote.uuid]: res }));
+      setAviso(`Lote ${lote.nombre}: ${clase} para los embolses desde la semana ${res.rigeDesde}.`);
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setCambiandoManejo(null);
     }
   }
 
@@ -1251,6 +1274,22 @@ function LotesModal({ finca, onClose }) {
                                     <FiTrash2 size={14} />
                                   </button>
                                 </>
+                              )}
+                              {!oculto && (
+                                <button
+                                  type="button"
+                                  className="btn btn-link btn-sm p-0 text-decoration-none small"
+                                  style={{ color: manejos[l.uuid]?.organico ? "#166534" : "#64748b", fontWeight: manejos[l.uuid]?.organico ? 600 : 400 }}
+                                  disabled={!puedeEditar || cambiandoManejo === l.uuid}
+                                  title={
+                                    (manejos[l.uuid]?.historial?.length
+                                      ? manejos[l.uuid].historial.map((h) => `${h.organico ? "Orgánico" : "Convencional"} desde ${h.desde}`).join(" · ")
+                                      : "Convencional desde siempre") + (puedeEditar ? ". Clic para cambiarlo (no afecta los racimos ya embolsados)" : "")
+                                  }
+                                  onClick={() => handleManejo(l)}
+                                >
+                                  {manejos[l.uuid]?.organico ? "Orgánico" : "Convencional"}
+                                </button>
                               )}
                               {oculto && !l.deletedAt && puedeEditar && (
                                 <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none small" onClick={() => handleMostrar(l)}>

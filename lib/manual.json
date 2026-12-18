@@ -1,5 +1,5 @@
 {
- "generado": "2026-12-17",
+ "generado": "2026-12-18",
  "pdf": "/manuales/manual-corbana.pdf",
  "novedades": {
   "fecha": "Diciembre de 2026",
@@ -158,6 +158,7 @@
        "items": [
         "En cada finca, el botón de lotes muestra sus lotes con área bruta, en producción y de fumigación.",
         "«Actualizar áreas» cambia el área en producción desde una semana; queda el histórico de áreas.",
+        "Junto a cada lote dice «Orgánico» o «Convencional»: haz clic para cambiarlo. El cambio rige desde la semana actual o, si el lote ya tiene embolses de esa cinta, desde la siguiente. Los racimos ya embolsados no cambian.",
         "«Importar KMZ» carga los polígonos (plot) de los lotes desde Google Earth."
        ]
       },
@@ -485,7 +486,8 @@
        "items": [
         "Cada columna es una cinta (semana de embolse); las filas son embolsado, repicado, recusado y procesado, con recobros, aprovechamiento y saldo.",
         "Despliega cada concepto para verlo por lote. «Ver porcentajes» muestra los valores en %.",
-        "Saldo negativo aparece en rojo."
+        "Saldo negativo aparece en rojo.",
+        "Si hay lotes orgánicos, el saldo se separa en orgánico y convencional según cómo estaba el lote en la semana de embolse de la cinta."
        ]
       }
      ]
@@ -1450,6 +1452,10 @@
       {
        "titulo": "Cómo usarlo",
        "texto": "Filtra por finca y semana; «Ver por lotes» desglosa. Haz clic en una finca para filtrar toda la página."
+      },
+      {
+       "titulo": "Orgánico",
+       "texto": "Si hay lotes orgánicos, una línea punteada muestra los racimos orgánicos de cada semana (ya incluidos en el total). Los lotes se marcan en Maestros → Fincas → Lotes."
       }
      ]
     },

@@ -29,7 +29,11 @@ import SemanaAutocomplete from "@/components/SemanaAutocomplete";
 import { COLOR_HEX } from "@/lib/semanaColor";
 import useLeyendaSolo from "@/lib/useLeyendaSolo";
 
+const ORGANICO_COLORS = ["#9333ea", "#0d9488", "#be185d", "#1e3a8a", "#92400e", "#334155"];
 const YEAR_COLORS = ["#16a34a", "#2563eb", "#d97706", "#dc2626", "#7c3aed", "#0891b2"];
+// Línea aparte con la parte orgánica (racimos de cintas embolsadas con el lote marcado como orgánico). Va incluida en el total.
+const claveOrganico = (anio) => `${anio} orgánico`;
+const tieneOrganico = (puntos) => puntos.some((p) => p.organico != null);
 const SERIE_COLORS = ["#16a34a", "#2563eb", "#d97706", "#dc2626", "#7c3aed", "#0891b2", "#be185d", "#65a30d"];
 
 function pivotData(anios, campo = "totalEmbolsado") {
@@ -45,6 +49,7 @@ function pivotData(anios, campo = "totalEmbolsado") {
     for (const a of anios) {
       const p = a.puntos.find((p) => p.numeroSemana === semana);
       point[String(a.anio)] = p ? p[campo] ?? null : null;
+      if (campo === "totalEmbolsado") point[claveOrganico(a.anio)] = p?.organico ?? null;
     }
     return point;
   });
@@ -80,7 +85,7 @@ function pivotSeries(seriesData, campo = "totalEmbolsado") {
   for (const { serie, puntos } of seriesData) {
     for (const p of puntos) {
       if (!porSemana.has(p.numeroSemana)) porSemana.set(p.numeroSemana, { numeroSemana: p.numeroSemana });
-      porSemana.get(p.numeroSemana)[serie.key] = p[campo] ?? null;
+      porSemana.get(p.numeroSemana)[serie.key] = p[serie.campo || campo] ?? null;
     }
   }
   return [...porSemana.values()].sort((a, b) => a.numeroSemana - b.numeroSemana);
@@ -360,11 +365,11 @@ export default function GraficoMovimientoAnual({
     const out = [];
     for (const { objetivo, res } of seriesResultado) {
       for (const a of res.anios) {
-        out.push({
-          key: `${objetivo.tipo}-${objetivo.uuid}-${a.anio}`,
-          label: aniosDistintos.size > 1 ? `${objetivo.nombre} ${a.anio}` : objetivo.nombre,
-          puntos: a.anio === anioActual ? recortarUltimas(a.puntos, nExcluir) : a.puntos,
-        });
+        const key = `${objetivo.tipo}-${objetivo.uuid}-${a.anio}`;
+        const label = aniosDistintos.size > 1 ? `${objetivo.nombre} ${a.anio}` : objetivo.nombre;
+        const puntos = a.anio === anioActual ? recortarUltimas(a.puntos, nExcluir) : a.puntos;
+        out.push({ key, label, puntos });
+        if (tieneOrganico(puntos)) out.push({ key: `${key}-organico`, label: `${label} — orgánico`, puntos, campo: "organico" });
       }
     }
     return out;
@@ -375,7 +380,7 @@ export default function GraficoMovimientoAnual({
     [seriesResultado, seriesList],
   );
   const chartDataComparacionPorHa = useMemo(
-    () => pivotSeries(seriesResultado ? seriesList.map((s) => ({ serie: s, puntos: s.puntos })) : [], "porHectarea"),
+    () => pivotSeries(seriesResultado ? seriesList.filter((s) => !s.campo).map((s) => ({ serie: s, puntos: s.puntos })) : [], "porHectarea"),
     [seriesResultado, seriesList],
   );
 
@@ -537,8 +542,29 @@ export default function GraficoMovimientoAnual({
                       />
                     );
                   })}
+                  {aniosVista.map((a, i) =>
+                    tieneOrganico(a.puntos) ? (
+                      <Line
+                        hide={ley.oculta("g0", claveOrganico(a.anio))}
+                        key={claveOrganico(a.anio)}
+                        type="monotone"
+                        dataKey={claveOrganico(a.anio)}
+                        stroke={ORGANICO_COLORS[i % ORGANICO_COLORS.length]}
+                        strokeWidth={2}
+                        strokeDasharray="6 4"
+                        dot={{ r: 3 }}
+                        connectNulls={false}
+                      />
+                    ) : null,
+                  )}
                 </LineChart>
               </ResponsiveContainer>
+              {aniosVista.some((a) => tieneOrganico(a.puntos)) && (
+                <p className="text-secondary small mb-2">
+                  La línea punteada es la parte orgánica; ya está incluida en el total.{" "}
+                  {aniosVista.filter((a) => tieneOrganico(a.puntos)).map((a) => `Orgánico ${a.anio}: ${a.puntos.reduce((t, p) => t + (p.organico || 0), 0).toLocaleString("es")}`).join(" · ")}
+                </p>
+              )}
               <RangoSemanasSlider value={rangoSemanas} onChange={setRangoSemanas} excluirUltimas={excluirUltimas} onExcluirChange={setExcluirUltimas} anioExcluir={anioActual} />
             </CollapsibleCard>
 
@@ -817,6 +843,7 @@ export default function GraficoMovimientoAnual({
                     name={serie.label}
                     stroke={SERIE_COLORS[i % SERIE_COLORS.length]}
                     strokeWidth={2}
+                    strokeDasharray={serie.campo ? "6 4" : undefined}
                     dot={{ r: 2 }}
                     connectNulls={false}
                   />
@@ -836,7 +863,7 @@ export default function GraficoMovimientoAnual({
                 <YAxis tick={{ fontSize: 11 }} width={50} domain={dominioAjustado} />
                 <Tooltip formatter={(v, nombre) => [v === null || v === undefined ? "—" : `${Number(v).toLocaleString("es", { maximumFractionDigits: 2 })} / ha`, nombre]} labelFormatter={(l) => `Semana ${l}`} />
                 <Legend onClick={(o, _i, e) => ley.click("g4", o, e)} wrapperStyle={{ fontSize: "0.75rem" }} />
-                {seriesList.map((serie, i) => (
+                {seriesList.map((serie, i) => serie.campo ? null : (
                   <Line hide={ley.oculta("g4", serie.key)} key={serie.key} type="monotone" dataKey={serie.key} name={serie.label} stroke={SERIE_COLORS[i % SERIE_COLORS.length]} strokeWidth={2} dot={{ r: 2 }} connectNulls={false} />
                 ))}
               </LineChart>

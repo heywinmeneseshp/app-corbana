@@ -94,6 +94,7 @@ MODULOS = [
             ("Lotes y áreas", [
                 "En cada finca, el botón de lotes muestra sus lotes con área bruta, en producción y de fumigación.",
                 "«Actualizar áreas» cambia el área en producción desde una semana; queda el histórico de áreas.",
+                "Junto a cada lote dice «Orgánico» o «Convencional»: haz clic para cambiarlo. El cambio rige desde la semana actual o, si el lote ya tiene embolses de esa cinta, desde la siguiente. Los racimos ya embolsados no cambian.",
                 "«Importar KMZ» carga los polígonos (plot) de los lotes desde Google Earth.",
             ]),
             ("Sincronización con Logística", "Trae o actualiza las fincas desde el sistema de Logística."),
@@ -220,6 +221,7 @@ MODULOS = [
                 "Cada columna es una cinta (semana de embolse); las filas son embolsado, repicado, recusado y procesado, con recobros, aprovechamiento y saldo.",
                 "Despliega cada concepto para verlo por lote. «Ver porcentajes» muestra los valores en %.",
                 "Saldo negativo aparece en rojo.",
+                "Si hay lotes orgánicos, el saldo se separa en orgánico y convencional según cómo estaba el lote en la semana de embolse de la cinta.",
             ]),
         ]),
         ("/racimos/liquidacion", "Liquidación de semanas", "Cierra (liquida) las semanas de una finca para que no se modifiquen.", [
@@ -555,6 +557,7 @@ MODULOS = [
         ("/reportes/hectareas", "Hectáreas", "Hectáreas en producción, embolses por hectárea y cajas por hectárea, por semana.", []),
         ("/reportes/grafico-embolses", "Gráfico de embolses", "Racimos embolsados por semana, comparado entre años.", [
             ("Cómo usarlo", "Filtra por finca y semana; «Ver por lotes» desglosa. Haz clic en una finca para filtrar toda la página."),
+            ("Orgánico", "Si hay lotes orgánicos, una línea punteada muestra los racimos orgánicos de cada semana (ya incluidos en el total). Los lotes se marcan en Maestros → Fincas → Lotes."),
         ]),
         ("/reportes/grafico-repiques", "Gráfico de repiques", "Racimos repicados por semana, por motivo y por edad.", [
             ("Cómo usarlo", "Clic en un motivo para filtrar por él (Ctrl+clic para varios). «Comparación» compara selecciones."),

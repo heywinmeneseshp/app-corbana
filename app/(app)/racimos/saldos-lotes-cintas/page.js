@@ -67,6 +67,15 @@ export default function SaldosLotesCintasPage() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [fincaUuid, anio, semanas]);
 
+  // Parte orgánica y convencional del saldo (solo si hay lotes orgánicos en las cintas mostradas).
+  const filasManejo = data?.hayOrganico
+    ? [
+        { label: "Saldo orgánico", color: "#166534", valor: (col) => col.saldoOrganico },
+        { label: "Saldo convencional", color: "#475569", valor: (col) => col.saldo - col.saldoOrganico },
+      ]
+    : [];
+  const sumar = (fila) => data.cohortes.reduce((t, col) => t + fila.valor(col), 0);
+
   const totAncho = 120 + (data?.cohortes?.length || 0) * 68;
 
   function valorClase(valor) {
@@ -138,6 +147,15 @@ export default function SaldosLotesCintasPage() {
         });
         rowIdx++;
       });
+
+      for (const fila of filasManejo) {
+        sheet.getCell(rowIdx, 1).value = fila.label;
+        sheet.getCell(rowIdx, 1).font = { bold: true };
+        data.cohortes.forEach((col, i) => {
+          sheet.getCell(rowIdx, 2 + i).value = fila.valor(col);
+        });
+        rowIdx++;
+      }
 
       sheet.getCell(rowIdx, 1).value = "Saldo Final";
       sheet.getCell(rowIdx, 1).font = { bold: true };
@@ -304,6 +322,19 @@ export default function SaldosLotesCintasPage() {
               )}
             </div>
 
+            {filasManejo.length > 0 && (
+              <p className="small mb-2">
+                Inventario en estas cintas:{" "}
+                {filasManejo.map((fila, i) => (
+                  <span key={fila.label}>
+                    {i > 0 && " · "}
+                    {fila.label.replace("Saldo ", "")} <strong style={{ color: fila.color }}>{sumar(fila).toLocaleString("es")}</strong>
+                  </span>
+                ))}{" "}
+                racimos. {data.finca && "Las celdas en verde claro son las cintas orgánicas de cada lote."}
+              </p>
+            )}
+
             <div className="card border-0 shadow-sm rounded-4 p-0 overflow-auto">
               <div style={{ minWidth: totAncho + "px" }}>
                 <table className="table table-bordered mb-0 align-middle" style={{ fontSize: "0.8125rem" }}>
@@ -400,11 +431,29 @@ export default function SaldosLotesCintasPage() {
                         {data.cohortes.map((col) => {
                           const val = lote.saldos[col.semanaUuid] || 0;
                           return (
-                            <td key={col.semanaUuid} className={`text-center ${saldoClase(val)}`}>
+                            <td
+                              key={col.semanaUuid}
+                              className={`text-center ${saldoClase(val)}`}
+                              style={lote.cintasOrganicas?.includes(col.semanaUuid) ? { backgroundColor: "#dcfce7" } : undefined}
+                              title={lote.cintasOrganicas?.includes(col.semanaUuid) ? "Orgánico" : undefined}
+                            >
                               {formato(val, col.totalEmbolsado)}
                             </td>
                           );
                         })}
+                      </tr>
+                    ))}
+
+                    {filasManejo.map((fila, i) => (
+                      <tr key={fila.label} style={i === 0 ? { borderTop: "2px solid #94a3b8" } : undefined}>
+                        <td className="sticky-col fw-semibold bg-white" style={{ left: 0, zIndex: 2, color: fila.color }}>
+                          {fila.label}
+                        </td>
+                        {data.cohortes.map((col) => (
+                          <td key={col.semanaUuid} className={`text-center ${saldoClase(fila.valor(col))}`}>
+                            {formato(fila.valor(col), col.totalEmbolsado)}
+                          </td>
+                        ))}
                       </tr>
                     ))}
 
