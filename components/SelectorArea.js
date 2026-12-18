@@ -171,8 +171,12 @@ const GRAFICOS = {
 
 const CSS = `
 /* Las filas se reparten el alto disponible (align-content: stretch) para que las tarjetas llenen la pantalla. */
-.sa-grid { width: 100%; max-width: 1180px; margin: 0 auto; flex: 1 1 auto; min-height: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: stretch; gap: 20px; }
-.sa-grid > .sa-card { flex: 0 0 calc((100% - 40px) / 3); }
+.sa-cont { container-type: inline-size; }
+.sa-grid { width: 100%; max-width: 1800px; margin: 0 auto; flex: 1 1 auto; min-height: 0; display: flex; flex-wrap: wrap; justify-content: center; align-content: stretch; gap: 20px; }
+.sa-grid > .sa-card { flex: 0 0 calc((100% - 40px) / 3 - .1px); }
+/* Según el ancho libre (sin el menú) caben más tarjetas por fila; --c4 y --c5 dependen de cuántas secciones hay, para que las filas queden parejas. */
+@container (min-width: 1040px) { .sa-grid > .sa-card { flex-basis: calc((100% - (var(--c4) - 1) * 20px) / var(--c4) - .1px); } }
+@container (min-width: 1300px) { .sa-grid > .sa-card { flex-basis: calc((100% - (var(--c5) - 1) * 20px) / var(--c5) - .1px); } }
 .sa-card { --ac: #16a34a; --ac2: #4ade80; --acbg: rgba(22,163,74,.09); position: relative; background: #fff; border: 1px solid #e5e7eb; border-radius: 8px;
   box-shadow: 0 2px 6px rgba(15,23,42,.06); padding: 28px 22px 24px; min-height: 150px; display: flex; flex-direction: column; align-items: flex-start;
   text-align: left; cursor: pointer; overflow: hidden; width: 100%;
@@ -249,6 +253,8 @@ export default function SelectorArea({ children = null }) {
   const secciones = areasVisibles();
   // Sin ninguna sección no hay qué elegir: las páginas comunes (perfil, PQR) se abren igual.
   if (secciones.length === 0 && pathname !== "/") return children ?? null;
+  // Dos filas parejas en pantalla ancha: entre 3 y 5 tarjetas por fila.
+  const columnas = secciones.length === 4 ? 4 : Math.min(5, Math.max(3, Math.ceil(secciones.length / 2)));
   const elegir = (key) => {
     setArea(key);
     const area = areaPorKey(key);
@@ -258,8 +264,8 @@ export default function SelectorArea({ children = null }) {
   return (
     <div className="d-flex flex-column" style={{ background: "#f4f6f5", height: "100%", overflowY: "auto" }}>
       <style>{CSS}</style>
-      <div className="px-2 py-3 px-md-4 py-md-4 flex-grow-1 d-flex flex-column" style={{ minHeight: 0 }}>
-        <div className="sa-grid" aria-label="Secciones del sistema">
+      <div className="sa-cont px-2 py-3 px-md-4 py-md-4 flex-grow-1 d-flex flex-column" style={{ minHeight: 0 }}>
+        <div className="sa-grid" style={{ "--c4": Math.min(columnas, 4), "--c5": columnas }} aria-label="Secciones del sistema">
           {secciones.length === 0 && (
             <p className="text-secondary text-center w-100 my-auto">Todavía no tienes módulos asignados. Pídele a un administrador que te dé acceso.</p>
           )}
