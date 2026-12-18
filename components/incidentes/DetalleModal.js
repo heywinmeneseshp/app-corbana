@@ -146,11 +146,12 @@ export default function DetalleModal({ uuid, aviso, opciones, onClose, onCambio,
             <Dato rotulo="Lugar">{d.lugar}</Dato>
             <Dato rotulo="Reportó">{`${d.usuario?.nombre || "—"} · ${fechaHora(d.creadoEn)}`}</Dato>
             <Dato rotulo="Equipo">{d.equipo && `${d.equipo.codigo} · ${d.equipo.nombre}${d.equipoDetalle ? ` (${d.equipoDetalle})` : ""}`}</Dato>
+            <Dato rotulo="En copia" ancho="col-12 col-md-6">{d.copias.map((u) => u.nombre).join(", ")}</Dato>
             <Dato rotulo="Qué pasó" ancho="col-12">{d.descripcion}</Dato>
             <Dato rotulo="Personas involucradas y testigos" ancho="col-12 col-md-6">{d.personas}</Dato>
             <Dato rotulo="Daños" ancho="col-12 col-md-6">{d.danos}</Dato>
             <Dato rotulo="Qué se hizo en el momento" ancho="col-12 col-md-6">{d.atencionInmediata}</Dato>
-            <Dato rotulo="Lesionados" ancho="col-12 col-md-6">{d.hayLesionados ? (d.reservado ? "Sí (reservado)" : d.lesionados || "Sí") : "No se reportaron"}</Dato>
+            <Dato rotulo="Lesionados" ancho="col-12 col-md-6">{d.hayLesionados ? (d.lesionadosReservado ? "Sí (detalle reservado)" : d.lesionados || "Sí") : "No se reportaron"}</Dato>
           </div>
 
           {d.equipo && (

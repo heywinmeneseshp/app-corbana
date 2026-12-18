@@ -5,6 +5,7 @@ import { FiSend, FiX } from "react-icons/fi";
 import { apiFetch, apiFetchFormData } from "@/lib/api";
 import ModalShell from "@/components/ModalShell";
 import HoraMilitar from "@/components/HoraMilitar";
+import CopiasUsuarios from "./CopiasUsuarios";
 import { BotonArchivos, GRAVEDADES, MAX_ARCHIVOS, TIPOS, formularioArchivos } from "./comunes";
 
 const hoy = () => new Date().toLocaleDateString("en-CA");
@@ -25,6 +26,7 @@ const inicial = (d) => ({
   atencionInmediata: d?.atencionInmediata || "",
   equipoUuid: d?.equipo?.uuid || "",
   equipoFueraServicio: d?.equipoFueraServicio || false,
+  copiasUuids: (d?.copias || []).map((u) => u.uuid),
 });
 
 // Agrega a la lista la opción ya guardada si no viene (equipo dado de baja, finca fuera del alcance...).
@@ -143,7 +145,7 @@ export default function ReporteModal({ incidente, opciones, onClose, onGuardado 
             {form.hayLesionados && (
               <div className="mt-1">
                 <textarea className="form-control form-control-sm" aria-label="Lesionados" maxLength={3000} rows={2} placeholder="Quién, qué lesión tuvo y a dónde se remitió" {...campo("lesionados")} />
-                <div className="form-text mt-0">Dato reservado: lo ven solo tú, quien investiga y quien gestiona los incidentes.</div>
+                <div className="form-text mt-0">Dato reservado: lo ven solo quien reporta, quien investiga y quien gestiona los incidentes; los usuarios en copia no.</div>
               </div>
             )}
           </div>
@@ -163,6 +165,10 @@ export default function ReporteModal({ incidente, opciones, onClose, onGuardado 
               </div>
             </div>
           )}
+
+          <div className="col-12">
+            <CopiasUsuarios usuarios={opciones.usuarios} actuales={incidente?.copias || []} value={form.copiasUuids} onChange={(copiasUuids) => poner({ copiasUuids })} />
+          </div>
 
           <div className="col-12">
             <BotonArchivos onElegir={(n) => setArchivos((a) => [...a, ...n].slice(0, MAX_ARCHIVOS))} disabled={archivos.length >= MAX_ARCHIVOS} texto="Adjuntar fotos, videos o documentos" />

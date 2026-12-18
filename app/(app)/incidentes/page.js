@@ -9,8 +9,8 @@ import { ESTADOS, Etiqueta, GRAVEDADES, TIPOS, fecha, tipoTexto } from "@/compon
 import ReporteModal from "@/components/incidentes/ReporteModal";
 import DetalleModal from "@/components/incidentes/DetalleModal";
 
-// Incidentes y accidentes: todos los usuarios reportan y ven los suyos (y los que investigan o donde tienen una acción).
-// Quien tiene el permiso «Ver, investigar y cerrar todos los incidentes» ve además la pestaña «Todos».
+// Incidentes y accidentes: todos los usuarios reportan y ven los suyos (y los que investigan, donde tienen una acción o están en copia).
+// La pestaña «Todos» sale con el permiso «Ver todos los incidentes» o el de investigarlos y cerrarlos.
 const SIN_FILTROS = { buscar: "", tipo: "", gravedad: "", estado: "", desde: "", hasta: "" };
 
 export default function IncidentesPage() {
@@ -28,7 +28,7 @@ export default function IncidentesPage() {
     apiFetch("/incidentes/opciones")
       .then((o) => {
         setOpciones(o);
-        if (o.esGestor) setVista("todos");
+        if (o.veTodos) setVista("todos");
       })
       .catch((e) => {
         setError(e.message);
@@ -80,7 +80,7 @@ export default function IncidentesPage() {
         </button>
       </div>
 
-      {opciones?.esGestor && (
+      {opciones?.veTodos && (
         <ul className="nav nav-tabs mb-3 small">
           {[
             ["todos", "Todos"],
