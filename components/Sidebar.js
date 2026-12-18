@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from "react";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
-import { FiDollarSign, FiAward, FiCloud, FiHome, FiBarChart2, FiChevronRight, FiChevronLeft, FiChevronsRight, FiUsers, FiMap, FiPackage, FiDroplet, FiSearch, FiX, FiDatabase } from "react-icons/fi";
+import { FiDollarSign, FiAward, FiCloud, FiHome, FiBarChart2, FiChevronRight, FiChevronLeft, FiChevronsRight, FiUsers, FiMap, FiMessageSquare, FiPackage, FiDroplet, FiSearch, FiX, FiDatabase } from "react-icons/fi";
 import { GiCargoShip } from "react-icons/gi";
 import { useMarca } from "@/lib/marca";
 import AppLogo from "@/components/AppLogo";
@@ -11,7 +11,7 @@ import { EVENTO_MENU_MOVIL, useEsMovil } from "@/lib/menuMovil";
 import { areasVisibles, EVENTO_AREA, NAV_COMUNES, areaPorKey, conInicio, entradaDe, getArea, pedirArea, setArea } from "@/lib/areas";
 import { NAV, permisosMenu } from "@/lib/navegacion";
 
-const ICONO_AREA = { sanidad: FiDroplet, inventarios: FiPackage, fincas: FiMap, comercializadora: GiCargoShip, rrhh: FiUsers, clima: FiCloud, reportes: FiBarChart2, maestros: FiDatabase, cajaMenor: FiDollarSign, certificaciones: FiAward };
+const ICONO_AREA = { sanidad: FiDroplet, inventarios: FiPackage, fincas: FiMap, comercializadora: GiCargoShip, rrhh: FiUsers, clima: FiCloud, reportes: FiBarChart2, maestros: FiDatabase, cajaMenor: FiDollarSign, certificaciones: FiAward, atencion: FiMessageSquare };
 
 const TOP_LEVEL_LINK_HREFS = NAV.filter((e) => e.type === "link").map((e) => e.href);
 
@@ -151,7 +151,7 @@ export default function Sidebar() {
   const secciones = useMemo(() => {
     if (!perms) return [];
     // Configuración solo en la pantalla de secciones (sin sección elegida). Sin sección elegida el menú solo lleva las secciones y Configuración (Mi perfil y Cerrar sesión van en el banner superior).
-    const enArea = (entry) => buscandoTodo || (area ? area.nav.includes(entry.key) || (NAV_COMUNES.includes(entry.key) && entry.key !== "configuracion" && !(area.sinMaestros && entry.key === "maestros")) : entry.key === "configuracion" || (["incidentes", "pqr"].includes(entry.key) && areasVisibles().length === 0));
+    const enArea = (entry) => buscandoTodo || (area ? area.nav.includes(entry.key) || (NAV_COMUNES.includes(entry.key) && entry.key !== "configuracion" && !(area.sinMaestros && entry.key === "maestros")) : entry.key === "configuracion");
     // Secciones con `ordenNav`: el menú sigue el orden de area.nav (no el de NAV).
     const enOrden = (lista) =>
       area?.ordenNav && !buscandoTodo ? [...lista].sort((a, b) => (area.nav.indexOf(a.key) + 1 || 999) - (area.nav.indexOf(b.key) + 1 || 999)) : lista;

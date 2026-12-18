@@ -7,7 +7,7 @@ NOVEDADES = {
     "fecha": "Diciembre de 2026",
     "secciones": [
         ("Secciones de trabajo (web)", [
-            "Al entrar a la web eliges la sección con la que vas a trabajar: Sanidad Vegetal, Inventarios y Equipos, Fincas, Comercializadora, Gestión de personal, Clima o Reportes.",
+            "Al entrar a la web eliges la sección con la que vas a trabajar: Sanidad Vegetal, Inventarios y Equipos, Fincas, Comercializadora, Gestión de personal, Incidentes y PQR, Clima o Reportes.",
             "El menú muestra solo los módulos de esa sección; Maestros y Configuración se ven siempre.",
             "Para cambiar de sección usa el botón «Cambiar» arriba en el menú. Cada vez que abres la web se vuelve a preguntar.",
         ]),
@@ -444,7 +444,7 @@ MODULOS = [
     ("Incidentes y accidentes", [
         ("/incidentes", "Incidentes y accidentes", "Reporte, investigación y seguimiento de accidentes de trabajo, incidentes, daños a equipos, casos ambientales y robos.", [
             ("Quién lo usa", [
-                "Todos los usuarios ven «Incidentes y accidentes» en el menú, en cualquier sección, y pueden reportar.",
+                "Todos los usuarios ven la sección «Incidentes y PQR» en el inicio. Entra a «Incidentes y accidentes» para reportar.",
                 "Cada usuario ve los que reportó, los que investiga, aquellos donde tiene una acción asignada y los que lo tienen en copia.",
                 "La pestaña «Todos» depende de los permisos del rol (Roles → Incidentes y accidentes): «Ver todos los incidentes» solo deja consultarlos; «Ver, investigar y cerrar todos los incidentes» deja además gestionarlos. Con fincas o lugares asignados se ven solo los enviados a ellos y los que se enviaron a todos.",
             ]),
@@ -478,7 +478,7 @@ MODULOS = [
     ("PQR", [
         ("/pqr", "PQR", "Peticiones, quejas, reclamos y sugerencias de los usuarios del sistema.", [
             ("Quién la usa", [
-                "Todos los usuarios ven «PQR» en el menú, en cualquier sección, y pueden enviar las suyas.",
+                "Todos los usuarios ven la sección «Incidentes y PQR» en el inicio. Entra a «PQR» para enviar las tuyas.",
                 "Cada usuario ve solo las PQR que envió.",
                 "Quien tiene el permiso «Ver y responder todas las PQR» (Roles → PQR) ve también la pestaña «Todas las PQR», las responde y les cambia el estado.",
             ]),

@@ -3,11 +3,19 @@
 // Pantalla de inicio: elige la sección con la que vas a trabajar. El menú lateral muestra solo sus módulos.
 import { useEffect, useState } from "react";
 import { usePathname, useRouter } from "next/navigation";
+import { paginasPermitidas, permisosMenu } from "@/lib/navegacion";
 import { areasVisibles, EVENTO_AREA, areaPorKey, conInicio, entradaDe, getArea, getUltimaArea, setArea, fijarArea } from "@/lib/areas";
 
-const TEMA = { sanidad: "green", inventarios: "blue", fincas: "green", comercializadora: "green", rrhh: "teal", clima: "amber", reportes: "blue", maestros: "slate", cajaMenor: "teal", certificaciones: "blue" };
+const TEMA = { sanidad: "green", inventarios: "blue", fincas: "green", comercializadora: "green", rrhh: "teal", clima: "amber", reportes: "blue", maestros: "slate", cajaMenor: "teal", certificaciones: "blue", atencion: "amber" };
 
 const ICONOS = {
+  atencion: (
+    <>
+      <path d="M21 15a2 2 0 0 1-2 2H8l-5 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2Z" />
+      <path d="M12 7v3.5" />
+      <path d="M12 13.5h.01" />
+    </>
+  ),
   certificaciones: (
     <>
       <circle cx="12" cy="8" r="6" />
@@ -85,6 +93,13 @@ const ICONOS = {
 };
 
 const GRAFICOS = {
+  atencion: (
+    <>
+      <rect x="18" y="26" width="62" height="24" rx="6" fill="currentColor" opacity="0.14" />
+      <rect x="50" y="56" width="66" height="24" rx="6" fill="currentColor" opacity="0.26" />
+      <path d="M28 38 H66 M60 68 H104" stroke="currentColor" strokeWidth="2" strokeLinecap="round" opacity="0.35" />
+    </>
+  ),
   maestros: (
     <>
       <rect x="20" y="30" width="96" height="12" rx="3" fill="currentColor" opacity="0.12" />
@@ -211,7 +226,7 @@ export default function SelectorArea({ children = null }) {
     const seg = window.location.pathname.split("/")[1];
     if (seg) {
       const visibles = areasVisibles();
-      const a = visibles.find((x) => x.entrada && x.entrada.split("/")[1] === seg) || visibles.find((x) => x.key === getUltimaArea()) || visibles[0];
+      const a = visibles.find((x) => x.entrada && x.entrada.split("/")[1] === seg) || visibles.find((x) => x.nav.some((k) => paginasPermitidas(k, permisosMenu()).some((p) => p.href === window.location.pathname))) || visibles.find((x) => x.key === getUltimaArea()) || visibles[0];
       if (a) {
         fijarArea(a.key);
         return false;
