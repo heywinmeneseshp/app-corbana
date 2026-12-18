@@ -624,6 +624,13 @@
        ]
       },
       {
+       "titulo": "Cajas por cliente",
+       "items": [
+        "Despliega «Productos del reparto» y elige el cliente de cada producto en la columna «Cliente» (puede tener varios). Se guarda al instante, también en Maestros → Productos.",
+        "Con el filtro «Cliente», la tabla y el Excel muestran solo los productos de ese cliente. El reparto no cambia."
+       ]
+      },
+      {
        "titulo": "Contenedores por transportadora",
        "items": [
         "Abre la sección debajo de «Cajas por producto». Muestra por semana los contenedores estimados de cada transportadora, con decimales.",

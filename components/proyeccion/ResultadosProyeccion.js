@@ -535,7 +535,7 @@ export default function ResultadosProyeccion({ resultado: resultadoBase, product
 
       {vista === "semanal" && (metrica === "juntos" ? <TablaJuntos resultado={resultado} periodo="semana" ocultas={ocultas} onGraficas={setGraficas} params={params} onParamsChange={onParamsChange} puedeEditar={puedeEditar} /> : <Pivot resultado={resultado} metrica={metrica} periodo="semana" ocultas={ocultas} onGraficas={setGraficas} />)}
       {vista === "mensual" && (metrica === "juntos" ? <TablaJuntos resultado={resultado} periodo="mes" ocultas={ocultas} onGraficas={setGraficas} /> : <Pivot resultado={resultado} metrica={metrica} periodo="mes" ocultas={ocultas} onGraficas={setGraficas} />)}
-      {vista === "producto" && <PorProducto resultado={resultado} ocultas={ocultas} productos={productos} onChange={onProductosChange} puedeEditar={puedeEditar} nombreEscenario={nombreEscenario} />}
+      {vista === "producto" && <PorProducto resultado={resultado} ocultas={ocultas} productos={productos} onChange={onProductosChange} puedeEditar={puedeEditar} nombreEscenario={nombreEscenario} filtroCliente />}
       {vista === "grafico" && <Grafico resultado={resultado} metrica={metrica === "juntos" ? "cajas" : metrica} />}
       {vista === "comparativo" && <Comparativo resultado={resultado} />}
       {vista === "semanal" && <p className="small text-secondary mt-2 mb-0">* Semana ya transcurrida: usa el dato real. Haz clic en el nombre de una finca para ver sus gráficas, y en una semana para desplegar el cálculo de sus cajas (hectáreas, embolses, racimos por edad y ratio) debajo de ella.</p>}

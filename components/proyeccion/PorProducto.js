@@ -140,6 +140,36 @@ function SelectorFincas({ fincas, valor, ocupadas, onChange, disabled }) {
   );
 }
 
+// Clientes de un producto: etiquetas con «×» para quitar y una lista para agregar otro.
+function ClientesProducto({ valor, opciones, editable, guardando, onChange }) {
+  const libres = opciones.filter((c) => !valor.includes(c));
+  return (
+    <div className="d-flex flex-wrap align-items-center gap-1">
+      {valor.map((c) => (
+        <span key={c} className="badge rounded-1 fw-normal d-inline-flex align-items-center gap-1" style={{ background: "#166534", color: "#fff" }}>
+          {c}
+          {editable && (
+            <button type="button" className="btn p-0 border-0 lh-1" style={{ color: "#fff", fontSize: "0.85rem" }} title={`Quitar ${c}`} aria-label={`Quitar ${c}`} disabled={guardando} onClick={() => onChange(valor.filter((x) => x !== c))}>
+              ×
+            </button>
+          )}
+        </span>
+      ))}
+      {editable && (
+        <select className="form-select form-select-sm" style={{ width: 120 }} aria-label="Agregar cliente" disabled={guardando || libres.length === 0} value="" onChange={(e) => e.target.value && onChange([...valor, e.target.value])}>
+          <option value="">{guardando ? "Guardando..." : libres.length === 0 ? "Sin clientes" : valor.length ? "Agregar otro..." : "Asignar..."}</option>
+          {libres.map((c) => (
+            <option key={c} value={c}>
+              {c}
+            </option>
+          ))}
+        </select>
+      )}
+      {!editable && valor.length === 0 && <span className="text-secondary">—</span>}
+    </div>
+  );
+}
+
 // Crear un producto nuevo desde el reparto (p. ej. «Fruta orgánica»); se guarda en Maestros → Productos.
 function NuevoProductoModal({ onClose, onCreado }) {
   const [f, setF] = useState({ nombre: "", codigo: "", pesoNeto: "", cajasPorPalet: "", cantidadPalets: "" });
@@ -232,9 +262,36 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
   const nombreEscenarioCajas = ESCENARIOS.find((e) => e.id === escenario).label;
   const [abierto, setAbierto] = useState(!compacta); // panel de productos: en la Proyección semanal arranca colapsado
   // Filtro por cliente: el reparto se calcula con todos los productos, pero la tabla y el Excel muestran solo los del cliente elegido.
-  const [cliente, setCliente] = useState("");
-  const clientesDisponibles = useMemo(() => [...new Set(productos.flatMap((p) => p.clientes || []))].sort((a, b) => a.localeCompare(b, "es")), [productos]);
-  const prodVista = cliente ? productos.filter((p) => (p.clientes || []).includes(cliente)) : productos;
+  // Los clientes son del producto (Maestros → Productos), no del reparto: al asignarlos aquí se guardan al instante en el catálogo.
+  const [clienteElegido, setCliente] = useState("");
+  const [clientesEditados, setClientesEditados] = useState({}); // productoUuid -> clientes guardados en esta pantalla
+  const [clientesLogistica, setClientesLogistica] = useState([]);
+  const [guardandoClientes, setGuardandoClientes] = useState(null); // uuid del producto que se está guardando
+  const puedeAsignarCliente = hasPermission("producto.editar");
+  const clientesDe = (p) => clientesEditados[p.uuid] ?? catalogo.find((x) => x.uuid === p.uuid)?.clientes ?? p.clientes ?? [];
+  const ordenar = (lista) => [...new Set(lista)].sort((a, b) => a.localeCompare(b, "es"));
+  const clientesDisponibles = ordenar(productos.flatMap(clientesDe));
+  const opcionesClientes = ordenar([...clientesLogistica, ...catalogo.flatMap((p) => p.clientes || []), ...clientesDisponibles]);
+  const cliente = clientesDisponibles.includes(clienteElegido) ? clienteElegido : "";
+  const prodVista = cliente ? productos.filter((p) => clientesDe(p).includes(cliente)) : productos;
+  useEffect(() => {
+    if (!puedeAsignarCliente) return;
+    apiFetch("/productos/clientes-banarica")
+      .then((lista) => setClientesLogistica(Array.isArray(lista) ? lista : []))
+      .catch(() => {}); // sin Logística quedan los clientes ya usados en el catálogo
+  }, [puedeAsignarCliente]);
+  async function guardarClientes(uuid, clientes) {
+    setError("");
+    setGuardandoClientes(uuid);
+    try {
+      await apiFetch(`/productos/${uuid}`, { method: "PUT", body: JSON.stringify({ clientes }) });
+      setClientesEditados((prev) => ({ ...prev, [uuid]: clientes }));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setGuardandoClientes(null);
+    }
+  }
   const [fincasNuevo, setFincasNuevo] = useState([]); // fincas del producto que se va a agregar en modo FINCA
   const [nuevoProducto, setNuevoProducto] = useState(false);
   const [editandoManual, setEditandoManual] = useState(null); // uuid del producto MANUAL cuyos contenedores por semana se editan
@@ -682,10 +739,11 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
           «Guardar y calcular».
         </p>
         <div className="table-responsive">
-          <table className="table table-sm align-middle mb-2 small" style={{ maxWidth: 900 }}>
+          <table className="table table-sm align-middle mb-2 small" style={{ maxWidth: 1090 }}>
             <thead>
               <tr>
                 <th>Producto</th>
+                <th style={{ width: 190 }} title="Clientes a los que se vende el producto. Se guarda al instante, también en Maestros → Productos">Cliente</th>
                 <th className="text-end">Peso neto (kg)</th>
                 <th className="text-end">Cajas / contenedor</th>
                 <th style={{ width: 210 }}>Tipo</th>
@@ -699,7 +757,7 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
             <tbody>
               {productos.length === 0 && (
                 <tr>
-                  <td colSpan={7} className="text-center text-secondary py-2">
+                  <td colSpan={8} className="text-center text-secondary py-2">
                     Aún no hay productos: agrégalos abajo.
                   </td>
                 </tr>
@@ -733,6 +791,9 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
                         )}
                       </div>
                     )}
+                  </td>
+                  <td>
+                    <ClientesProducto valor={clientesDe(p)} opciones={opcionesClientes} editable={puedeAsignarCliente} guardando={guardandoClientes === p.uuid} onChange={(lista) => guardarClientes(p.uuid, lista)} />
                   </td>
                   <td className="text-end">{fmt(p.pesoNeto, 3)}</td>
                   <td className="text-end">
@@ -965,7 +1026,7 @@ export default function PorProducto({ resultado, ocultas, productos, onChange, p
           {filtroCliente && (
             <div className="d-flex align-items-center gap-2">
               <span className="small text-secondary">Cliente</span>
-              <select className="form-select form-select-sm" style={{ width: "auto", height: ALTO, fontSize: "0.8rem" }} value={cliente} onChange={(e) => setCliente(e.target.value)} title={clientesDisponibles.length ? "Ver solo las cajas de los productos de un cliente" : "Los productos aún no tienen cliente asignado (Maestros → Productos)"}>
+              <select className="form-select form-select-sm" style={{ width: "auto", height: ALTO, fontSize: "0.8rem" }} value={cliente} onChange={(e) => setCliente(e.target.value)} title={clientesDisponibles.length ? "Ver solo las cajas de los productos de un cliente" : "Los productos aún no tienen cliente: asígnalo arriba, en «Productos del reparto»"}>
                 <option value="">Todos</option>
                 {clientesDisponibles.map((c) => (
                   <option key={c} value={c}>

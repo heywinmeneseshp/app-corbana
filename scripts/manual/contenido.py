@@ -275,6 +275,10 @@ MODULOS = [
                 "Elige fincas y semana inicial. Puedes repartir las cajas proyectadas y usar el patrón de corte o el promedio.",
                 "Guarda versiones con nombre, exporta a Excel o envíala por correo a los destinatarios.",
             ]),
+            ("Cajas por cliente", [
+                "Despliega «Productos del reparto» y elige el cliente de cada producto en la columna «Cliente» (puede tener varios). Se guarda al instante, también en Maestros → Productos.",
+                "Con el filtro «Cliente», la tabla y el Excel muestran solo los productos de ese cliente. El reparto no cambia.",
+            ]),
             ("Contenedores por transportadora", [
                 "Abre la sección debajo de «Cajas por producto». Muestra por semana los contenedores estimados de cada transportadora, con decimales.",
                 "En «Fincas y transportadoras» elige la transportadora de cada finca; se guarda al instante.",
