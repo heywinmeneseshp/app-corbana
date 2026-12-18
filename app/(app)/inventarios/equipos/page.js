@@ -1,7 +1,7 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiPlus, FiEdit2, FiTrash2, FiTool, FiActivity, FiBatteryCharging } from "react-icons/fi";
+import { FiPlus, FiEdit2, FiTrash2, FiTool, FiActivity, FiAlertTriangle, FiBatteryCharging } from "react-icons/fi";
 import { apiFetch, apiFetchTodos } from "@/lib/api";
 import { hasPermission } from "@/lib/auth";
 import RequirePermission from "@/components/RequirePermission";
@@ -9,6 +9,7 @@ import ModalShell from "@/components/ModalShell";
 import InfoModulo from "@/components/InfoModulo";
 import { AYUDA_EQUIPOS } from "@/lib/ayudaEquipos";
 import LecturaEquipoModal from "@/components/inventario/LecturaEquipoModal";
+import IncidentesEquipoModal from "@/components/incidentes/IncidentesEquipoModal";
 import PartesEquipoModal from "@/components/mantenimiento/PartesEquipoModal";
 
 const ESTADOS = ["OPERATIVO", "MANTENIMIENTO", "FUERA_SERVICIO", "INACTIVO", "DE_BAJA"];
@@ -66,6 +67,7 @@ export default function EquiposInventarioPage() {
 
   const [repuestosEquipo, setRepuestosEquipo] = useState(null);
   const [partesEquipo, setPartesEquipo] = useState(null); // equipo cuyas partes con serie (baterías, control remoto...) se administran
+  const [incidentesEquipo, setIncidentesEquipo] = useState(null); // equipo cuyo historial de incidentes se consulta
   const [lecturasEquipo, setLecturasEquipo] = useState(null); // equipo cuyas lecturas (km / horas) se registran o consultan
 
   async function load() {
@@ -303,6 +305,11 @@ export default function EquiposInventarioPage() {
                           <button type="button" className={bt("secondary")} title="Repuestos compatibles" onClick={() => openRepuestos(eq)}>
                             <FiTool />
                           </button>
+                          {hasPermission("inventario.equipos.ver") && (
+                            <button type="button" className={bt("secondary")} title="Incidentes y accidentes del equipo" onClick={() => setIncidentesEquipo(eq)}>
+                              <FiAlertTriangle />
+                            </button>
+                          )}
                           {hasPermission("inventario.equipos.editar") && (
                             <button type="button" className={bt("warning")} title="Editar" onClick={() => openEdit(eq)}>
                               <FiEdit2 />
@@ -322,6 +329,7 @@ export default function EquiposInventarioPage() {
           </div>
         </div>
 
+        {incidentesEquipo && <IncidentesEquipoModal equipo={incidentesEquipo} onClose={() => setIncidentesEquipo(null)} />}
         {partesEquipo && <PartesEquipoModal equipo={partesEquipo} onClose={() => setPartesEquipo(null)} />}
         {lecturasEquipo && <LecturaEquipoModal equipo={lecturasEquipo} onClose={() => setLecturasEquipo(null)} onGuardado={load} />}
 

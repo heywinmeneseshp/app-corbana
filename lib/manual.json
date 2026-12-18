@@ -947,6 +947,68 @@
    "pdf": "/manuales/modulos/caja-menor.pdf"
   },
   {
+   "modulo": "Incidentes y accidentes",
+   "paginas": [
+    {
+     "ruta": "/incidentes",
+     "titulo": "Incidentes y accidentes",
+     "resumen": "Reporte, investigación y seguimiento de accidentes de trabajo, incidentes, daños a equipos, casos ambientales y robos.",
+     "secciones": [
+      {
+       "titulo": "Quién lo usa",
+       "items": [
+        "Todos los usuarios ven «Incidentes y accidentes» en el menú, en cualquier sección, y pueden reportar.",
+        "Cada usuario ve los que reportó, los que investiga y aquellos donde tiene una acción asignada.",
+        "Quien tiene el permiso «Ver, investigar y cerrar todos los incidentes» (Roles → Incidentes y accidentes) ve la pestaña «Todos»; si tiene fincas asignadas, solo los de esas fincas y los que no tienen finca."
+       ]
+      },
+      {
+       "titulo": "Reportar",
+       "items": [
+        "«Reportar incidente»: elige el tipo, la gravedad, la fecha y la hora, y cuenta qué pasó. Lo demás (finca, lote, lugar, personas, daños) ayuda a la investigación.",
+        "Si hubo personas lesionadas, marca la casilla y escribe el detalle. Es un dato reservado: lo ven quien reportó, quien investiga y quien gestiona.",
+        "Si se dañó un equipo, elígelo e indica si quedó fuera de servicio. Si tienes permiso para editar equipos, su estado cambia solo; si no, lo cambia quien gestiona.",
+        "Adjunta fotos, videos, PDF, Word o Excel: hasta 10 archivos a la vez, de 60 MB cada uno.",
+        "A quienes gestionan les llega un aviso en la campana; si es grave, crítico o hay lesionados, también un correo.",
+        "Quien reportó puede corregir el reporte mientras esté en estado «Reportado»."
+       ]
+      },
+      {
+       "titulo": "Investigar",
+       "items": [
+        "Toca una fila para abrir el incidente. Asigna el responsable, escribe la causa preliminar y, cuando se conozca, la causa definitiva y la conclusión. Toca «Guardar investigación».",
+        "Al guardar la investigación o agregar una acción, el incidente pasa a «En investigación».",
+        "En el equipo afectado: «Dejar fuera de servicio» y «Crear orden correctiva», que abre una orden de mantenimiento con los datos del incidente."
+       ]
+      },
+      {
+       "titulo": "Acciones",
+       "items": [
+        "«Agregar acción»: qué hay que hacer, quién responde (un usuario o alguien externo, como un taller) y la fecha límite. Al usuario le llega el aviso.",
+        "El responsable marca la casilla cuando la cumple. Las vencidas salen en rojo."
+       ]
+      },
+      {
+       "titulo": "Cerrar",
+       "items": [
+        "Se cierra cuando no hay acciones pendientes y está escrita la causa definitiva. Al cerrar se puede dejar el equipo operativo otra vez.",
+        "Un incidente cerrado no se modifica; quien gestiona puede reabrirlo.",
+        "«PDF» descarga el informe con los datos, la investigación, las acciones y hasta 12 fotos JPG o PNG."
+       ]
+      },
+      {
+       "titulo": "Historial del equipo",
+       "items": [
+        "En Equipos, el botón del triángulo muestra los incidentes de cada equipo."
+       ]
+      }
+     ]
+    }
+   ],
+   "slug": "incidentes-y-accidentes",
+   "pdf": "/manuales/modulos/incidentes-y-accidentes.pdf"
+  },
+  {
    "modulo": "PQR",
    "paginas": [
     {
