@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiMessageSquare, FiPlus, FiSend, FiX } from "react-icons/fi";
-import { apiFetch } from "@/lib/api";
+import { FiMessageSquare, FiPaperclip, FiPlus, FiSend, FiX } from "react-icons/fi";
+import { apiFetch, apiFetchFormData } from "@/lib/api";
+import { VisorArchivos } from "@/components/incidentes/comunes";
 import InfoModulo from "@/components/InfoModulo";
 import ModalShell from "@/components/ModalShell";
 import { useAbrirDesdeNotificacion } from "@/lib/abrirDesdeNotificacion";
@@ -25,6 +26,69 @@ const estadoDe = (e) => ESTADOS.find((x) => x.id === e) || ESTADOS[0];
 const fechaHora = (f) => (f ? new Date(f).toLocaleString("es-CO", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
 const fecha = (f) => (f ? new Date(f).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" }) : "");
 
+const ACEPTA = "image/*,.pdf,.doc,.docx,.xls,.xlsx";
+const MAX_ARCHIVOS = 5;
+const MAX_MB = 10;
+
+// Arma el FormData con los campos y los soportes (hasta 5).
+function formulario(campos, archivos) {
+  const fd = new FormData();
+  Object.entries(campos).forEach(([k, v]) => v !== undefined && v !== null && v !== "" && fd.append(k, v));
+  archivos.forEach((a) => fd.append("soportes", a));
+  return fd;
+}
+
+// Selector de soportes con la lista de los elegidos.
+function ElegirSoportes({ archivos, setArchivos }) {
+  function elegir(e) {
+    const elegidos = Array.from(e.target.files || []);
+    e.target.value = "";
+    const pesados = elegidos.filter((a) => a.size > MAX_MB * 1024 * 1024);
+    const todos = [...archivos, ...elegidos.filter((a) => !pesados.includes(a))];
+    const avisos = [
+      pesados.length > 0 && `Pesan más de ${MAX_MB} MB y no se agregan: ${pesados.map((a) => a.name).join(", ")}.`,
+      todos.length > MAX_ARCHIVOS && `Se adjuntan máximo ${MAX_ARCHIVOS} archivos por envío.`,
+    ].filter(Boolean);
+    if (avisos.length) alert(avisos.join("\n"));
+    setArchivos(todos.slice(0, MAX_ARCHIVOS));
+  }
+  return (
+    <div>
+      <label className="btn btn-outline-secondary btn-sm rounded-1 d-inline-flex align-items-center gap-1 mb-0">
+        <FiPaperclip /> Adjuntar soportes
+        <input type="file" multiple accept={ACEPTA} hidden onChange={elegir} />
+      </label>
+      <span className="small text-secondary ms-2">Hasta {MAX_ARCHIVOS} archivos de {MAX_MB} MB: fotos, PDF, Word o Excel.</span>
+      {archivos.length > 0 && (
+        <div className="d-flex flex-wrap gap-1 mt-1">
+          {archivos.map((a, i) => (
+            <span key={`${a.name}-${i}`} className="badge rounded-1 fw-normal text-dark border d-inline-flex align-items-center gap-1" style={{ background: "#f8fafc" }}>
+              {a.name}
+              <FiX role="button" aria-label={`Quitar ${a.name}`} onClick={() => setArchivos(archivos.filter((_, j) => j !== i))} />
+            </span>
+          ))}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// Soportes guardados: al hacer clic se ven a pantalla completa, sin salir de la página.
+function VerSoportes({ lista }) {
+  const [visor, setVisor] = useState(null); // posición del archivo abierto
+  if (!lista?.length) return null;
+  return (
+    <div className="d-flex flex-wrap gap-1 mt-1">
+      {lista.map((s, i) => (
+        <button key={s.uuid} type="button" className="btn btn-link btn-sm p-0 px-1 rounded-1 border text-decoration-none d-inline-flex align-items-center gap-1" style={{ fontSize: "0.75rem", background: "#fff" }} onClick={() => setVisor(i)}>
+          <FiPaperclip /> {s.nombre || "Soporte"}
+        </button>
+      ))}
+      {visor !== null && <VisorArchivos lista={lista} inicio={visor} ruta="/pqr/soportes" onClose={() => setVisor(null)} />}
+    </div>
+  );
+}
+
 function Estado({ estado }) {
   const e = estadoDe(estado);
   return (
@@ -43,6 +107,7 @@ export default function PqrPage() {
   const [filtros, setFiltros] = useState({ estado: "", tipo: "", buscar: "" });
   const [nueva, setNueva] = useState(null);
   const [abierta, setAbierta] = useState(null); // uuid
+  const [aviso, setAviso] = useState(""); // la PQR se creó pero fallaron sus archivos
 
   async function cargar() {
     setCargando(true);
@@ -185,10 +250,11 @@ export default function PqrPage() {
             setNueva(null);
             cargar();
             setAbierta(p.uuid);
+            setAviso(p.avisoSoportes || "");
           }}
         />
       )}
-      {abierta && <DetallePqr uuid={abierta} esGestor={esGestor} onClose={() => setAbierta(null)} onCambio={cargar} />}
+      {abierta && <DetallePqr uuid={abierta} aviso={aviso} esGestor={esGestor} onClose={() => { setAbierta(null); setAviso(""); }} onCambio={cargar} />}
     </div>
   );
 }
@@ -196,12 +262,13 @@ export default function PqrPage() {
 function NuevaPqr({ form, setForm, onClose, onCreada }) {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
+  const [archivos, setArchivos] = useState([]);
   async function enviar(e) {
     e.preventDefault();
     setGuardando(true);
     setError("");
     try {
-      onCreada(await apiFetch("/pqr", { method: "POST", body: JSON.stringify(form) }));
+      onCreada(await apiFetchFormData("/pqr", formulario(form, archivos)));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -212,23 +279,17 @@ function NuevaPqr({ form, setForm, onClose, onCreada }) {
     <ModalShell title="Nueva PQR" onClose={onClose} width="40rem">
       <form className="p-3" onSubmit={enviar}>
         {error && <div className="alert alert-danger py-2 small">{error}</div>}
-        <label className="form-label small fw-medium mb-1">Tipo</label>
-        <div className="d-flex flex-wrap gap-2 mb-3">
+        <label className="form-label small fw-medium mb-1" htmlFor="pqr-tipo">Tipo</label>
+        <select id="pqr-tipo" className="form-select form-select-sm mb-3" value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })}>
           {TIPOS.map((t) => (
-            <button
-              key={t.id}
-              type="button"
-              className={`btn btn-sm rounded-1 ${form.tipo === t.id ? "btn-brand" : "btn-outline-secondary"}`}
-              onClick={() => setForm({ ...form, tipo: t.id })}
-            >
-              {t.label}
-            </button>
+            <option key={t.id} value={t.id}>{t.label}</option>
           ))}
-        </div>
+        </select>
         <label className="form-label small fw-medium mb-1">Asunto</label>
         <input className="form-control form-control-sm mb-3" required minLength={3} maxLength={200} value={form.asunto} onChange={(e) => setForm({ ...form, asunto: e.target.value })} placeholder="Resumen en pocas palabras" />
         <label className="form-label small fw-medium mb-1">Descripción</label>
         <textarea className="form-control form-control-sm" required minLength={3} maxLength={5000} rows={6} value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} placeholder="Cuéntanos con detalle" />
+        <div className="mt-2"><ElegirSoportes archivos={archivos} setArchivos={setArchivos} /></div>
         <div className="small text-secondary mt-1">Te avisaremos en la campana y por correo cuando haya respuesta.</div>
         <div className="d-flex gap-2 justify-content-end mt-3 pt-2 border-top">
           <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" onClick={onClose}>Cancelar</button>
@@ -241,12 +302,13 @@ function NuevaPqr({ form, setForm, onClose, onCreada }) {
   );
 }
 
-function DetallePqr({ uuid, esGestor, onClose, onCambio }) {
+function DetallePqr({ uuid, aviso, esGestor, onClose, onCambio }) {
   const [p, setP] = useState(null);
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
   const [estado, setEstado] = useState("");
   const [enviando, setEnviando] = useState(false);
+  const [archivos, setArchivos] = useState([]);
 
   useEffect(() => {
     apiFetch(`/pqr/${uuid}`)
@@ -264,10 +326,11 @@ function DetallePqr({ uuid, esGestor, onClose, onCambio }) {
     try {
       const body = { mensaje };
       if (esGestor && estado && estado !== p.estado) body.estado = estado;
-      const d = await apiFetch(`/pqr/${uuid}/mensajes`, { method: "POST", body: JSON.stringify(body) });
+      const d = await apiFetchFormData(`/pqr/${uuid}/mensajes`, formulario(body, archivos));
       setP(d);
       setEstado(d.estado);
       setMensaje("");
+      setArchivos([]);
       onCambio();
     } catch (err) {
       setError(err.message);
@@ -283,6 +346,7 @@ function DetallePqr({ uuid, esGestor, onClose, onCambio }) {
   return (
     <ModalShell title={p ? `PQR N.° ${p.numero} · ${tipoTexto(p.tipo)}` : "PQR"} onClose={onClose} width="44rem">
       <div className="p-3">
+        {aviso && <div className="alert alert-warning py-2 small">{aviso}</div>}
         {error && <div className="alert alert-danger py-2 small">{error}</div>}
         {!p ? (
           !error && <div className="text-secondary small">Cargando...</div>
@@ -299,6 +363,7 @@ function DetallePqr({ uuid, esGestor, onClose, onCambio }) {
             </div>
             <div className="border rounded-2 p-2 small mb-3" style={{ whiteSpace: "pre-wrap", background: "#f9fafb" }}>
               {p.descripcion}
+              <VerSoportes lista={p.soportes} />
             </div>
 
             <div className="small fw-semibold mb-2" style={{ color: "#166534" }}>Conversación</div>
@@ -314,7 +379,8 @@ function DetallePqr({ uuid, esGestor, onClose, onCambio }) {
                     {m.esRespuesta ? "Respuesta · " : ""}
                     {m.usuario} · {fechaHora(m.fecha)}
                   </div>
-                  <div style={{ whiteSpace: "pre-wrap" }}>{m.mensaje}</div>
+                  {m.mensaje && <div style={{ whiteSpace: "pre-wrap" }}>{m.mensaje}</div>}
+                  <VerSoportes lista={m.soportes} />
                 </div>
               ))}
             </div>
@@ -329,6 +395,7 @@ function DetallePqr({ uuid, esGestor, onClose, onCambio }) {
                   onChange={(e) => setMensaje(e.target.value)}
                   placeholder={esGestor ? "Escribe la respuesta" : "Agrega más información"}
                 />
+                <div className="mb-2"><ElegirSoportes archivos={archivos} setArchivos={setArchivos} /></div>
                 <div className="d-flex flex-wrap gap-2 justify-content-end align-items-center">
                   {esGestor && (
                     <div className="d-flex align-items-center gap-2 me-auto">
@@ -340,8 +407,8 @@ function DetallePqr({ uuid, esGestor, onClose, onCambio }) {
                       </select>
                     </div>
                   )}
-                  <button type="submit" className="btn btn-brand btn-sm rounded-1 d-flex align-items-center gap-1" disabled={enviando || (!mensaje.trim() && !cambiaEstado)}>
-                    <FiSend /> {enviando ? "Enviando..." : esGestor ? (mensaje.trim() ? "Responder" : "Cambiar estado") : "Enviar"}
+                  <button type="submit" className="btn btn-brand btn-sm rounded-1 d-flex align-items-center gap-1" disabled={enviando || (!mensaje.trim() && !cambiaEstado && !archivos.length)}>
+                    <FiSend /> {enviando ? "Enviando..." : esGestor ? (mensaje.trim() || archivos.length ? "Responder" : "Cambiar estado") : "Enviar"}
                   </button>
                 </div>
               </form>

@@ -72,8 +72,8 @@ export function formularioArchivos(archivos) {
   return fd;
 }
 
-// Archivo del incidente a pantalla completa, sin salir de la página. Lo que el navegador no muestra se descarga.
-export function VisorArchivos({ lista, inicio, onClose }) {
+// Archivo a pantalla completa, sin salir de la página (incidentes y PQR). Lo que el navegador no muestra se descarga.
+export function VisorArchivos({ lista, inicio, onClose, ruta = "/incidentes/adjuntos" }) {
   const [idx, setIdx] = useState(inicio);
   const [estado, setEstado] = useState({ cargando: true });
   const archivo = lista[idx];
@@ -81,7 +81,7 @@ export function VisorArchivos({ lista, inicio, onClose }) {
   useEffect(() => {
     let vigente = true;
     let url = null;
-    apiFetchBlob(`/incidentes/adjuntos/${archivo.uuid}/archivo`)
+    apiFetchBlob(`${ruta}/${archivo.uuid}/archivo`)
       .then((blob) => {
         if (!vigente) return;
         url = URL.createObjectURL(blob);
@@ -92,7 +92,7 @@ export function VisorArchivos({ lista, inicio, onClose }) {
       vigente = false;
       if (url) URL.revokeObjectURL(url);
     };
-  }, [archivo]);
+  }, [archivo, ruta]);
 
   const ir = (n) => {
     setEstado({ cargando: true });

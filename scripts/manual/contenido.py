@@ -446,7 +446,7 @@ MODULOS = [
             ("Quién lo usa", [
                 "Todos los usuarios ven la sección «Incidentes y PQR» en el inicio. Entra a «Incidentes y accidentes» para reportar.",
                 "Cada usuario ve los que reportó, los que investiga, aquellos donde tiene una acción asignada y los que lo tienen en copia.",
-                "La pestaña «Todos» depende de los permisos del rol (Roles → Incidentes y accidentes): «Ver todos los incidentes» solo deja consultarlos; «Ver, investigar y cerrar todos los incidentes» deja además gestionarlos. Con fincas o lugares asignados se ven solo los enviados a ellos y los que se enviaron a todos.",
+                "La pestaña «Todos» depende de los permisos del rol (Roles → Incidentes y accidentes): «Solo ver los incidentes de sus fincas y lugares» deja consultarlos; «Ver, investigar y cerrar los incidentes de sus fincas y lugares» deja además gestionarlos. Con fincas o lugares asignados se ven solo los enviados a ellos y los que se enviaron a todos.",
             ]),
             ("Reportar", [
                 "«Reportar incidente»: elige el tipo, la gravedad, la fecha y la hora, escribe el lugar y cuenta qué pasó. Lo demás (personas, daños) ayuda a la investigación.",
@@ -484,11 +484,13 @@ MODULOS = [
             ]),
             ("Enviar una PQR", [
                 "«Nueva PQR»: elige el tipo (petición, queja, reclamo o sugerencia), escribe el asunto y la descripción, y toca «Enviar».",
+                "«Adjuntar soportes»: hasta 5 archivos de 10 MB (fotos, PDF, Word o Excel). Es opcional.",
                 "Recibe un número consecutivo. A quienes gestionan las PQR les llega un aviso en la campana y un correo.",
             ]),
             ("Ver y conversar", [
                 "Toca una fila para abrir la PQR: arriba está lo que se envió y abajo la conversación; las respuestas salen en verde.",
                 "Quien la envió puede agregar más información mientras no esté cerrada; quien gestiona recibe el aviso.",
+                "En la conversación también se pueden adjuntar soportes, con o sin mensaje. Toca un archivo para verlo a pantalla completa o descargarlo.",
                 "Cuando hay respuesta o cambia el estado, a quien la envió le llega un aviso en la campana y un correo con el enlace para abrirla.",
             ]),
             ("Responder (con permiso)", [
