@@ -441,10 +441,10 @@ MODULOS = [
             ]),
         ]),
     ]),
-    ("PQR e incidentes", [
+    ("Centro de atención", [
         ("/incidentes", "Incidentes y accidentes", "Reporte, investigación y seguimiento de accidentes de trabajo, incidentes, daños a equipos, casos ambientales y robos.", [
             ("Quién lo usa", [
-                "Todos los usuarios ven «PQR e incidentes» → «Incidentes y accidentes» en el menú, en cualquier sección, y pueden reportar.",
+                "Todos los usuarios ven «Centro de atención» → «Incidentes y accidentes» en el menú, en cualquier sección, y pueden reportar.",
                 "Cada usuario ve los que reportó, los que investiga, aquellos donde tiene una acción asignada y los que lo tienen en copia.",
                 "La pestaña «Todos» depende de los permisos del rol (Roles → Incidentes y accidentes): «Ver todos los incidentes» solo deja consultarlos; «Ver, investigar y cerrar todos los incidentes» deja además gestionarlos. Con fincas o lugares asignados se ven solo los enviados a ellos y los que se enviaron a todos.",
             ]),
@@ -476,7 +476,7 @@ MODULOS = [
         ]),
         ("/pqr", "PQR", "Peticiones, quejas, reclamos y sugerencias de los usuarios del sistema.", [
             ("Quién la usa", [
-                "Todos los usuarios ven «PQR e incidentes» → «PQR» en el menú, en cualquier sección, y pueden enviar las suyas.",
+                "Todos los usuarios ven «Centro de atención» → «PQR» en el menú, en cualquier sección, y pueden enviar las suyas.",
                 "Cada usuario ve solo las PQR que envió.",
                 "Quien tiene el permiso «Ver y responder todas las PQR» (Roles → PQR) ve también la pestaña «Todas las PQR», las responde y les cambia el estado.",
             ]),
