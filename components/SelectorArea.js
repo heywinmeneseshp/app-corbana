@@ -2,8 +2,8 @@
 
 // Pantalla de inicio: elige la sección con la que vas a trabajar. El menú lateral muestra solo sus módulos.
 import { useEffect, useState } from "react";
-import { useRouter } from "next/navigation";
-import { areasVisibles, EVENTO_AREA, areaPorKey, conInicio, getArea, getUltimaArea, setArea, fijarArea } from "@/lib/areas";
+import { usePathname, useRouter } from "next/navigation";
+import { areasVisibles, EVENTO_AREA, areaPorKey, conInicio, entradaDe, getArea, getUltimaArea, setArea, fijarArea } from "@/lib/areas";
 
 const TEMA = { sanidad: "green", inventarios: "blue", fincas: "green", comercializadora: "green", rrhh: "teal", clima: "amber", reportes: "blue", maestros: "slate", cajaMenor: "teal", certificaciones: "blue" };
 
@@ -203,6 +203,7 @@ const CSS = `
 // Se muestra dentro de la app (con el menú lateral), en lugar de la página, mientras no se haya elegido sección.
 export default function SelectorArea({ children = null }) {
   const router = useRouter();
+  const pathname = usePathname();
   // El layout solo pinta en el cliente, así que se puede leer sessionStorage al iniciar.
   const [abierto, setAbierto] = useState(() => {
     if (getArea()) return false;
@@ -230,10 +231,13 @@ export default function SelectorArea({ children = null }) {
   }, []);
 
   if (!abierto) return children ?? null;
+  const secciones = areasVisibles();
+  // Sin ninguna sección no hay qué elegir: las páginas comunes (perfil, PQR) se abren igual.
+  if (secciones.length === 0 && pathname !== "/") return children ?? null;
   const elegir = (key) => {
     setArea(key);
     const area = areaPorKey(key);
-    router.push(conInicio(area) ? "/" : area.entrada || "/");
+    router.push(conInicio(area) ? "/" : entradaDe(area));
   };
 
   return (
@@ -241,7 +245,10 @@ export default function SelectorArea({ children = null }) {
       <style>{CSS}</style>
       <div className="px-2 py-3 px-md-4 py-md-4 flex-grow-1 d-flex flex-column" style={{ minHeight: 0 }}>
         <div className="sa-grid" aria-label="Secciones del sistema">
-          {areasVisibles().map((a) => (
+          {secciones.length === 0 && (
+            <p className="text-secondary text-center w-100 my-auto">Todavía no tienes módulos asignados. Pídele a un administrador que te dé acceso.</p>
+          )}
+          {secciones.map((a) => (
             <button key={a.key} type="button" className={`sa-card t-${TEMA[a.key] || "green"}`} onClick={() => elegir(a.key)} aria-label={`Abrir la sección ${a.label}`}>
               {ultima === a.key && <span className="sa-badge">Última usada</span>}
               <span className="sa-icon" aria-hidden="true">
@@ -257,9 +264,11 @@ export default function SelectorArea({ children = null }) {
             </button>
           ))}
         </div>
-        <p className="text-center small mt-3 mb-0" style={{ color: "#64748b" }}>
-          Maestros y Configuración están disponibles en todas las secciones. Puedes cambiar de sección desde el menú.
-        </p>
+        {secciones.length > 0 && (
+          <p className="text-center small mt-3 mb-0" style={{ color: "#64748b" }}>
+            Solo ves las secciones en las que tienes módulos. Puedes cambiar de sección desde el menú.
+          </p>
+        )}
       </div>
     </div>
   );

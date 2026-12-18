@@ -63,7 +63,7 @@ NOVEDADES = {
 # (módulo, [(ruta, título, resumen, [secciones])])
 MODULOS = [
     ("Inicio y perfil", [
-        ("/", "Inicio", "Tablero con el resumen de producción de las fincas que tienes asignadas. Al entrar eliges la sección de trabajo y el menú muestra solo sus módulos; se cambia con «Cambiar» arriba en el menú.", [
+        ("/", "Inicio", "Tablero con el resumen de producción de las fincas que tienes asignadas. Al entrar eliges la sección de trabajo (solo aparecen las que tienen módulos a los que tienes acceso) y el menú muestra solo sus módulos; se cambia con «Cambiar» arriba en el menú.", [
             ("Qué muestra", [
                 "Indicadores de la semana: cajas producidas, racimos cortados, ratio (cajas por racimo) y aprovechamiento.",
                 "Tabla por finca con embolse, repique, recusado, procesado y ratio.",

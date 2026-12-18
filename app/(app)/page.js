@@ -20,7 +20,7 @@ import SemanaAutocomplete from "@/components/SemanaAutocomplete";
 import GraficosInicio from "@/components/dashboard/GraficosInicio";
 import { COLOR_HEX, COLOR_TEXT } from "@/lib/semanaColor";
 import { useRouter } from "next/navigation";
-import { EVENTO_AREA, areaPorKey, conInicio, getArea } from "@/lib/areas";
+import { EVENTO_AREA, areaPorKey, conInicio, entradaDe, getArea } from "@/lib/areas";
 
 const FILAS_CONCEPTO = [
   { key: "totalEmbolsado", label: "Total Embolsado", sign: 1, color: "#16a34a", Icon: FiPlusCircle },
@@ -43,7 +43,7 @@ export default function InicioPage() {
   useEffect(() => {
     const revisar = () => {
       const area = areaPorKey(getArea());
-      if (area && !conInicio(area)) router.replace(area.entrada || "/");
+      if (area && !conInicio(area)) router.replace(entradaDe(area));
     };
     revisar();
     window.addEventListener(EVENTO_AREA, revisar);
