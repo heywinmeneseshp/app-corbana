@@ -441,15 +441,16 @@ MODULOS = [
             ]),
         ]),
     ]),
-    ("Incidentes y accidentes", [
+    ("PQR e incidentes", [
         ("/incidentes", "Incidentes y accidentes", "Reporte, investigación y seguimiento de accidentes de trabajo, incidentes, daños a equipos, casos ambientales y robos.", [
             ("Quién lo usa", [
-                "Todos los usuarios ven «Incidentes y accidentes» en el menú, en cualquier sección, y pueden reportar.",
+                "Todos los usuarios ven «PQR e incidentes» → «Incidentes y accidentes» en el menú, en cualquier sección, y pueden reportar.",
                 "Cada usuario ve los que reportó, los que investiga, aquellos donde tiene una acción asignada y los que lo tienen en copia.",
-                "La pestaña «Todos» depende de los permisos del rol (Roles → Incidentes y accidentes): «Ver todos los incidentes» solo deja consultarlos; «Ver, investigar y cerrar todos los incidentes» deja además gestionarlos. Con fincas asignadas se ven solo los de esas fincas y los que no tienen finca.",
+                "La pestaña «Todos» depende de los permisos del rol (Roles → Incidentes y accidentes): «Ver todos los incidentes» solo deja consultarlos; «Ver, investigar y cerrar todos los incidentes» deja además gestionarlos. Con fincas o lugares asignados se ven solo los enviados a ellos y los que se enviaron a todos.",
             ]),
             ("Reportar", [
-                "«Reportar incidente»: elige el tipo, la gravedad, la fecha y la hora, y cuenta qué pasó. Lo demás (finca, lote, lugar, personas, daños) ayuda a la investigación.",
+                "«Reportar incidente»: elige el tipo, la gravedad, la fecha y la hora, escribe el lugar y cuenta qué pasó. Lo demás (personas, daños) ayuda a la investigación.",
+                "«Enviar a»: la finca o el lugar que debe encargarse. Lo ve, investiga y gestiona quien tenga el permiso y esa finca o lugar asignado en Usuarios; quien no tiene fincas ni lugares asignados los ve todos. Si no eliges destino, llega a todos los que gestionan.",
                 "Si hubo personas lesionadas, marca la casilla y escribe el detalle. Es un dato reservado: lo ven quien reportó, quien investiga y quien gestiona.",
                 "«En copia»: escribe el nombre de los usuarios que deben conocer el caso. Les llega un aviso en la campana y un correo, y pueden consultarlo (sin modificarlo). No ven el detalle de los lesionados.",
                 "Si se dañó un equipo, elígelo e indica si quedó fuera de servicio. Si tienes permiso para editar equipos, su estado cambia solo; si no, lo cambia quien gestiona.",
@@ -473,11 +474,9 @@ MODULOS = [
             ]),
             ("Historial del equipo", ["En Equipos, el botón del triángulo muestra los incidentes de cada equipo."]),
         ]),
-    ]),
-    ("PQR", [
         ("/pqr", "PQR", "Peticiones, quejas, reclamos y sugerencias de los usuarios del sistema.", [
             ("Quién la usa", [
-                "Todos los usuarios ven «PQR» en el menú, en cualquier sección, y pueden enviar las suyas.",
+                "Todos los usuarios ven «PQR e incidentes» → «PQR» en el menú, en cualquier sección, y pueden enviar las suyas.",
                 "Cada usuario ve solo las PQR que envió.",
                 "Quien tiene el permiso «Ver y responder todas las PQR» (Roles → PQR) ve también la pestaña «Todas las PQR», las responde y les cambia el estado.",
             ]),

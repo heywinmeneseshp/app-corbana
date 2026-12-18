@@ -142,8 +142,8 @@ export default function DetalleModal({ uuid, aviso, opciones, onClose, onCambio,
           <div className="row g-2">
             <Dato rotulo="Tipo">{tipoTexto(d.tipo)}</Dato>
             <Dato rotulo="Fecha y hora">{[fecha(d.fecha), d.hora].filter(Boolean).join(" ")}</Dato>
-            <Dato rotulo="Finca">{[d.finca?.nombre, d.lote && `Lote ${d.lote.codigo}`].filter(Boolean).join(" · ")}</Dato>
             <Dato rotulo="Lugar">{d.lugar}</Dato>
+            <Dato rotulo="Enviado a">{d.destino?.nombre || "Todos los que gestionan"}</Dato>
             <Dato rotulo="Reportó">{`${d.usuario?.nombre || "—"} · ${fechaHora(d.creadoEn)}`}</Dato>
             <Dato rotulo="Equipo">{d.equipo && `${d.equipo.codigo} · ${d.equipo.nombre}${d.equipoDetalle ? ` (${d.equipoDetalle})` : ""}`}</Dato>
             <Dato rotulo="En copia" ancho="col-12 col-md-6">{d.copias.map((u) => u.nombre).join(", ")}</Dato>

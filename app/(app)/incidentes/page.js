@@ -97,7 +97,7 @@ export default function IncidentesPage() {
         <div className="row g-2 align-items-end">
           <div className="col-12 col-md-3">
             <label className="form-label small mb-1" htmlFor="f-buscar">Buscar</label>
-            <input id="f-buscar" className="form-control form-control-sm" placeholder="Título, finca, equipo o número" value={filtros.buscar} onChange={poner("buscar")} />
+            <input id="f-buscar" className="form-control form-control-sm" placeholder="Título, lugar, equipo o número" value={filtros.buscar} onChange={poner("buscar")} />
           </div>
           {[
             ["tipo", "Tipo", TIPOS],
@@ -139,7 +139,8 @@ export default function IncidentesPage() {
                 <th className="fw-medium">Fecha</th>
                 <th className="fw-medium">Tipo</th>
                 <th className="fw-medium">Título</th>
-                <th className="fw-medium">Finca</th>
+                <th className="fw-medium">Lugar</th>
+                <th className="fw-medium">Enviado a</th>
                 <th className="fw-medium">Equipo</th>
                 <th className="fw-medium">Reportó</th>
                 <th className="fw-medium text-center">Acciones pendientes</th>
@@ -150,7 +151,7 @@ export default function IncidentesPage() {
             <tbody>
               {lista.length === 0 && (
                 <tr>
-                  <td colSpan={10} className="text-center text-secondary small py-3">
+                  <td colSpan={11} className="text-center text-secondary small py-3">
                     {cargando ? "Cargando..." : hayFiltros ? "Ningún incidente coincide con los filtros." : vista === "todos" ? "No hay incidentes reportados." : "Aún no has reportado incidentes. Usa «Reportar incidente»."}
                   </td>
                 </tr>
@@ -161,7 +162,8 @@ export default function IncidentesPage() {
                   <td className="text-nowrap">{[fecha(i.fecha), i.hora].filter(Boolean).join(" ")}</td>
                   <td>{tipoTexto(i.tipo)}</td>
                   <td>{i.titulo}</td>
-                  <td>{i.finca?.nombre || "—"}</td>
+                  <td>{i.lugar || "—"}</td>
+                  <td>{i.destino?.nombre || "Todos"}</td>
                   <td>{i.equipo?.nombre || "—"}</td>
                   <td>{i.usuario?.nombre || "—"}</td>
                   <td className="text-center">{i.accionesPendientes || "—"}</td>
@@ -184,7 +186,7 @@ export default function IncidentesPage() {
           }}
           onGuardado={(d, aviso) => {
             setReporte(null);
-            setAbierto({ uuid: d.uuid, aviso });
+            if (d) setAbierto({ uuid: d.uuid, aviso }); // sin detalle: se envió a una finca que el usuario no gestiona
             recargar();
           }}
         />

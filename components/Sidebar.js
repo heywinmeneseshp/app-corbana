@@ -151,7 +151,7 @@ export default function Sidebar() {
   const secciones = useMemo(() => {
     if (!perms) return [];
     // Configuración solo en la pantalla de secciones (sin sección elegida). Sin sección elegida el menú solo lleva las secciones y Configuración (Mi perfil y Cerrar sesión van en el banner superior).
-    const enArea = (entry) => buscandoTodo || (area ? area.nav.includes(entry.key) || (NAV_COMUNES.includes(entry.key) && entry.key !== "configuracion" && !(area.sinMaestros && entry.key === "maestros")) : entry.key === "configuracion" || (["pqr", "incidentes"].includes(entry.key) && areasVisibles().length === 0));
+    const enArea = (entry) => buscandoTodo || (area ? area.nav.includes(entry.key) || (NAV_COMUNES.includes(entry.key) && entry.key !== "configuracion" && !(area.sinMaestros && entry.key === "maestros")) : entry.key === "configuracion" || (entry.key === "pqrIncidentes" && areasVisibles().length === 0));
     // Secciones con `ordenNav`: el menú sigue el orden de area.nav (no el de NAV).
     const enOrden = (lista) =>
       area?.ordenNav && !buscandoTodo ? [...lista].sort((a, b) => (area.nav.indexOf(a.key) + 1 || 999) - (area.nav.indexOf(b.key) + 1 || 999)) : lista;

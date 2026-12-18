@@ -22,7 +22,7 @@ export default function IncidentesEquipoModal({ equipo, onClose }) {
           <table className="table table-sm align-middle mb-0 tabla-compacta">
             <thead className="table-light small text-secondary">
               <tr>
-                {["N.°", "Fecha", "Tipo", "Título", "Finca", "Gravedad", "Estado"].map((t) => <th key={t} className="fw-medium">{t}</th>)}
+                {["N.°", "Fecha", "Tipo", "Título", "Lugar", "Gravedad", "Estado"].map((t) => <th key={t} className="fw-medium">{t}</th>)}
               </tr>
             </thead>
             <tbody>
@@ -32,7 +32,7 @@ export default function IncidentesEquipoModal({ equipo, onClose }) {
                   <td className="text-nowrap">{[fecha(i.fecha), i.hora].filter(Boolean).join(" ")}</td>
                   <td>{tipoTexto(i.tipo)}</td>
                   <td>{i.titulo}</td>
-                  <td>{i.finca || "—"}</td>
+                  <td>{i.lugar || "—"}</td>
                   <td><Etiqueta lista={GRAVEDADES} id={i.gravedad} /></td>
                   <td><Etiqueta lista={ESTADOS} id={i.estado} /></td>
                 </tr>

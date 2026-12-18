@@ -14,9 +14,8 @@ const inicial = (d) => ({
   gravedad: d?.gravedad || "",
   fecha: d?.fecha || hoy(),
   hora: d?.hora || "",
-  fincaUuid: d?.finca?.uuid || "",
-  loteUuid: d?.lote?.uuid || "",
   lugar: d?.lugar || "",
+  destino: d?.destino ? `${d.destino.tipo}:${d.destino.uuid}` : "",
   titulo: d?.titulo || "",
   descripcion: d?.descripcion || "",
   personas: d?.personas || "",
@@ -42,20 +41,31 @@ export default function ReporteModal({ incidente, opciones, onClose, onGuardado 
   const poner = (c) => setForm((f) => ({ ...f, ...c }));
   const campo = (k) => ({ value: form[k], onChange: (e) => poner({ [k]: e.target.value }) });
 
-  const fincas = conActual(opciones.fincas, incidente?.finca);
+  const destinos = ["FINCA", "LUGAR"].map((tipo) => ({
+    tipo,
+    rotulo: tipo === "FINCA" ? "Fincas" : "Otros lugares",
+    lista: conActual(tipo === "FINCA" ? opciones.fincas : opciones.lugares, incidente?.destino?.tipo === tipo ? incidente.destino : null),
+  }));
   const equipos = conActual(opciones.equipos, incidente?.equipo);
-  const lotes = conActual(fincas.find((f) => f.uuid === form.fincaUuid)?.lotes || [], form.fincaUuid === incidente?.finca?.uuid ? incidente?.lote : null);
 
   async function guardar(e) {
     e.preventDefault();
     setError("");
-    setGuardando("Guardando...");
+    const [tipo, destinoUuid] = form.destino.split(":");
+    const datos = { ...form, destino: form.destino ? { tipo, uuid: destinoUuid } : null };
     try {
+      // Al editar, los archivos van primero: si se envía a otra finca, quien edita puede dejar de tener acceso.
+      if (incidente && archivos.length) {
+        setGuardando("Subiendo archivos...");
+        await apiFetchFormData(`/incidentes/${incidente.uuid}/adjuntos`, formularioArchivos(archivos));
+        setArchivos([]);
+      }
+      setGuardando("Guardando...");
       let d = incidente
-        ? await apiFetch(`/incidentes/${incidente.uuid}`, { method: "PUT", body: JSON.stringify(form) })
-        : await apiFetch("/incidentes", { method: "POST", body: JSON.stringify({ uuid, ...form }) });
+        ? await apiFetch(`/incidentes/${incidente.uuid}`, { method: "PUT", body: JSON.stringify(datos) })
+        : await apiFetch("/incidentes", { method: "POST", body: JSON.stringify({ uuid, ...datos }) });
       let aviso = "";
-      if (archivos.length) {
+      if (!incidente && archivos.length) {
         setGuardando("Subiendo archivos...");
         try {
           d = await apiFetchFormData(`/incidentes/${d.uuid}/adjuntos`, formularioArchivos(archivos));
@@ -97,23 +107,21 @@ export default function ReporteModal({ incidente, opciones, onClose, onGuardado 
             <HoraMilitar value={form.hora} onChange={(hora) => poner({ hora })} />
           </div>
 
-          <div className="col-12 col-md-4">
-            <label className="form-label small fw-medium mb-1" htmlFor="inc-finca">Finca</label>
-            <select id="inc-finca" className="form-select form-select-sm" value={form.fincaUuid} onChange={(e) => poner({ fincaUuid: e.target.value, loteUuid: "" })}>
-              <option value="">Sin finca</option>
-              {fincas.map((f) => <option key={f.uuid} value={f.uuid}>{f.nombre}</option>)}
-            </select>
+          <div className="col-12 col-md-6">
+            <label className="form-label small fw-medium mb-1" htmlFor="inc-lugar">Lugar *</label>
+            <input id="inc-lugar" className="form-control form-control-sm" required minLength={2} maxLength={200} placeholder="Ej. finca Banafe, lote 5, cerca del canal" {...campo("lugar")} />
           </div>
-          <div className="col-12 col-md-3">
-            <label className="form-label small fw-medium mb-1" htmlFor="inc-lote">Lote</label>
-            <select id="inc-lote" className="form-select form-select-sm" disabled={!form.fincaUuid} {...campo("loteUuid")}>
-              <option value="">Sin lote</option>
-              {lotes.map((l) => <option key={l.uuid} value={l.uuid}>{l.codigo}</option>)}
+          <div className="col-12 col-md-6">
+            <label className="form-label small fw-medium mb-1" htmlFor="inc-destino">Enviar a</label>
+            <select id="inc-destino" className="form-select form-select-sm" {...campo("destino")}>
+              <option value="">Todos los que gestionan incidentes</option>
+              {destinos.filter((g) => g.lista.length > 0).map((g) => (
+                <optgroup key={g.tipo} label={g.rotulo}>
+                  {g.lista.map((x) => <option key={x.uuid} value={`${g.tipo}:${x.uuid}`}>{x.nombre}</option>)}
+                </optgroup>
+              ))}
             </select>
-          </div>
-          <div className="col-12 col-md-5">
-            <label className="form-label small fw-medium mb-1" htmlFor="inc-lugar">Lugar</label>
-            <input id="inc-lugar" className="form-control form-control-sm" maxLength={200} placeholder="Ej. cerca del canal, bodega, vía" {...campo("lugar")} />
+            <div className="form-text mt-0">Lo investiga y gestiona quien tenga el permiso y esa finca o lugar asignado.</div>
           </div>
 
           <div className="col-12">
