@@ -172,7 +172,7 @@ export default function AsistenciaVista({ modulo = null }) {
               ? "Entradas, salidas y jornadas de los colaboradores de Sanidad Vegetal. Marcan con el rostro desde la app de campo o desde aquí."
               : veTodo
                 ? "Entradas y salidas verificadas por reconocimiento facial, desde la app de campo o desde aquí con la cámara."
-                : "Tus entradas y salidas. En este equipo cualquier persona con rostro registrado puede marcar la suya."}
+                : "Solo ves tus entradas y salidas. En este equipo cualquier persona con rostro registrado puede marcar la suya."}
           </p>
         </div>
         <div className="d-flex flex-wrap align-items-center gap-2">

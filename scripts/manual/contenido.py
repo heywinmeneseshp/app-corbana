@@ -565,6 +565,10 @@ MODULOS = [
                 "Jornadas y Promedio de horas: horas trabajadas por colaborador.",
                 "Lugares: áreas permitidas para marcar.",
             ]),
+            ("Quién ve qué", [
+                "Sin el permiso «Ver la asistencia de otros» (Roles → Asistencia) cada usuario ve solo sus propias marcaciones, jornadas y horas, aunque marque a otras personas desde su cuenta.",
+                "Con ese permiso ve también la de los colaboradores de sus fincas y lugares asignados; sin fincas ni lugares asignados, la de todos.",
+            ]),
         ]),
     ]),
     ("Reportes", [
