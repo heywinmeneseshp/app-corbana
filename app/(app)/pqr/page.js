@@ -1,36 +1,48 @@
 "use client";
 
-import { useEffect, useState } from "react";
-import { FiMessageSquare, FiPaperclip, FiPlus, FiSend, FiX } from "react-icons/fi";
+import { useEffect, useMemo, useRef, useState } from "react";
+import { FiClock, FiLock, FiMessageSquare, FiPaperclip, FiPlus, FiRefreshCw, FiSearch, FiSend, FiUsers, FiX } from "react-icons/fi";
 import { apiFetch, apiFetchFormData } from "@/lib/api";
 import { VisorArchivos } from "@/components/incidentes/comunes";
 import InfoModulo from "@/components/InfoModulo";
 import ModalShell from "@/components/ModalShell";
 import { useAbrirDesdeNotificacion } from "@/lib/abrirDesdeNotificacion";
 
-// PQR: todos los usuarios envían peticiones, quejas, reclamos y sugerencias y ven las suyas.
-// Quien tiene el permiso «Ver y responder todas las PQR» ve todas, responde y cambia el estado.
+// PQR (igual que en Logística): todos envían y ven las suyas y las que tienen en copia. Quien gestiona las PQR ve todas,
+// responde y cambia el estado. Turnos: quien la envió y los usuarios en copia esperan la respuesta de quien gestiona;
+// mientras esperan, el autor del último mensaje puede complementarlo. Cerrada: nadie escribe.
 const TIPOS = [
-  { id: "PETICION", label: "Petición" },
-  { id: "QUEJA", label: "Queja" },
-  { id: "RECLAMO", label: "Reclamo" },
-  { id: "SUGERENCIA", label: "Sugerencia" },
+  { id: "PETICION", label: "Petición", ayuda: "Solicitar algo: información, un trámite o un servicio." },
+  { id: "QUEJA", label: "Queja", ayuda: "Inconformidad con la atención o el trato de alguien." },
+  { id: "RECLAMO", label: "Reclamo", ayuda: "Algo que salió mal y debe corregirse." },
+  { id: "SUGERENCIA", label: "Sugerencia", ayuda: "Una idea para mejorar." },
 ];
 const ESTADOS = [
   { id: "ABIERTA", label: "Abierta", color: "#b45309", fondo: "#fef3c7" },
   { id: "EN_PROCESO", label: "En proceso", color: "#1d4ed8", fondo: "#dbeafe" },
-  { id: "CERRADA", label: "Cerrada", color: "#15803d", fondo: "#dcfce7" },
+  { id: "CERRADA", label: "Cerrada", color: "#475569", fondo: "#e2e8f0" },
 ];
+const ROL = { SOLICITANTE: "Solicitante", COPIA: "En copia", GESTION: "Gestión" };
 const tipoTexto = (t) => TIPOS.find((x) => x.id === t)?.label || t;
 const estadoDe = (e) => ESTADOS.find((x) => x.id === e) || ESTADOS[0];
 const fechaHora = (f) => (f ? new Date(f).toLocaleString("es-CO", { day: "2-digit", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit" }) : "");
-const fecha = (f) => (f ? new Date(f).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric" }) : "");
+// Fecha corta para la lista: hace 5 min, ayer, 12/12/26.
+function hace(f) {
+  if (!f) return "";
+  const min = Math.round((Date.now() - new Date(f)) / 60000);
+  if (min < 1) return "ahora";
+  if (min < 60) return `hace ${min} min`;
+  if (min < 24 * 60) return `hace ${Math.round(min / 60)} h`;
+  if (min < 48 * 60) return "ayer";
+  return new Date(f).toLocaleDateString("es-CO", { day: "2-digit", month: "2-digit", year: "2-digit" });
+}
+const iniciales = (n) => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 2).map((x) => x[0].toUpperCase()).join("");
 
 const ACEPTA = "image/*,.pdf,.doc,.docx,.xls,.xlsx";
 const MAX_ARCHIVOS = 5;
 const MAX_MB = 10;
+const EVENTO_NOVEDADES_PQR = "pqr-novedades"; // avisa al menú que cambió el número de PQR con novedades
 
-// Arma el FormData con los campos y los soportes (hasta 5).
 function formulario(campos, archivos) {
   const fd = new FormData();
   Object.entries(campos).forEach(([k, v]) => v !== undefined && v !== null && v !== "" && fd.append(k, v));
@@ -38,7 +50,6 @@ function formulario(campos, archivos) {
   return fd;
 }
 
-// Selector de soportes con la lista de los elegidos.
 function ElegirSoportes({ archivos, setArchivos }) {
   function elegir(e) {
     const elegidos = Array.from(e.target.files || []);
@@ -53,32 +64,26 @@ function ElegirSoportes({ archivos, setArchivos }) {
     setArchivos(todos.slice(0, MAX_ARCHIVOS));
   }
   return (
-    <div>
-      <label className="btn btn-outline-secondary btn-sm rounded-1 d-inline-flex align-items-center gap-1 mb-0">
-        <FiPaperclip /> Adjuntar soportes
+    <div className="d-flex flex-wrap align-items-center gap-1">
+      <label className="btn btn-outline-secondary btn-sm rounded-1 d-inline-flex align-items-center gap-1 mb-0" title={`Hasta ${MAX_ARCHIVOS} archivos de ${MAX_MB} MB: fotos, PDF, Word o Excel`}>
+        <FiPaperclip /> Adjuntar
         <input type="file" multiple accept={ACEPTA} hidden onChange={elegir} />
       </label>
-      <span className="small text-secondary ms-2">Hasta {MAX_ARCHIVOS} archivos de {MAX_MB} MB: fotos, PDF, Word o Excel.</span>
-      {archivos.length > 0 && (
-        <div className="d-flex flex-wrap gap-1 mt-1">
-          {archivos.map((a, i) => (
-            <span key={`${a.name}-${i}`} className="badge rounded-1 fw-normal text-dark border d-inline-flex align-items-center gap-1" style={{ background: "#f8fafc" }}>
-              {a.name}
-              <FiX role="button" aria-label={`Quitar ${a.name}`} onClick={() => setArchivos(archivos.filter((_, j) => j !== i))} />
-            </span>
-          ))}
-        </div>
-      )}
+      {archivos.map((a, i) => (
+        <span key={`${a.name}-${i}`} className="badge rounded-1 fw-normal text-dark border d-inline-flex align-items-center gap-1" style={{ background: "#f8fafc" }}>
+          {a.name}
+          <FiX role="button" aria-label={`Quitar ${a.name}`} onClick={() => setArchivos(archivos.filter((_, j) => j !== i))} />
+        </span>
+      ))}
     </div>
   );
 }
 
-// Soportes guardados: al hacer clic se ven a pantalla completa, sin salir de la página.
 function VerSoportes({ lista }) {
-  const [visor, setVisor] = useState(null); // posición del archivo abierto
+  const [visor, setVisor] = useState(null);
   if (!lista?.length) return null;
   return (
-    <div className="d-flex flex-wrap gap-1 mt-1">
+    <div className="d-flex flex-wrap gap-1 mt-2">
       {lista.map((s, i) => (
         <button key={s.uuid} type="button" className="btn btn-link btn-sm p-0 px-1 rounded-1 border text-decoration-none d-inline-flex align-items-center gap-1" style={{ fontSize: "0.75rem", background: "#fff" }} onClick={() => setVisor(i)}>
           <FiPaperclip /> {s.nombre || "Soporte"}
@@ -91,32 +96,108 @@ function VerSoportes({ lista }) {
 
 function Estado({ estado }) {
   const e = estadoDe(estado);
+  return <span className="badge rounded-1 fw-medium" style={{ background: e.fondo, color: e.color }}>{e.label}</span>;
+}
+
+// Usuarios en copia: se buscan en una lista dinámica y quedan como etiquetas verde oscuro.
+// `fijos`: los que ya no se pueden quitar (hubo un mensaje después de ponerlos en copia).
+function Copias({ usuarios, value, onChange, editable = true, fijos = [], nombres = {} }) {
+  const [texto, setTexto] = useState("");
+  const etiqueta = (u) => (u.usuario ? `${u.nombre} (${u.usuario})` : u.nombre);
+  const disponibles = usuarios.filter((u) => !value.includes(u.uuid));
+  const nombreDe = (uuid) => usuarios.find((u) => u.uuid === uuid)?.nombre || nombres[uuid] || "Usuario";
+  function agregar(t) {
+    const u = disponibles.find((x) => etiqueta(x).toLowerCase() === t.trim().toLowerCase());
+    if (!u) return false;
+    onChange([...value, u.uuid]);
+    setTexto("");
+    return true;
+  }
   return (
-    <span className="badge rounded-1 fw-medium" style={{ background: e.fondo, color: e.color }}>
-      {e.label}
-    </span>
+    <div className="d-flex flex-wrap align-items-center gap-1">
+      {editable && (
+        <>
+          <input
+            className="form-control form-control-sm"
+            style={{ maxWidth: 260 }}
+            list="pqr-usuarios"
+            autoComplete="off"
+            placeholder="Escribe un nombre y elígelo"
+            value={texto}
+            onChange={(e) => agregar(e.target.value) || setTexto(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key !== "Enter") return;
+              e.preventDefault();
+              const t = texto.trim().toLowerCase();
+              const hallados = t ? disponibles.filter((u) => etiqueta(u).toLowerCase().includes(t)) : [];
+              if (hallados.length === 1) agregar(etiqueta(hallados[0]));
+            }}
+            onBlur={() => setTexto("")}
+          />
+          <datalist id="pqr-usuarios">
+            {disponibles.map((u) => <option key={u.uuid} value={etiqueta(u)} />)}
+          </datalist>
+        </>
+      )}
+      {value.map((uuid) => (
+        <span key={uuid} className="badge rounded-1 fw-normal d-inline-flex align-items-center gap-1" style={{ background: "#166534", color: "#fff" }}>
+          {nombreDe(uuid)}
+          {editable && !fijos.includes(uuid) && (
+            <button type="button" className="btn btn-link btn-sm p-0 text-white lh-1" aria-label={`Quitar ${nombreDe(uuid)}`} onClick={() => onChange(value.filter((x) => x !== uuid))}><FiX /></button>
+          )}
+        </span>
+      ))}
+      {!editable && !value.length && <span className="small text-secondary">Nadie</span>}
+    </div>
+  );
+}
+
+function Evento({ nombre, rol, fecha, texto, soportes }) {
+  const g = rol === "GESTION";
+  return (
+    <div className="d-flex gap-2 mb-3">
+      <div className="rounded-circle d-flex align-items-center justify-content-center fw-bold flex-shrink-0" style={{ width: 36, height: 36, fontSize: "0.75rem", background: g ? "#d8f3e3" : "#dbe7ff", color: g ? "#146c43" : "#1d4ed8" }}>
+        {iniciales(nombre)}
+      </div>
+      <div className="flex-grow-1 border rounded-1 bg-white" style={{ minWidth: 0, borderColor: g ? "#cfead9" : undefined }}>
+        <div className="d-flex align-items-center gap-2 px-2 py-1 small text-secondary border-bottom" style={{ background: g ? "#f3fbf6" : "#f8f9fa" }}>
+          <span className="fw-medium text-dark">{nombre}</span>
+          <span className="border rounded-1 px-1" style={{ fontSize: "0.7rem", color: g ? "#146c43" : "#1d4ed8", borderColor: g ? "#a6dcbc" : "#c9dafc" }}>{ROL[rol]}</span>
+          <span className="ms-auto">{fechaHora(fecha)}</span>
+        </div>
+        <div className="px-2 py-2 small" style={{ whiteSpace: "pre-wrap" }}>
+          {texto}
+          <VerSoportes lista={soportes} />
+        </div>
+      </div>
+    </div>
   );
 }
 
 export default function PqrPage() {
-  const [vista, setVista] = useState("mias");
+  const [vista, setVista] = useState("todas");
   const [esGestor, setEsGestor] = useState(false);
   const [lista, setLista] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
-  const [filtros, setFiltros] = useState({ estado: "", tipo: "", buscar: "" });
+  const [estado, setEstado] = useState("");
+  const [tipo, setTipo] = useState("");
+  const [buscar, setBuscar] = useState("");
+  const [usuarios, setUsuarios] = useState([]);
   const [nueva, setNueva] = useState(null);
   const [abierta, setAbierta] = useState(null); // uuid
-  const [aviso, setAviso] = useState(""); // la PQR se creó pero fallaron sus archivos
+  const [aviso, setAviso] = useState("");
+
+  useEffect(() => {
+    apiFetch("/pqr/usuarios").then(setUsuarios).catch(() => setUsuarios([]));
+  }, []);
 
   async function cargar() {
     setCargando(true);
     setError("");
     try {
       const q = new URLSearchParams({ vista });
-      if (filtros.estado) q.set("estado", filtros.estado);
-      if (filtros.tipo) q.set("tipo", filtros.tipo);
-      if (filtros.buscar.trim()) q.set("buscar", filtros.buscar.trim());
+      if (tipo) q.set("tipo", tipo);
       const r = await apiFetch(`/pqr?${q}`);
       setLista(r.items || []);
       setEsGestor(!!r.esGestor);
@@ -127,14 +208,27 @@ export default function PqrPage() {
     }
   }
   useEffect(() => {
-    const t = setTimeout(cargar, filtros.buscar ? 300 : 0);
+    const t = setTimeout(cargar, 0);
     return () => clearTimeout(t);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [vista, filtros.estado, filtros.tipo, filtros.buscar]);
+  }, [vista, tipo]);
 
   useAbrirDesdeNotificacion((uuid) => setAbierta(uuid));
+  const avisarMenu = () => window.dispatchEvent(new Event(EVENTO_NOVEDADES_PQR));
 
-  const hayFiltros = filtros.estado || filtros.tipo || filtros.buscar;
+  // Estado y búsqueda se filtran en pantalla para mostrar el conteo de cada estado.
+  const conteo = useMemo(() => {
+    const c = { "": lista.length, nuevas: 0 };
+    lista.forEach((p) => {
+      c[p.estado] = (c[p.estado] || 0) + 1;
+      if (p.nueva) c.nuevas += 1;
+    });
+    return c;
+  }, [lista]);
+  const filas = useMemo(() => {
+    const t = buscar.trim().toLowerCase();
+    return lista.filter((p) => (!estado || p.estado === estado) && (!t || `${p.numero} ${p.asunto} ${p.usuario?.nombre || ""}`.toLowerCase().includes(t)));
+  }, [lista, estado, buscar]);
 
   return (
     <div className="px-2 px-md-3 py-2">
@@ -145,99 +239,109 @@ export default function PqrPage() {
           </h1>
           <p className="text-secondary mb-0">Peticiones, quejas, reclamos y sugerencias.</p>
         </div>
-        <button type="button" className="btn btn-brand btn-sm rounded-1 d-flex align-items-center gap-1" onClick={() => setNueva({ tipo: "PETICION", asunto: "", descripcion: "" })}>
+        <button type="button" className="btn btn-brand btn-sm rounded-1 d-flex align-items-center gap-1" onClick={() => setNueva({ tipo: "", asunto: "", descripcion: "", copias: [] })}>
           <FiPlus /> Nueva PQR
         </button>
       </div>
 
-      {esGestor && (
-        <ul className="nav nav-tabs mb-3 small">
-          {[
-            ["mias", "Mis PQR"],
-            ["todas", "Todas las PQR"],
-          ].map(([id, label]) => (
-            <li key={id} className="nav-item">
-              <button type="button" className={`nav-link ${vista === id ? "active fw-medium" : "text-secondary"}`} onClick={() => setVista(id)}>
-                {label}
-              </button>
-            </li>
-          ))}
-        </ul>
-      )}
-
-      <div className="card border-0 shadow-sm rounded-3 p-2 mb-2">
-        <div className="row g-2 align-items-end">
-          <div className="col-12 col-md-5">
-            <label className="form-label small mb-1">Buscar</label>
-            <input className="form-control form-control-sm" placeholder="Asunto o descripción" value={filtros.buscar} onChange={(e) => setFiltros({ ...filtros, buscar: e.target.value })} />
-          </div>
-          <div className="col-6 col-md-3">
-            <label className="form-label small mb-1">Tipo</label>
-            <select className="form-select form-select-sm" value={filtros.tipo} onChange={(e) => setFiltros({ ...filtros, tipo: e.target.value })}>
-              <option value="">Todos</option>
-              {TIPOS.map((t) => (
-                <option key={t.id} value={t.id}>{t.label}</option>
-              ))}
-            </select>
-          </div>
-          <div className="col-6 col-md-3">
-            <label className="form-label small mb-1">Estado</label>
-            <select className="form-select form-select-sm" value={filtros.estado} onChange={(e) => setFiltros({ ...filtros, estado: e.target.value })}>
-              <option value="">Todos</option>
-              {ESTADOS.map((t) => (
-                <option key={t.id} value={t.id}>{t.label}</option>
-              ))}
-            </select>
-          </div>
-          {hayFiltros && (
-            <div className="col-12 col-md-1">
-              <button type="button" className="btn btn-outline-secondary btn-sm rounded-1 w-100 d-flex align-items-center justify-content-center gap-1" onClick={() => setFiltros({ estado: "", tipo: "", buscar: "" })} title="Quitar los filtros">
-                <FiX /> Limpiar
-              </button>
-            </div>
-          )}
-        </div>
-      </div>
-
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
 
-      <div className="card border-0 shadow-sm rounded-3">
-        <div className="table-responsive">
-          <table className="table table-hover align-middle mb-0 tabla-compacta">
-            <thead className="table-light small text-secondary">
-              <tr>
-                <th className="fw-medium">N.°</th>
-                <th className="fw-medium">Fecha</th>
-                <th className="fw-medium">Tipo</th>
-                <th className="fw-medium">Asunto</th>
-                {vista === "todas" && <th className="fw-medium">Enviada por</th>}
-                <th className="fw-medium text-center">Respuestas</th>
-                <th className="fw-medium text-center">Estado</th>
-              </tr>
-            </thead>
-            <tbody>
-              {!cargando && lista.length === 0 && (
-                <tr>
-                  <td colSpan={7} className="text-center text-secondary small py-3">
-                    {hayFiltros ? "Ninguna PQR coincide con los filtros." : vista === "todas" ? "No hay PQR." : "Aún no has enviado PQR. Usa «Nueva PQR»."}
-                  </td>
-                </tr>
-              )}
-              {lista.map((p) => (
-                <tr key={p.uuid} role="button" title="Ver la PQR" onClick={() => setAbierta(p.uuid)}>
-                  <td className="fw-medium">{p.numero}</td>
-                  <td className="small text-nowrap">{fecha(p.creadaEn)}</td>
-                  <td className="small">{tipoTexto(p.tipo)}</td>
-                  <td className="small">{p.asunto}</td>
-                  {vista === "todas" && <td className="small">{p.usuario?.nombre || "—"}</td>}
-                  <td className="text-center small">{p.cantidadRespuestas || 0}</td>
-                  <td className="text-center">
-                    <Estado estado={p.estado} />
-                  </td>
-                </tr>
+      <div className={`pqr-bandeja card border-0 shadow-sm rounded-3 overflow-hidden ${abierta ? "con-detalle" : ""}`}>
+        <style>{`
+          .pqr-bandeja { display: grid; grid-template-columns: 24rem minmax(0, 1fr); height: calc(100vh - 210px); min-height: 30rem; }
+          .pqr-izq { display: flex; flex-direction: column; border-right: 1px solid #e5e7eb; min-height: 0; }
+          .pqr-lista { flex: 1; overflow-y: auto; }
+          .pqr-item { padding: .7rem .9rem; border-bottom: 1px solid #f1f5f9; border-left: 3px solid transparent; cursor: pointer; }
+          .pqr-item:hover { background: #f4fbf7; }
+          .pqr-item.activa { background: #e8f6ee; border-left-color: #166534; }
+          .pqr-item.nueva .pqr-asunto { font-weight: 700; }
+          .pqr-punto { display: inline-block; width: .45rem; height: .45rem; border-radius: 50%; background: #dc3545; vertical-align: middle; }
+          .pqr-der { display: flex; flex-direction: column; min-height: 0; }
+          .pqr-hilo { flex: 1; overflow-y: auto; padding: 1rem; background: #fafbfc; }
+          .pqr-volver { display: none; }
+          @media (max-width: 900px) {
+            .pqr-bandeja { grid-template-columns: 1fr; height: auto; }
+            .pqr-bandeja.con-detalle .pqr-izq { display: none; }
+            .pqr-bandeja:not(.con-detalle) .pqr-der { display: none; }
+            .pqr-izq { border-right: 0; }
+            .pqr-volver { display: inline-block; }
+          }
+        `}</style>
+
+        <div className="pqr-izq">
+          <div className="p-2 border-bottom d-flex flex-column gap-2">
+            <div className="d-flex gap-1 align-items-center">
+              <div className="position-relative flex-grow-1">
+                <FiSearch className="position-absolute text-secondary" style={{ left: 8, top: 8 }} size={13} />
+                <input className="form-control form-control-sm ps-4" placeholder="Buscar N.°, asunto o persona" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
+              </div>
+              <button type="button" className="btn btn-link btn-sm text-secondary p-1" onClick={cargar} disabled={cargando} title="Actualizar"><FiRefreshCw /></button>
+            </div>
+            <div className="btn-group btn-group-sm w-100" role="group" aria-label="Estado">
+              {[{ id: "", label: "Todas" }, ...ESTADOS].map((e) => (
+                <button key={e.id || "todas"} type="button" className={`btn rounded-1 ${estado === e.id ? "btn-success" : "btn-outline-secondary"}`} style={{ fontSize: "0.78rem" }} onClick={() => setEstado(e.id)}>
+                  {e.label} <span className="opacity-75" style={{ fontSize: "0.7rem" }}>{conteo[e.id] || 0}</span>
+                </button>
               ))}
-            </tbody>
-          </table>
+            </div>
+            <div className="d-flex gap-1">
+              <select className="form-select form-select-sm" value={tipo} onChange={(e) => setTipo(e.target.value)} aria-label="Tipo">
+                <option value="">Todos los tipos</option>
+                {TIPOS.map((t) => <option key={t.id} value={t.id}>{t.label}</option>)}
+              </select>
+              {esGestor && (
+                <select className="form-select form-select-sm" value={vista} onChange={(e) => setVista(e.target.value)} aria-label="Ver">
+                  <option value="todas">De todos</option>
+                  <option value="mias">Mis PQR</option>
+                </select>
+              )}
+            </div>
+            {conteo.nuevas > 0 && (
+              <div className="small text-secondary"><span className="pqr-punto me-1" />{conteo.nuevas === 1 ? "1 con novedades sin ver" : `${conteo.nuevas} con novedades sin ver`}</div>
+            )}
+          </div>
+          <div className="pqr-lista">
+            {cargando ? (
+              <div className="text-center text-secondary small py-4">Cargando...</div>
+            ) : !filas.length ? (
+              <div className="text-center text-secondary small py-4">{lista.length ? "Ninguna PQR coincide con el filtro." : "Aún no hay PQR. Usa «Nueva PQR»."}</div>
+            ) : (
+              filas.map((p) => (
+                <div key={p.uuid} role="button" tabIndex={0} className={`pqr-item ${p.nueva ? "nueva" : ""} ${abierta === p.uuid ? "activa" : ""}`} onClick={() => setAbierta(p.uuid)} onKeyDown={(e) => e.key === "Enter" && setAbierta(p.uuid)}>
+                  <div className="d-flex gap-2 small text-secondary">
+                    <span>N.° {p.numero}</span>·<span>{tipoTexto(p.tipo)}</span>
+                    <span className="ms-auto" title={fechaHora(p.actualizadaEn)}>{hace(p.actualizadaEn)}</span>
+                  </div>
+                  <div className="pqr-asunto text-truncate my-1 small">{p.nueva && <span className="pqr-punto me-1" />}{p.asunto}</div>
+                  <div className="d-flex align-items-center gap-2">
+                    <span className="small text-secondary text-truncate me-auto">
+                      {p.usuario?.nombre}
+                      {p.cantidadAdjuntos > 0 && <> · <FiPaperclip size={10} /> {p.cantidadAdjuntos}</>}
+                    </span>
+                    <Estado estado={p.estado} />
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+        </div>
+
+        <div className="pqr-der">
+          {!abierta ? (
+            <div className="d-flex flex-column align-items-center justify-content-center flex-grow-1 text-secondary small p-4 text-center">
+              <div className="fw-semibold text-dark mb-1">Selecciona una PQR</div>
+              <div className="mb-3">Elige una de la lista para ver la conversación, o envía una nueva.</div>
+            </div>
+          ) : (
+            <DetallePqr
+              key={abierta}
+              uuid={abierta}
+              aviso={aviso}
+              usuarios={usuarios}
+              onClose={() => { setAbierta(null); setAviso(""); }}
+              onCambio={() => { cargar(); avisarMenu(); }}
+            />
+          )}
         </div>
       </div>
 
@@ -245,6 +349,7 @@ export default function PqrPage() {
         <NuevaPqr
           form={nueva}
           setForm={setNueva}
+          usuarios={usuarios}
           onClose={() => setNueva(null)}
           onCreada={(p) => {
             setNueva(null);
@@ -254,21 +359,22 @@ export default function PqrPage() {
           }}
         />
       )}
-      {abierta && <DetallePqr uuid={abierta} aviso={aviso} esGestor={esGestor} onClose={() => { setAbierta(null); setAviso(""); }} onCambio={cargar} />}
     </div>
   );
 }
 
-function NuevaPqr({ form, setForm, onClose, onCreada }) {
+function NuevaPqr({ form, setForm, usuarios, onClose, onCreada }) {
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
   const [archivos, setArchivos] = useState([]);
   async function enviar(e) {
     e.preventDefault();
+    if (!form.tipo) return setError("Elige el tipo.");
     setGuardando(true);
     setError("");
     try {
-      onCreada(await apiFetchFormData("/pqr", formulario(form, archivos)));
+      const { copias, ...campos } = form;
+      onCreada(await apiFetchFormData("/pqr", formulario({ ...campos, copias: copias.length ? JSON.stringify(copias) : "" }, archivos)));
     } catch (err) {
       setError(err.message);
     } finally {
@@ -276,21 +382,39 @@ function NuevaPqr({ form, setForm, onClose, onCreada }) {
     }
   }
   return (
-    <ModalShell title="Nueva PQR" onClose={onClose} width="40rem">
+    <ModalShell title="Nueva PQR" onClose={onClose} width="44rem">
       <form className="p-3" onSubmit={enviar}>
         {error && <div className="alert alert-danger py-2 small">{error}</div>}
-        <label className="form-label small fw-medium mb-1" htmlFor="pqr-tipo">Tipo</label>
-        <select id="pqr-tipo" className="form-select form-select-sm mb-3" value={form.tipo} onChange={(e) => setForm({ ...form, tipo: e.target.value })}>
+        <div className="small fw-semibold mb-1">1. ¿Qué tipo es?</div>
+        <div className="row g-2 mb-3" role="radiogroup" aria-label="Tipo">
           {TIPOS.map((t) => (
-            <option key={t.id} value={t.id}>{t.label}</option>
+            <div key={t.id} className="col-6">
+              <button
+                type="button"
+                role="radio"
+                aria-checked={form.tipo === t.id}
+                className="w-100 text-start border rounded-1 px-2 py-2 bg-white"
+                style={form.tipo === t.id ? { borderColor: "#166534", background: "#f0fdf4", boxShadow: "inset 0 0 0 1px #166534" } : {}}
+                onClick={() => setForm({ ...form, tipo: t.id })}
+              >
+                <div className="fw-semibold small">{t.label}</div>
+                <div className="text-secondary" style={{ fontSize: "0.75rem" }}>{t.ayuda}</div>
+              </button>
+            </div>
           ))}
-        </select>
-        <label className="form-label small fw-medium mb-1">Asunto</label>
-        <input className="form-control form-control-sm mb-3" required minLength={3} maxLength={200} value={form.asunto} onChange={(e) => setForm({ ...form, asunto: e.target.value })} placeholder="Resumen en pocas palabras" />
-        <label className="form-label small fw-medium mb-1">Descripción</label>
-        <textarea className="form-control form-control-sm" required minLength={3} maxLength={5000} rows={6} value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} placeholder="Cuéntanos con detalle" />
-        <div className="mt-2"><ElegirSoportes archivos={archivos} setArchivos={setArchivos} /></div>
-        <div className="small text-secondary mt-1">Te avisaremos en la campana y por correo cuando haya respuesta.</div>
+        </div>
+        <div className="small fw-semibold mb-1">2. Cuéntanos</div>
+        <label className="form-label small text-secondary mb-0">Asunto</label>
+        <input className="form-control form-control-sm mb-2" required minLength={3} maxLength={200} value={form.asunto} onChange={(e) => setForm({ ...form, asunto: e.target.value })} placeholder="Resumen en una línea" />
+        <div className="d-flex">
+          <label className="form-label small text-secondary mb-0 me-auto">Descripción</label>
+          <span className="small text-secondary">{form.descripcion.length}/5000</span>
+        </div>
+        <textarea className="form-control form-control-sm mb-2" required minLength={3} maxLength={5000} rows={5} value={form.descripcion} onChange={(e) => setForm({ ...form, descripcion: e.target.value })} placeholder="Qué pasó, cuándo, dónde y qué esperas que se haga." />
+        <ElegirSoportes archivos={archivos} setArchivos={setArchivos} />
+        <div className="small fw-semibold mt-3 mb-1">3. ¿Alguien más debe hacerle seguimiento? <span className="fw-normal text-secondary">(opcional)</span></div>
+        <Copias usuarios={usuarios} value={form.copias} onChange={(copias) => setForm({ ...form, copias })} />
+        <div className="form-text">Los usuarios en copia ven la PQR y pueden escribir en su turno.</div>
         <div className="d-flex gap-2 justify-content-end mt-3 pt-2 border-top">
           <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" onClick={onClose}>Cancelar</button>
           <button type="submit" className="btn btn-brand btn-sm rounded-1 d-flex align-items-center gap-1" disabled={guardando}>
@@ -302,35 +426,38 @@ function NuevaPqr({ form, setForm, onClose, onCreada }) {
   );
 }
 
-function DetallePqr({ uuid, aviso, esGestor, onClose, onCambio }) {
+function DetallePqr({ uuid, aviso, usuarios, onClose, onCambio }) {
   const [p, setP] = useState(null);
   const [error, setError] = useState("");
   const [mensaje, setMensaje] = useState("");
-  const [estado, setEstado] = useState("");
-  const [enviando, setEnviando] = useState(false);
   const [archivos, setArchivos] = useState([]);
+  const [complementando, setComplementando] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const fin = useRef(null);
 
   useEffect(() => {
     apiFetch(`/pqr/${uuid}`)
       .then((d) => {
         setP(d);
-        setEstado(d.estado);
+        onCambio(); // abrirla quita la novedad
       })
       .catch((e) => setError(e.message));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [uuid]);
+  useEffect(() => {
+    fin.current?.scrollIntoView({ block: "end" });
+  }, [p?.mensajes?.length]);
 
-  async function enviar(e) {
-    e.preventDefault();
+  async function enviar() {
+    if (!mensaje.trim() && !archivos.length) return setError(complementando ? "Escribe el complemento o adjunta un soporte." : "Escribe un mensaje o adjunta un soporte.");
     setEnviando(true);
     setError("");
     try {
-      const body = { mensaje };
-      if (esGestor && estado && estado !== p.estado) body.estado = estado;
-      const d = await apiFetchFormData(`/pqr/${uuid}/mensajes`, formulario(body, archivos));
-      setP(d);
-      setEstado(d.estado);
+      const ruta = complementando ? "complemento" : "mensajes";
+      setP(await apiFetchFormData(`/pqr/${uuid}/${ruta}`, formulario({ mensaje }, archivos)));
       setMensaje("");
       setArchivos([]);
+      setComplementando(false);
       onCambio();
     } catch (err) {
       setError(err.message);
@@ -339,85 +466,119 @@ function DetallePqr({ uuid, aviso, esGestor, onClose, onCambio }) {
     }
   }
 
-  const cerrada = p?.estado === "CERRADA";
-  const puedeEscribir = p && (!cerrada || esGestor);
-  const cambiaEstado = esGestor && p && estado !== p.estado;
+  async function cambiarEstado(estado) {
+    if (estado === p.estado) return;
+    setError("");
+    try {
+      setP(await apiFetch(`/pqr/${uuid}/mensajes`, { method: "POST", body: JSON.stringify({ estado }) }));
+      onCambio();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
 
-  return (
-    <ModalShell title={p ? `PQR N.° ${p.numero} · ${tipoTexto(p.tipo)}` : "PQR"} onClose={onClose} width="44rem">
-      <div className="p-3">
-        {aviso && <div className="alert alert-warning py-2 small">{aviso}</div>}
-        {error && <div className="alert alert-danger py-2 small">{error}</div>}
-        {!p ? (
-          !error && <div className="text-secondary small">Cargando...</div>
-        ) : (
-          <>
-            <div className="d-flex justify-content-between align-items-start gap-2 mb-2">
-              <div>
-                <div className="fw-semibold">{p.asunto}</div>
-                <div className="small text-secondary">
-                  {p.usuario?.nombre} · {fechaHora(p.creadaEn)}
-                </div>
-              </div>
-              <Estado estado={p.estado} />
-            </div>
-            <div className="border rounded-2 p-2 small mb-3" style={{ whiteSpace: "pre-wrap", background: "#f9fafb" }}>
-              {p.descripcion}
-              <VerSoportes lista={p.soportes} />
-            </div>
+  async function guardarCopias(lista) {
+    setError("");
+    try {
+      setP(await apiFetch(`/pqr/${uuid}/copias`, { method: "PUT", body: JSON.stringify({ usuarios: lista }) }));
+      onCambio();
+    } catch (err) {
+      setError(err.message);
+    }
+  }
 
-            <div className="small fw-semibold mb-2" style={{ color: "#166534" }}>Conversación</div>
-            {p.mensajes.length === 0 && <div className="small text-secondary mb-3">Aún no hay respuestas.</div>}
-            <div className="d-flex flex-column gap-2 mb-3">
-              {p.mensajes.map((m) => (
-                <div
-                  key={m.uuid}
-                  className={`rounded-2 p-2 small ${m.esRespuesta ? "align-self-start" : "align-self-end"}`}
-                  style={{ maxWidth: "85%", background: m.esRespuesta ? "#dcfce7" : "#f1f5f9", borderLeft: m.esRespuesta ? "3px solid #166534" : "3px solid #94a3b8" }}
-                >
-                  <div className="text-secondary" style={{ fontSize: "0.72rem" }}>
-                    {m.esRespuesta ? "Respuesta · " : ""}
-                    {m.usuario} · {fechaHora(m.fecha)}
-                  </div>
-                  {m.mensaje && <div style={{ whiteSpace: "pre-wrap" }}>{m.mensaje}</div>}
-                  <VerSoportes lista={m.soportes} />
-                </div>
-              ))}
-            </div>
+  if (!p) return <div className="p-3 small text-secondary">{error ? <div className="alert alert-danger py-2">{error}</div> : "Cargando..."}</div>;
 
-            {puedeEscribir ? (
-              <form onSubmit={enviar} className="border-top pt-2">
-                <textarea
-                  className="form-control form-control-sm mb-2"
-                  rows={3}
-                  maxLength={5000}
-                  value={mensaje}
-                  onChange={(e) => setMensaje(e.target.value)}
-                  placeholder={esGestor ? "Escribe la respuesta" : "Agrega más información"}
-                />
-                <div className="mb-2"><ElegirSoportes archivos={archivos} setArchivos={setArchivos} /></div>
-                <div className="d-flex flex-wrap gap-2 justify-content-end align-items-center">
-                  {esGestor && (
-                    <div className="d-flex align-items-center gap-2 me-auto">
-                      <label className="small text-secondary mb-0">Estado</label>
-                      <select className="form-select form-select-sm" style={{ width: "auto" }} value={estado} onChange={(e) => setEstado(e.target.value)}>
-                        {ESTADOS.map((e) => (
-                          <option key={e.id} value={e.id}>{e.label}</option>
-                        ))}
-                      </select>
-                    </div>
-                  )}
-                  <button type="submit" className="btn btn-brand btn-sm rounded-1 d-flex align-items-center gap-1" disabled={enviando || (!mensaje.trim() && !cambiaEstado && !archivos.length)}>
-                    <FiSend /> {enviando ? "Enviando..." : esGestor ? (mensaje.trim() || archivos.length ? "Responder" : "Cambiar estado") : "Enviar"}
-                  </button>
-                </div>
-              </form>
-            ) : (
-              <div className="small text-secondary border-top pt-2">Esta PQR está cerrada{p.cerradaEn ? ` desde el ${fecha(p.cerradaEn)}` : ""}.</div>
-            )}
-          </>
+  const caja = (placeholder, boton) => (
+    <div className="border-top p-2 bg-white">
+      <textarea
+        className="form-control form-control-sm mb-2"
+        rows={3}
+        maxLength={5000}
+        value={mensaje}
+        onChange={(e) => setMensaje(e.target.value)}
+        placeholder={placeholder}
+        onKeyDown={(e) => e.key === "Enter" && (e.ctrlKey || e.metaKey) && enviar()}
+      />
+      <div className="d-flex flex-wrap align-items-center gap-2">
+        <div className="me-auto"><ElegirSoportes archivos={archivos} setArchivos={setArchivos} /></div>
+        {complementando && (
+          <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" onClick={() => { setComplementando(false); setMensaje(""); setArchivos([]); }}>Cancelar</button>
+        )}
+        <button type="button" className="btn btn-brand btn-sm rounded-1 d-flex align-items-center gap-1" onClick={enviar} disabled={enviando} title="Ctrl + Enter">
+          <FiSend /> {enviando ? "Enviando..." : boton}
+        </button>
+      </div>
+    </div>
+  );
+
+  let pie;
+  if (p.estado === "CERRADA") {
+    pie = (
+      <div className="border-top p-2 small text-secondary d-flex align-items-center gap-2" style={{ background: "#fafbfc" }}>
+        <FiLock /> La PQR está cerrada.{p.esGestor ? " Para volver a escribir, cámbiala a «En proceso»." : ""}
+      </div>
+    );
+  } else if (p.puedeEscribir) {
+    pie = caja(p.esGestor && !p.esSolicitante ? "Escribe la respuesta…" : "Escribe un mensaje…", "Enviar");
+  } else if (complementando) {
+    pie = caja("Lo que escribas se agrega a tu último mensaje…", "Agregar");
+  } else {
+    pie = (
+      <div className="border-top p-2 small text-secondary d-flex flex-wrap align-items-center gap-2" style={{ background: "#fafbfc" }}>
+        <span className="me-auto"><FiClock className="me-1" />Esperando la respuesta de quien gestiona la PQR.</span>
+        {p.puedeComplementar && (
+          <button type="button" className="btn btn-outline-success btn-sm rounded-1" onClick={() => { setComplementando(true); setError(""); }}>Complementar mi último mensaje</button>
         )}
       </div>
-    </ModalShell>
+    );
+  }
+
+  const nombresCopias = Object.fromEntries((p.copias || []).map((c) => [c.uuid, c.nombre]));
+
+  return (
+    <>
+      <div className="p-3 border-bottom">
+        <button type="button" className="btn btn-link btn-sm p-0 mb-2 text-decoration-none pqr-volver" onClick={onClose}>← Volver a la lista</button>
+        <div className="d-flex align-items-start gap-2">
+          <h2 className="h5 fw-semibold mb-0 me-auto">{p.asunto}</h2>
+          {p.esGestor ? (
+            <select className="form-select form-select-sm" style={{ width: 140 }} value={p.estado} onChange={(e) => cambiarEstado(e.target.value)} aria-label="Cambiar estado">
+              {ESTADOS.map((e) => <option key={e.id} value={e.id}>{e.label}</option>)}
+            </select>
+          ) : (
+            <Estado estado={p.estado} />
+          )}
+          <button type="button" className="btn btn-link btn-sm text-secondary p-1" onClick={onClose} title="Cerrar"><FiX /></button>
+        </div>
+        <div className="d-flex flex-wrap gap-3 small text-secondary mt-2">
+          <span>N.° <span className="text-dark">{p.numero}</span></span>
+          <span className="badge rounded-1 fw-normal text-dark border" style={{ background: "#f1f5f9" }}>{tipoTexto(p.tipo)}</span>
+          <span>Solicitante <span className="text-dark">{p.usuario?.nombre}</span></span>
+          <span>Creada <span className="text-dark">{fechaHora(p.creadaEn)}</span></span>
+        </div>
+        <div className="d-flex align-items-start gap-2 mt-2 small">
+          <span className="text-secondary pt-1 text-nowrap"><FiUsers className="me-1" />En copia</span>
+          <Copias
+            usuarios={usuarios}
+            value={(p.copias || []).map((c) => c.uuid)}
+            onChange={guardarCopias}
+            editable={p.puedeCopiar}
+            fijos={p.puedeQuitarCopias ? [] : (p.copias || []).filter((c) => c.fija).map((c) => c.uuid)}
+            nombres={nombresCopias}
+          />
+        </div>
+      </div>
+      <div className="pqr-hilo">
+        {aviso && <div className="alert alert-warning py-2 small">{aviso}</div>}
+        <Evento nombre={p.usuario?.nombre} rol="SOLICITANTE" fecha={p.creadaEn} texto={p.descripcion} soportes={p.soportes} />
+        {p.mensajes.map((m) => (
+          <Evento key={m.uuid} nombre={m.usuario} rol={m.rol} fecha={m.fecha} texto={m.mensaje} soportes={m.soportes} />
+        ))}
+        <div ref={fin} />
+      </div>
+      {error && <div className="small text-danger px-3 py-1">{error}</div>}
+      {pie}
+    </>
   );
 }
