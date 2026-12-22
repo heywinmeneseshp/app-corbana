@@ -3,7 +3,7 @@
 import InfoModulo from "@/components/InfoModulo";
 import { Fragment, useEffect, useId, useMemo, useState, useRef } from "react";
 import ExcelJS from "exceljs";
-import { FiPlus, FiEdit2, FiTrash2, FiX, FiCheck, FiMail, FiLink, FiDownload, FiUploadCloud, FiEye, FiChevronLeft, FiChevronRight, FiChevronDown, FiCalendar, FiClock, FiCheckCircle, FiXCircle, FiSend, FiAlertTriangle, FiInfo, FiNavigation, FiLock, FiShield, FiMoreHorizontal } from "react-icons/fi";
+import { FiList, FiPlus, FiEdit2, FiTrash2, FiX, FiCheck, FiMail, FiLink, FiDownload, FiUploadCloud, FiEye, FiChevronLeft, FiChevronRight, FiChevronDown, FiCalendar, FiClock, FiCheckCircle, FiXCircle, FiSend, FiAlertTriangle, FiInfo, FiNavigation, FiLock, FiShield, FiMoreHorizontal } from "react-icons/fi";
 import BotonConfiguracion from "@/components/BotonConfiguracion";
 import { apiFetch, apiFetchFormData, apiUpload, apiFetchTodos } from "@/lib/api";
 import { hasPermission, getCurrentUser } from "@/lib/auth";
@@ -15,6 +15,7 @@ import DetalleAspersionModal from "@/components/aspersion/DetalleAspersionModal"
 import PilotoAsistentes from "@/components/aspersion/PilotoAsistentes";
 import SelloDronModal, { SelectorFoto, FotoSello } from "@/components/aspersion/SelloDronModal";
 import TrazabilidadSellosModal from "@/components/aspersion/TrazabilidadSellosModal";
+import HistorialAspersionModal from "@/components/aspersion/HistorialAspersionModal";
 import ConfigDestinatariosModal from "@/components/aspersion/ConfigDestinatariosModal";
 import { generarAvisoAspersionPdfBlob, verAvisoAspersionPdf } from "@/lib/aspersionExport";
 import { ubicarSemana, formatRangoSemana } from "@/lib/laborCalendarBuilder";
@@ -1835,6 +1836,7 @@ export default function AspersionesPage() {
 
   // Ciclo = una aplicación hecha en varias partes (días). Modal para corregir qué aspersiones son del mismo ciclo.
   const [cicloModal, setCicloModal] = useState(null);
+  const [historialAsp, setHistorialAsp] = useState(null);
   // Fila expandida con las partes de su ciclo: { uuid, partes, cargando, error }.
   const [partesAbiertas, setPartesAbiertas] = useState(null);
 
@@ -2522,6 +2524,7 @@ export default function AspersionesPage() {
                             if (esAdmin && prog && revisada && !a.correoEnviadoEn) menu.push({ label: "Marcar como enviada sin correo", icon: <FiSend />, onClick: () => handleMarcarEnviada(a) });
                             if (esAdmin && prog) menu.push({ label: "Marcar como ejecutada (sin descontar)", icon: <FiCheck />, onClick: () => handleMarcarEjecutada(a) });
                             if (a.estado !== "CANCELADA" && P("editar")) menu.push({ label: "Ciclo (unir o separar)", icon: <FiLink />, onClick: () => abrirCiclo(a) });
+                            menu.push({ label: "Historial de cambios", icon: <FiList />, onClick: () => setHistorialAsp(a) });
                             if (prog && !revisada && P("editar")) menu.push({ label: "Editar", icon: <FiEdit2 />, onClick: () => openEdit(a) });
                             if (a.sello && ["resolver_novedad", "verificar_sello", "preparar", "ejecutar"].some(P)) menu.push({ label: "Trazabilidad del sello", icon: <FiShield />, onClick: () => setTrazabilidadSellos(a.sello.uuid) });
                             if (prog && dron && a.sello && !a.bloqueadaSello && P("preparar")) menu.push({ label: "Volver a sellar", icon: <FiLock />, onClick: () => setSelloModal({ modo: "resellar", aspersion: a }) });
@@ -4423,6 +4426,7 @@ export default function AspersionesPage() {
           />
         )}
         {trazabilidadSellos && <TrazabilidadSellosModal selloUuid={trazabilidadSellos} onClose={() => setTrazabilidadSellos(null)} />}
+        {historialAsp && <HistorialAspersionModal aspersion={historialAsp} onClose={() => setHistorialAsp(null)} />}
         {menuFila && (
           <>
             <div style={{ position: "fixed", inset: 0, zIndex: 1055 }} onClick={() => setMenuFila(null)} />
