@@ -47,7 +47,9 @@ export default function SanidadEvaluacionesPage() {
           <li className="nav-item">
             <button
               type="button"
-              className={`nav-link rounded-3 ${tab === TAB_INDICADORES ? "btn-brand text-white" : "btn btn-sm btn-link text-secondary text-decoration-none"}`}
+              className={`nav-link rounded-3 btn btn-sm text-decoration-none ${tab === TAB_INDICADORES ? "fw-semibold" : "btn-link text-secondary"}`}
+              // Activa: fondo verde oscuro con letra blanca (el estilo de Bootstrap dejaba la letra blanca sobre fondo claro).
+              style={tab === TAB_INDICADORES ? { background: "#166534", color: "#fff" } : undefined}
               onClick={() => setTab(TAB_INDICADORES)}
             >
               <FiTrendingUp className="me-1" /> Indicadores
@@ -57,7 +59,9 @@ export default function SanidadEvaluacionesPage() {
             <li className="nav-item" key={t.key}>
               <button
                 type="button"
-                className={`nav-link rounded-3 ${tab === t.key ? "btn-brand text-white" : "btn btn-sm btn-link text-secondary text-decoration-none"}`}
+                className={`nav-link rounded-3 btn btn-sm text-decoration-none ${tab === t.key ? "fw-semibold" : "btn-link text-secondary"}`}
+              // Activa: fondo verde oscuro con letra blanca (el estilo de Bootstrap dejaba la letra blanca sobre fondo claro).
+              style={tab === t.key ? { background: "#166534", color: "#fff" } : undefined}
                 onClick={() => setTab(t.key)}
               >
                 {t.label}
@@ -67,7 +71,9 @@ export default function SanidadEvaluacionesPage() {
           <li className="nav-item">
             <button
               type="button"
-              className={`nav-link rounded-3 ${tab === TAB_SEGUIMIENTO ? "btn-brand text-white" : "btn btn-sm btn-link text-secondary text-decoration-none"}`}
+              className={`nav-link rounded-3 btn btn-sm text-decoration-none ${tab === TAB_SEGUIMIENTO ? "fw-semibold" : "btn-link text-secondary"}`}
+              // Activa: fondo verde oscuro con letra blanca (el estilo de Bootstrap dejaba la letra blanca sobre fondo claro).
+              style={tab === TAB_SEGUIMIENTO ? { background: "#166534", color: "#fff" } : undefined}
               onClick={() => setTab(TAB_SEGUIMIENTO)}
             >
               <FiTrendingUp className="me-1" /> Seguimiento Emisión Foliar
