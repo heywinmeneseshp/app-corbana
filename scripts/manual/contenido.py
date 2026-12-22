@@ -7,7 +7,7 @@ NOVEDADES = {
     "fecha": "Diciembre de 2026",
     "secciones": [
         ("Secciones de trabajo (web)", [
-            "Al entrar a la web eliges la sección con la que vas a trabajar: Sanidad Vegetal, Inventarios y Equipos, Fincas, Comercializadora, Gestión de personal, Incidentes y PQR, Clima o Reportes.",
+            "Al entrar a la web eliges la sección con la que vas a trabajar: Sanidad Vegetal, Inventarios y Equipos, Fincas, Comercializadora, Gestión de personal, Incidentes y PQRS, Clima o Reportes.",
             "El menú muestra solo los módulos de esa sección; Maestros y Configuración se ven siempre.",
             "Para cambiar de sección usa el botón «Cambiar» arriba en el menú. Cada vez que abres la web se vuelve a preguntar.",
         ]),
@@ -444,7 +444,7 @@ MODULOS = [
     ("Incidentes y accidentes", [
         ("/incidentes", "Incidentes y accidentes", "Reporte, investigación y seguimiento de accidentes de trabajo, incidentes, daños a equipos, casos ambientales y robos.", [
             ("Quién lo usa", [
-                "Todos los usuarios ven la sección «Incidentes y PQR» en el inicio. Entra a «Incidentes y accidentes» para reportar.",
+                "Todos los usuarios ven la sección «Incidentes y PQRS» en el inicio. Entra a «Incidentes y accidentes» para reportar.",
                 "Cada usuario ve los que reportó, los que investiga, aquellos donde tiene una acción asignada y los que lo tienen en copia.",
                 "La pestaña «Todos» depende de los permisos del rol (Roles → Incidentes y accidentes): «Solo ver los incidentes de sus fincas y lugares» deja consultarlos; «Ver, investigar y cerrar los incidentes de sus fincas y lugares» deja además gestionarlos. Con fincas o lugares asignados se ven solo los enviados a ellos y los que se enviaron a todos.",
             ]),
@@ -478,25 +478,25 @@ MODULOS = [
     ("PQR", [
         ("/pqr", "PQR", "Peticiones, quejas, reclamos y sugerencias de los usuarios del sistema.", [
             ("Quién la usa", [
-                "Todos los usuarios ven la sección «Incidentes y PQR» en el inicio. Entra a «PQR» para enviar las tuyas.",
-                "Cada usuario ve solo las PQR que envió.",
-                "Quien tiene el permiso «Ver y responder todas las PQR» (Roles → PQR) ve también la pestaña «Todas las PQR», las responde y les cambia el estado.",
+                "Todos los usuarios ven la sección «Incidentes y PQRS» en el inicio. Entra a «PQRS» para enviar las tuyas.",
+                "Cada usuario ve solo las PQRS que envió.",
+                "Quien tiene el permiso «Ver y responder todas las PQRS» (Roles → PQRS) ve también la pestaña «Todas las PQRS», las responde y les cambia el estado.",
             ]),
             ("Enviar una PQR", [
-                "«Nueva PQR»: elige el tipo (petición, queja, reclamo o sugerencia), escribe el asunto y la descripción, y toca «Enviar».",
+                "«Nueva PQRS»: elige el tipo (petición, queja, reclamo o sugerencia), escribe el asunto y la descripción, y toca «Enviar».",
                 "«Adjuntar soportes»: hasta 5 archivos de 10 MB (fotos, PDF, Word o Excel). Es opcional.",
-                "Recibe un número consecutivo. A quienes gestionan las PQR les llega un aviso en la campana y un correo.",
+                "Recibe un número consecutivo. A quienes gestionan las PQRS les llega un aviso en la campana y un correo.",
             ]),
             ("Ver y conversar", [
-                "Toca una fila para abrir la PQR: arriba está lo que se envió y abajo la conversación; las respuestas salen en verde.",
+                "Toca una fila para abrir la PQRS: arriba está lo que se envió y abajo la conversación; las respuestas salen en verde.",
                 "Quien la envió puede agregar más información mientras no esté cerrada; quien gestiona recibe el aviso.",
                 "En la conversación también se pueden adjuntar soportes, con o sin mensaje. Toca un archivo para verlo a pantalla completa o descargarlo.",
                 "Cuando hay respuesta o cambia el estado, a quien la envió le llega un aviso en la campana y un correo con el enlace para abrirla.",
             ]),
             ("Responder (con permiso)", [
-                "En la pestaña «Todas las PQR» se ve quién envió cada una.",
-                "Escribe la respuesta y toca «Responder». Al responder una PQR abierta pasa sola a «En proceso».",
-                "El selector Estado cambia a Abierta, En proceso o Cerrada (con o sin mensaje). Una PQR cerrada ya no recibe mensajes de quien la envió.",
+                "En la pestaña «Todas las PQRS» se ve quién envió cada una.",
+                "Escribe la respuesta y toca «Responder». Al responder una PQRS abierta pasa sola a «En proceso».",
+                "El selector Estado cambia a Abierta, En proceso o Cerrada (con o sin mensaje). Una PQRS cerrada ya no recibe mensajes de quien la envió.",
             ]),
             ("Filtros", ["Buscar por asunto o descripción, y filtrar por tipo y estado. «Limpiar» los quita."]),
         ]),

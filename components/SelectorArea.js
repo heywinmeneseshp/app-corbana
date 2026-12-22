@@ -251,7 +251,7 @@ export default function SelectorArea({ children = null }) {
 
   if (!abierto) return children ?? null;
   const secciones = areasVisibles();
-  // Sin ninguna sección no hay qué elegir: las páginas comunes (perfil, PQR) se abren igual.
+  // Sin ninguna sección no hay qué elegir: las páginas comunes (perfil, PQRS) se abren igual.
   if (secciones.length === 0 && pathname !== "/") return children ?? null;
   // Dos filas parejas en pantalla ancha: entre 3 y 5 tarjetas por fila.
   const columnas = secciones.length === 4 ? 4 : Math.min(5, Math.max(3, Math.ceil(secciones.length / 2)));

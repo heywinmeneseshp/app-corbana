@@ -8,7 +8,7 @@ import InfoModulo from "@/components/InfoModulo";
 import ModalShell from "@/components/ModalShell";
 import { useAbrirDesdeNotificacion } from "@/lib/abrirDesdeNotificacion";
 
-// PQR (igual que en Logística): todos envían y ven las suyas y las que tienen en copia. Quien gestiona las PQR ve todas,
+// PQRS (igual que en Logística): todos envían y ven las suyas y las que tienen en copia. Quien gestiona las PQRS ve todas,
 // responde y cambia el estado. Turnos: quien la envió y los usuarios en copia esperan la respuesta de quien gestiona;
 // mientras esperan, el autor del último mensaje puede complementarlo. Cerrada: nadie escribe.
 const TIPOS = [
@@ -41,7 +41,7 @@ const iniciales = (n) => String(n || "?").split(/\s+/).filter(Boolean).slice(0, 
 const ACEPTA = "image/*,.pdf,.doc,.docx,.xls,.xlsx";
 const MAX_ARCHIVOS = 5;
 const MAX_MB = 10;
-const EVENTO_NOVEDADES_PQR = "pqr-novedades"; // avisa al menú que cambió el número de PQR con novedades
+const EVENTO_NOVEDADES_PQR = "pqr-novedades"; // avisa al menú que cambió el número de PQRS con novedades
 
 function formulario(campos, archivos) {
   const fd = new FormData();
@@ -235,12 +235,12 @@ export default function PqrPage() {
       <div className="d-flex flex-wrap justify-content-between align-items-start gap-2 mb-3">
         <div>
           <h1 className="fw-bold h3 mb-1 d-flex align-items-center gap-2">
-            <FiMessageSquare /> PQR <InfoModulo titulo="PQR" />
+            <FiMessageSquare /> PQRS <InfoModulo titulo="PQRS" />
           </h1>
           <p className="text-secondary mb-0">Peticiones, quejas, reclamos y sugerencias.</p>
         </div>
         <button type="button" className="btn btn-brand btn-sm rounded-1 d-flex align-items-center gap-1" onClick={() => setNueva({ tipo: "", asunto: "", descripcion: "", copias: [] })}>
-          <FiPlus /> Nueva PQR
+          <FiPlus /> Nueva PQRS
         </button>
       </div>
 
@@ -292,7 +292,7 @@ export default function PqrPage() {
               {esGestor && (
                 <select className="form-select form-select-sm" value={vista} onChange={(e) => setVista(e.target.value)} aria-label="Ver">
                   <option value="todas">De todos</option>
-                  <option value="mias">Mis PQR</option>
+                  <option value="mias">Mis PQRS</option>
                 </select>
               )}
             </div>
@@ -304,7 +304,7 @@ export default function PqrPage() {
             {cargando ? (
               <div className="text-center text-secondary small py-4">Cargando...</div>
             ) : !filas.length ? (
-              <div className="text-center text-secondary small py-4">{lista.length ? "Ninguna PQR coincide con el filtro." : "Aún no hay PQR. Usa «Nueva PQR»."}</div>
+              <div className="text-center text-secondary small py-4">{lista.length ? "Ninguna PQRS coincide con el filtro." : "Aún no hay PQRS. Usa «Nueva PQRS»."}</div>
             ) : (
               filas.map((p) => (
                 <div key={p.uuid} role="button" tabIndex={0} className={`pqr-item ${p.nueva ? "nueva" : ""} ${abierta === p.uuid ? "activa" : ""}`} onClick={() => setAbierta(p.uuid)} onKeyDown={(e) => e.key === "Enter" && setAbierta(p.uuid)}>
@@ -329,7 +329,7 @@ export default function PqrPage() {
         <div className="pqr-der">
           {!abierta ? (
             <div className="d-flex flex-column align-items-center justify-content-center flex-grow-1 text-secondary small p-4 text-center">
-              <div className="fw-semibold text-dark mb-1">Selecciona una PQR</div>
+              <div className="fw-semibold text-dark mb-1">Selecciona una PQRS</div>
               <div className="mb-3">Elige una de la lista para ver la conversación, o envía una nueva.</div>
             </div>
           ) : (
@@ -414,7 +414,7 @@ function NuevaPqr({ form, setForm, usuarios, onClose, onCreada }) {
         <ElegirSoportes archivos={archivos} setArchivos={setArchivos} />
         <div className="small fw-semibold mt-3 mb-1">3. ¿Alguien más debe hacerle seguimiento? <span className="fw-normal text-secondary">(opcional)</span></div>
         <Copias usuarios={usuarios} value={form.copias} onChange={(copias) => setForm({ ...form, copias })} />
-        <div className="form-text">Los usuarios en copia ven la PQR y pueden escribir en su turno.</div>
+        <div className="form-text">Los usuarios en copia ven la PQRS y pueden escribir en su turno.</div>
         <div className="d-flex gap-2 justify-content-end mt-3 pt-2 border-top">
           <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" onClick={onClose}>Cancelar</button>
           <button type="submit" className="btn btn-brand btn-sm rounded-1 d-flex align-items-center gap-1" disabled={guardando}>
@@ -516,7 +516,7 @@ function DetallePqr({ uuid, aviso, usuarios, onClose, onCambio }) {
   if (p.estado === "CERRADA") {
     pie = (
       <div className="border-top p-2 small text-secondary d-flex align-items-center gap-2" style={{ background: "#fafbfc" }}>
-        <FiLock /> La PQR está cerrada.{p.esGestor ? " Para volver a escribir, cámbiala a «En proceso»." : ""}
+        <FiLock /> La PQRS está cerrada.{p.esGestor ? " Para volver a escribir, cámbiala a «En proceso»." : ""}
       </div>
     );
   } else if (p.puedeEscribir) {
@@ -526,7 +526,7 @@ function DetallePqr({ uuid, aviso, usuarios, onClose, onCambio }) {
   } else {
     pie = (
       <div className="border-top p-2 small text-secondary d-flex flex-wrap align-items-center gap-2" style={{ background: "#fafbfc" }}>
-        <span className="me-auto"><FiClock className="me-1" />Esperando la respuesta de quien gestiona la PQR.</span>
+        <span className="me-auto"><FiClock className="me-1" />Esperando la respuesta de quien gestiona la PQRS.</span>
         {p.puedeComplementar && (
           <button type="button" className="btn btn-outline-success btn-sm rounded-1" onClick={() => { setComplementando(true); setError(""); }}>Complementar mi último mensaje</button>
         )}

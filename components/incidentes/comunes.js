@@ -72,7 +72,7 @@ export function formularioArchivos(archivos) {
   return fd;
 }
 
-// Archivo a pantalla completa, sin salir de la página (incidentes y PQR). Lo que el navegador no muestra se descarga.
+// Archivo a pantalla completa, sin salir de la página (incidentes y PQRS). Lo que el navegador no muestra se descarga.
 export function VisorArchivos({ lista, inicio, onClose, ruta = "/incidentes/adjuntos" }) {
   const [idx, setIdx] = useState(inicio);
   const [estado, setEstado] = useState({ cargando: true });
