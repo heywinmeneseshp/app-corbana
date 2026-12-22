@@ -1724,6 +1724,20 @@ export default function AspersionesPage() {
     }
   }
 
+  async function handleMarcarEnviada(aspersion) {
+    if (!confirm(`¿Marcar la aspersión ${aspersion.numero} como enviada SIN mandar el correo del aviso?\n\nNadie recibirá el aviso: úsalo solo si ya se avisó por otro medio.`)) return;
+    setProcesandoTexto("Marcando como enviada...");
+    try {
+      const actualizada = await apiFetch(`/aspersiones/${aspersion.uuid}/marcar-enviada`, { method: "POST" });
+      actualizarFila(actualizada);
+      recargarCalendario();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setProcesandoTexto("");
+    }
+  }
+
   async function handleEliminar(aspersion) {
     if (!confirm(`¿Eliminar la programación ${aspersion.numero}? Esta acción no se puede deshacer.`)) return;
     setProcesandoTexto("Eliminando...");
@@ -2485,6 +2499,8 @@ export default function AspersionesPage() {
                                 title: prog && !revisada ? "Primero márcala como revisada (clic en la fila)" : undefined,
                                 onClick: () => handleEnviarCorreo(a),
                               });
+                            // Solo Administrador: dejarla como Enviada sin mandar el correo (el aviso se dio por otro medio).
+                            if (esAdmin && prog && revisada && !a.correoEnviadoEn) menu.push({ label: "Marcar como enviada sin correo", icon: <FiSend />, onClick: () => handleMarcarEnviada(a) });
                             if (a.estado !== "CANCELADA" && P("editar")) menu.push({ label: "Ciclo (unir o separar)", icon: <FiLink />, onClick: () => abrirCiclo(a) });
                             if (prog && !revisada && P("editar")) menu.push({ label: "Editar", icon: <FiEdit2 />, onClick: () => openEdit(a) });
                             if (a.sello && ["resolver_novedad", "verificar_sello", "preparar", "ejecutar"].some(P)) menu.push({ label: "Trazabilidad del sello", icon: <FiShield />, onClick: () => setTrazabilidadSellos(a.sello.uuid) });
