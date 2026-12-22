@@ -1,5 +1,6 @@
 "use client";
 
+import CambiosAreaLotes from "@/components/maestros/CambiosAreaLotes";
 import { Fragment, useEffect, useState } from "react";
 import {
   FiPlus,
@@ -1033,6 +1034,8 @@ function LotesModal({ finca, onClose }) {
 
         {tab === "historico" && (
           <div>
+            <CambiosAreaLotes fincaUuid={finca.uuid} filtroLote={filtroLote} />
+            <h3 className="h6 fw-semibold mb-1">Área en producción por semana</h3>
             <p className="text-secondary small mb-2">
               Área semanal de cada lote: se muestra el dato más actualizado de la semana. Con el reloj ves las ediciones de esa semana, día por día.
             </p>
