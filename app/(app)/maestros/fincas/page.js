@@ -809,15 +809,11 @@ function LotesModal({ finca, onClose }) {
       const prodVal = p !== "" && !Number.isNaN(Number(p)) ? Number(p) : vig ? Number(vig.area) : null;
       cambios.push({ l, cT, cP, cF, t, f, prodVal });
     }
-    // Se valida todo antes de guardar nada: el área bruta siempre es mayor que el área en producción (ni igual), y la de fumigación
-    // no puede pasar de la bruta.
+    // Se valida todo antes de guardar nada: el área bruta siempre es mayor que el área en producción (ni igual). La de fumigación
+    // es libre (puede ser mayor que la bruta).
     for (const { l, cT, cP, cF, t, f, prodVal } of cambios) {
       if ((cT || cP) && t !== "" && prodVal !== null && prodVal > 0 && prodVal >= Number(t) - 0.005) {
         alert(`Lote ${l.nombre}: el área bruta (${Number(t)} ha) debe ser mayor que el área en producción (${prodVal} ha). No puede ser inferior ni igual.`);
-        return;
-      }
-      if (cF && f !== "" && t !== "" && Number(f) > Number(t) + 0.005) {
-        alert(`Lote ${l.nombre}: el área de fumigación (${Number(f)} ha) no puede ser mayor que el área bruta (${Number(t)} ha).`);
         return;
       }
     }
