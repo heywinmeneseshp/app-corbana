@@ -277,9 +277,9 @@ export default function PqrPage() {
               </div>
               <button type="button" className="btn btn-link btn-sm text-secondary p-1" onClick={cargar} disabled={cargando} title="Actualizar"><FiRefreshCw /></button>
             </div>
-            <div className="btn-group btn-group-sm w-100" role="group" aria-label="Estado">
+            <div className="d-grid gap-1" style={{ gridTemplateColumns: "repeat(4, 1fr)" }} role="group" aria-label="Estado">
               {[{ id: "", label: "Todas" }, ...ESTADOS].map((e) => (
-                <button key={e.id || "todas"} type="button" className={`btn rounded-1 ${estado === e.id ? "btn-success" : "btn-outline-secondary"}`} style={{ fontSize: "0.78rem" }} onClick={() => setEstado(e.id)}>
+                <button key={e.id || "todas"} type="button" className={`btn btn-sm rounded-1 px-1 text-nowrap ${estado === e.id ? "btn-success" : "btn-outline-secondary"}`} style={{ fontSize: "0.78rem" }} onClick={() => setEstado(e.id)}>
                   {e.label} <span className="opacity-75" style={{ fontSize: "0.7rem" }}>{conteo[e.id] || 0}</span>
                 </button>
               ))}
