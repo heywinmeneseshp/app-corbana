@@ -1724,6 +1724,25 @@ export default function AspersionesPage() {
     }
   }
 
+  // Solo Administrador: pasa a Ejecutada SIN tocar el inventario. La API solo lo deja si los insumos ya se descontaron
+  // o si la programación es anterior al último conteo físico (lo gastado ya quedó en lo contado).
+  async function handleMarcarEjecutada(aspersion) {
+    const sugerida = String(aspersion.fecha).slice(0, 10);
+    const fecha = prompt(`Marcar la aspersión ${aspersion.numero} como EJECUTADA sin descontar inventario.\n\nSolo se permite si sus insumos ya se descontaron o si es anterior al último inventario físico.\n\nFecha de ejecución (AAAA-MM-DD):`, sugerida);
+    if (fecha === null) return;
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha.trim())) { setError("La fecha debe tener el formato AAAA-MM-DD"); return; }
+    setProcesandoTexto("Marcando como ejecutada...");
+    try {
+      const actualizada = await apiFetch(`/aspersiones/${aspersion.uuid}/marcar-ejecutada`, { method: "POST", body: JSON.stringify({ fechaEjecucion: fecha.trim() }) });
+      actualizarFila(actualizada);
+      recargarCalendario();
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setProcesandoTexto("");
+    }
+  }
+
   async function handleMarcarEnviada(aspersion) {
     if (!confirm(`¿Marcar la aspersión ${aspersion.numero} como enviada SIN mandar el correo del aviso?\n\nNadie recibirá el aviso: úsalo solo si ya se avisó por otro medio.`)) return;
     setProcesandoTexto("Marcando como enviada...");
@@ -2501,6 +2520,7 @@ export default function AspersionesPage() {
                               });
                             // Solo Administrador: dejarla como Enviada sin mandar el correo (el aviso se dio por otro medio).
                             if (esAdmin && prog && revisada && !a.correoEnviadoEn) menu.push({ label: "Marcar como enviada sin correo", icon: <FiSend />, onClick: () => handleMarcarEnviada(a) });
+                            if (esAdmin && prog) menu.push({ label: "Marcar como ejecutada (sin descontar)", icon: <FiCheck />, onClick: () => handleMarcarEjecutada(a) });
                             if (a.estado !== "CANCELADA" && P("editar")) menu.push({ label: "Ciclo (unir o separar)", icon: <FiLink />, onClick: () => abrirCiclo(a) });
                             if (prog && !revisada && P("editar")) menu.push({ label: "Editar", icon: <FiEdit2 />, onClick: () => openEdit(a) });
                             if (a.sello && ["resolver_novedad", "verificar_sello", "preparar", "ejecutar"].some(P)) menu.push({ label: "Trazabilidad del sello", icon: <FiShield />, onClick: () => setTrazabilidadSellos(a.sello.uuid) });
