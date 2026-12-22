@@ -49,6 +49,13 @@ const ESTILO_SUMA = {
   iconoFondo: "#dbeafe",
 };
 
+const ESTILO_EMISION = {
+  fondo: "linear-gradient(135deg, #f0fdf4 0%, #dcfce7 100%)",
+  borde: "#bbf7d0",
+  color: "#166534",
+  iconoFondo: "#dcfce7",
+};
+
 const ESTILO_LLUVIA = {
   fondo: "linear-gradient(135deg, #effdf5 0%, #d1fae5 100%)",
   borde: "#a7f3d0",
@@ -61,10 +68,11 @@ function hoyIso() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function MiniCard({ icono, etiqueta, valor, unidad, n, estilo }) {
+function MiniCard({ icono, etiqueta, valor, unidad, n, estilo, pie, title }) {
   return (
     <div
       className="rounded-4 shadow-sm h-100 p-3 d-flex flex-column"
+      title={title}
       style={{ background: estilo.fondo, border: `1px solid ${estilo.borde}` }}
     >
       <div className="d-flex align-items-center justify-content-between mb-2">
@@ -95,7 +103,7 @@ function MiniCard({ icono, etiqueta, valor, unidad, n, estilo }) {
         className="badge rounded-pill align-self-start mt-2"
         style={{ background: "rgba(255,255,255,0.75)", color: "#475569", fontWeight: 500 }}
       >
-        {n} evaluación(es)
+        {pie ?? `${n} evaluación(es)`}
       </span>
     </div>
   );
@@ -438,6 +446,21 @@ export default function IndicadoresEvaluaciones() {
                 estilo={ESTILO_LLUVIA}
               />
             </div>
+            <div className="col-6 col-md-4 col-xl-2">
+              <MiniCard
+                icono={<FiTrendingUp size={15} />}
+                etiqueta="Emisión foliar"
+                valor={data.emisionFoliar?.ritmo != null ? data.emisionFoliar.ritmo.toFixed(2) : "—"}
+                unidad="hojas/sem"
+                pie={data.emisionFoliar?.plantas ? `${data.emisionFoliar.plantas} planta(s) · 4 sem.` : "sin seguimiento"}
+                title={
+                  data.emisionFoliar
+                    ? `Hojas nuevas por semana de las plantas de seguimiento vigentes, del ${data.emisionFoliar.desde} al ${data.emisionFoliar.hasta}. Cada tramo entre dos evaluaciones cuenta hojas nuevas ÷ semanas transcurridas (sirve si se evalúa cada 2 semanas).${data.emisionFoliar.descartados ? ` ${data.emisionFoliar.descartados} tramo(s) descartados (hojas que bajan o más de 4 semanas).` : ""}`
+                    : undefined
+                }
+                estilo={ESTILO_EMISION}
+              />
+            </div>
           </div>
 
           {/* Detalle por finca / lote + hojas por edad */}
@@ -503,6 +526,7 @@ export default function IndicadoresEvaluaciones() {
                         fila={fila}
                         tipoNivel={nivel.tipo}
                         tipos={tiposVisibles}
+                        emision={(nivel.tipo === "lote" ? data.emisionFoliar?.porLote : data.emisionFoliar?.porFinca)?.[fila.uuid]}
                         activa={fila.uuid === loteUuid}
                         onOpen={() => {
                           setFincaUuid(fila.uuid);
@@ -707,11 +731,16 @@ function ModalEdad({ edad, onClose }) {
   );
 }
 
-function FilaNivel({ fila, tipoNivel, tipos, activa, onOpen, onToggleLote, onVerMapa }) {
+function FilaNivel({ fila, tipoNivel, tipos, emision, activa, onOpen, onToggleLote, onVerMapa }) {
   const nombre = fila.finca || fila.lote;
   const primero = (
     <td className="fw-semibold" style={{ color: "#0f172a" }}>
       {nombre}
+      {emision?.ritmo != null && (
+        <div className="fw-normal" style={{ fontSize: "0.72em", color: "#166534" }} title={`Emisión foliar: ${emision.plantas} planta(s), ${emision.tramos} tramo(s) en las últimas 4 semanas`}>
+          Emisión {emision.ritmo.toFixed(2)} hojas/sem
+        </div>
+      )}
     </td>
   );
   // Con estaciones: lo pendiente se muestra en estaciones; si no, en evaluaciones.
