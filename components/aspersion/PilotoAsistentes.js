@@ -99,9 +99,29 @@ export default function PilotoAsistentes({ medio, valor, onChange, inputClass = 
           items={asistentesItems}
           selected={seleccionados}
           onChange={(nuevos) => onChange({ asistentesUuids: nuevos.map((n) => n.uuid) })}
-          placeholder="Agregar asistente..."
+          placeholder="Buscar asistente..."
           compact
+          boton="Agregar"
+          sinChips
         />
+      </div>
+      {/* Asistentes elegidos: a todo el ancho, debajo del piloto y el buscador. */}
+      <div className="col-12">
+        <div className="d-flex flex-wrap gap-1">
+          {seleccionados.length === 0 && <span className="small text-secondary">Sin asistentes.</span>}
+          {seleccionados.map((a) => (
+            <span key={a.uuid} className="badge rounded-pill bg-brand d-inline-flex align-items-center gap-1 py-1 px-2 fw-medium">
+              {a.label}
+              <button
+                type="button"
+                className="btn-close btn-close-white"
+                style={{ fontSize: "0.55rem" }}
+                aria-label={`Quitar a ${a.label}`}
+                onClick={() => onChange({ asistentesUuids: (valor.asistentesUuids || []).filter((u) => u !== a.uuid) })}
+              ></button>
+            </span>
+          ))}
+        </div>
         <div className="text-secondary mt-1" style={{ fontSize: "0.72rem" }}>El piloto y cada asistente suman las hectáreas aplicadas.</div>
       </div>
       {error && <div className="col-12 small text-danger">{error}</div>}

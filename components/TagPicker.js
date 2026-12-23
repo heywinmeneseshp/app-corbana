@@ -13,7 +13,10 @@ import { FiX } from "react-icons/fi";
  * `items` / `selected`: arreglos de { uuid, label, sublabel? }.
  */
 // `compact`: input pequeño y etiquetas finas, en el mismo recuadro (para formularios densos).
-export default function TagPicker({ items, selected, onChange, placeholder, compact = false }) {
+// `boton`: texto de un botón para agregar (se busca, se elige de la lista y se agrega con el botón o Enter).
+// `sinChips`: no muestra los seleccionados (el padre los pinta donde quiera).
+export default function TagPicker({ items, selected, onChange, placeholder, compact = false, boton = "", sinChips = false }) {
+  const [pendiente, setPendiente] = useState(null);
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
   const [dropdownRect, setDropdownRect] = useState(null);
@@ -38,9 +41,25 @@ export default function TagPicker({ items, selected, onChange, placeholder, comp
   }, [items, selectedUuids, query]);
 
   const addItem = (item) => {
+    if (boton) {
+      // Con botón: elegir de la lista solo deja el nombre listo; se agrega con el botón.
+      setPendiente(item);
+      setQuery(item.label);
+      setFocused(false);
+      return;
+    }
     onChange([...selected, item]);
     setQuery("");
     setFocused(false);
+  };
+
+  const agregarPendiente = () => {
+    const q = query.trim().toLowerCase();
+    const item = pendiente && pendiente.label === query ? pendiente : suggestions.find((x) => x.label.toLowerCase() === q) || (q && suggestions.length === 1 ? suggestions[0] : null);
+    if (!item || selectedUuids.has(item.uuid)) return;
+    onChange([...selected, item]);
+    setPendiente(null);
+    setQuery("");
   };
 
   const removeItem = (uuid) => {
@@ -49,15 +68,22 @@ export default function TagPicker({ items, selected, onChange, placeholder, comp
 
   return (
     <div>
-      <div className={`position-relative ${compact ? "mb-1" : "mb-2"}`}>
+      <div className={`position-relative ${compact ? "mb-1" : "mb-2"} ${boton ? "d-flex gap-1" : ""}`}>
         <input
           ref={inputRef}
           type="text"
           className={compact ? "form-control form-control-sm rounded-3" : "form-control rounded-3"}
           placeholder={placeholder || "Buscar para agregar..."}
           value={query}
+          onKeyDown={(e) => {
+            if (boton && e.key === "Enter") {
+              e.preventDefault();
+              agregarPendiente();
+            }
+          }}
           onChange={(e) => {
             setQuery(e.target.value);
+            setPendiente(null);
             // Tras agregar uno la lista se cierra pero el input sigue con el foco: al escribir se vuelve a abrir.
             updateDropdownRect();
             setFocused(true);
@@ -68,6 +94,11 @@ export default function TagPicker({ items, selected, onChange, placeholder, comp
           }}
           onBlur={() => setTimeout(() => setFocused(false), 150)}
         />
+        {boton && (
+          <button type="button" className="btn btn-sm btn-brand rounded-1 text-nowrap flex-shrink-0" onClick={agregarPendiente} disabled={!query.trim()}>
+            {boton}
+          </button>
+        )}
         {focused &&
           suggestions.length > 0 &&
           dropdownRect &&
@@ -104,7 +135,7 @@ export default function TagPicker({ items, selected, onChange, placeholder, comp
           )}
       </div>
 
-      <div className={`d-flex flex-wrap ${compact ? "gap-1" : "border rounded-3 p-2 gap-2"}`} style={compact ? undefined : { minHeight: "3rem" }}>
+      {!sinChips && <div className={`d-flex flex-wrap ${compact ? "gap-1" : "border rounded-3 p-2 gap-2"}`} style={compact ? undefined : { minHeight: "3rem" }}>
         {selected.length === 0 && <span className="text-secondary small px-1">{compact ? "Sin asignar." : "Nada asignado todavía."}</span>}
         {selected.map((item) => (
           <span key={item.uuid} className={`badge rounded-pill bg-brand d-inline-flex align-items-center ${compact ? "gap-1 py-1 px-2 fw-medium" : "gap-2 py-2 px-3"}`}>
@@ -118,7 +149,7 @@ export default function TagPicker({ items, selected, onChange, placeholder, comp
             ></button>
           </span>
         ))}
-      </div>
+      </div>}
     </div>
   );
 }
