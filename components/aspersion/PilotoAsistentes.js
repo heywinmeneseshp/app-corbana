@@ -100,8 +100,9 @@ export default function PilotoAsistentes({ medio, valor, onChange, inputClass = 
           selected={seleccionados}
           onChange={(nuevos) => onChange({ asistentesUuids: nuevos.map((n) => n.uuid) })}
           placeholder="Agregar asistente..."
+          compact
         />
-        <div className="form-text small">El piloto y cada asistente suman las hectáreas aplicadas.</div>
+        <div className="text-secondary mt-1" style={{ fontSize: "0.72rem" }}>El piloto y cada asistente suman las hectáreas aplicadas.</div>
       </div>
       {error && <div className="col-12 small text-danger">{error}</div>}
     </div>

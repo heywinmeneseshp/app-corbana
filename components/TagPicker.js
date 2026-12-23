@@ -12,7 +12,8 @@ import { FiX } from "react-icons/fi";
  *
  * `items` / `selected`: arreglos de { uuid, label, sublabel? }.
  */
-export default function TagPicker({ items, selected, onChange, placeholder }) {
+// `compact`: input pequeño y etiquetas finas, en el mismo recuadro (para formularios densos).
+export default function TagPicker({ items, selected, onChange, placeholder, compact = false }) {
   const [query, setQuery] = useState("");
   const [focused, setFocused] = useState(false);
   const [dropdownRect, setDropdownRect] = useState(null);
@@ -48,11 +49,11 @@ export default function TagPicker({ items, selected, onChange, placeholder }) {
 
   return (
     <div>
-      <div className="position-relative mb-2">
+      <div className={`position-relative ${compact ? "mb-1" : "mb-2"}`}>
         <input
           ref={inputRef}
           type="text"
-          className="form-control rounded-3"
+          className={compact ? "form-control form-control-sm rounded-3" : "form-control rounded-3"}
           placeholder={placeholder || "Buscar para agregar..."}
           value={query}
           onChange={(e) => {
@@ -103,10 +104,10 @@ export default function TagPicker({ items, selected, onChange, placeholder }) {
           )}
       </div>
 
-      <div className="border rounded-3 p-2 d-flex flex-wrap gap-2" style={{ minHeight: "3rem" }}>
-        {selected.length === 0 && <span className="text-secondary small px-1">Nada asignado todavía.</span>}
+      <div className={`d-flex flex-wrap ${compact ? "gap-1" : "border rounded-3 p-2 gap-2"}`} style={compact ? undefined : { minHeight: "3rem" }}>
+        {selected.length === 0 && <span className="text-secondary small px-1">{compact ? "Sin asignar." : "Nada asignado todavía."}</span>}
         {selected.map((item) => (
-          <span key={item.uuid} className="badge rounded-pill bg-brand d-inline-flex align-items-center gap-2 py-2 px-3">
+          <span key={item.uuid} className={`badge rounded-pill bg-brand d-inline-flex align-items-center ${compact ? "gap-1 py-1 px-2 fw-medium" : "gap-2 py-2 px-3"}`}>
             {item.label}
             <button
               type="button"
