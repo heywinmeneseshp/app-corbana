@@ -77,7 +77,7 @@ export default function SeguimientoEmisionFoliar() {
     const total = { hojas: 0, semanas: 0, plantas: 0, tramos: 0 };
     const porPlanta = new Map();
     const porTramo = new Map();
-    const tramos = new Map();
+    const tramoDatos = new Map();
     const porSemana = new Map(); // ritmo de todas las plantas en cada semana
     for (const p of plantas) {
       const ev = [...p.semanas].sort((a, b) => String(a.fechaInicio).localeCompare(String(b.fechaInicio)));
@@ -90,7 +90,7 @@ export default function SeguimientoEmisionFoliar() {
         const dh = Number(((Number(b.hojasTotales) + Number(b.candela || 0)) - (Number(a.hojasTotales) + Number(a.candela || 0))).toFixed(2));
         if (ds <= 0 || ds > 4 || dh < 0) continue;
         porTramo.set(b.evaluacionUuid, Number((dh / ds).toFixed(2)));
-        tramos.set(b.evaluacionUuid, { dh, ds });
+        tramoDatos.set(b.evaluacionUuid, { dh, ds });
         const cs = `${b.semana.anio}-${String(b.semana.numeroSemana).padStart(2, "0")}`;
         const x = porSemana.get(cs) || { h: 0, w: 0 };
         x.h += dh;
@@ -107,7 +107,7 @@ export default function SeguimientoEmisionFoliar() {
         total.plantas += 1;
       }
     }
-    return { general: total.semanas > 0 ? Number((total.hojas / total.semanas).toFixed(2)) : null, plantas: total.plantas, tramos: total.tramos, porPlanta, porTramo, porSemana, tramos };
+    return { general: total.semanas > 0 ? Number((total.hojas / total.semanas).toFixed(2)) : null, plantas: total.plantas, tramos: total.tramos, porPlanta, porTramo, porSemana, tramoDatos };
   }, [plantas]);
 
   // Agrupación de la gráfica: todo el grupo (una línea), por finca, o planta por planta (solo con una finca elegida).
@@ -135,7 +135,7 @@ export default function SeguimientoEmisionFoliar() {
         const acc = porSemana.get(clave).acc;
         if (!acc[g]) acc[g] = { a: 0, b: 0 };
         if (metrica === "ritmo") {
-          const t = ritmos.tramos.get(s.evaluacionUuid);
+          const t = ritmos.tramoDatos.get(s.evaluacionUuid);
           if (!t) continue;
           acc[g].a += t.dh;
           acc[g].b += t.ds;
