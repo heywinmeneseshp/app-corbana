@@ -82,6 +82,38 @@ export default function SeguimientoEmisionFoliar() {
     return [...porSemana.values()].sort((a, b) => a.clave.localeCompare(b.clave));
   }, [plantas, metrica]);
 
+  // Ritmo de emisión (hojas nuevas por semana), igual que el indicador: hojas = hojas totales + candela; cada tramo entre dos
+  // evaluaciones seguidas de una planta suma hojas nuevas y semanas transcurridas; no cuentan los tramos en que las hojas
+  // bajan ni los de más de 4 semanas. Ritmo = Σ hojas nuevas ÷ Σ semanas (de cada planta y de todas juntas).
+  const ritmos = useMemo(() => {
+    const total = { hojas: 0, semanas: 0, plantas: 0, tramos: 0 };
+    const porPlanta = new Map();
+    const porTramo = new Map();
+    for (const p of plantas) {
+      const ev = [...p.semanas].sort((a, b) => String(a.fechaInicio).localeCompare(String(b.fechaInicio)));
+      let h = 0;
+      let w = 0;
+      for (let i = 1; i < ev.length; i++) {
+        const a = ev[i - 1];
+        const b = ev[i];
+        const ds = Math.round((new Date(String(b.fechaInicio).slice(0, 10)) - new Date(String(a.fechaInicio).slice(0, 10))) / (7 * 86400000));
+        const dh = Number(((Number(b.hojasTotales) + Number(b.candela || 0)) - (Number(a.hojasTotales) + Number(a.candela || 0))).toFixed(2));
+        if (ds <= 0 || ds > 4 || dh < 0) continue;
+        porTramo.set(b.evaluacionUuid, Number((dh / ds).toFixed(2)));
+        h += dh;
+        w += ds;
+        total.tramos += 1;
+      }
+      if (w > 0) {
+        porPlanta.set(p.planta.uuid, Number((h / w).toFixed(2)));
+        total.hojas += h;
+        total.semanas += w;
+        total.plantas += 1;
+      }
+    }
+    return { general: total.semanas > 0 ? Number((total.hojas / total.semanas).toFixed(2)) : null, plantas: total.plantas, tramos: total.tramos, porPlanta, porTramo };
+  }, [plantas]);
+
   const opcionesAnio = [anioActual + 1, anioActual, anioActual - 1, anioActual - 2];
 
   return (
@@ -130,6 +162,24 @@ export default function SeguimientoEmisionFoliar() {
 
       {!loading && plantas.length > 0 && (
         <>
+          <div className="rounded-4 p-3 mb-3 d-flex flex-wrap align-items-center gap-3" style={{ background: "#f0fdf4", border: "1px solid #bbf7d0" }}>
+            <div>
+              <div className="text-uppercase fw-semibold" style={{ fontSize: 10.5, letterSpacing: "0.08em", color: "#166534" }}>
+                Ritmo de emisión foliar
+              </div>
+              <div className="d-flex align-items-end gap-1">
+                <span className="fw-bold lh-1" style={{ fontSize: 26, color: "#1e293b" }}>
+                  {ritmos.general != null ? ritmos.general.toFixed(2) : "—"}
+                </span>
+                <span className="fw-semibold mb-1" style={{ fontSize: 13, color: "#166534" }}>hojas/sem</span>
+              </div>
+            </div>
+            <div className="small text-secondary">
+              Promedio de todas las plantas evaluadas ({ritmos.plantas} de {plantas.length} con al menos dos evaluaciones, {ritmos.tramos} tramo(s)).
+              <br />
+              Hojas = hojas totales + candela. Σ hojas nuevas ÷ Σ semanas; no cuentan los tramos en que las hojas bajan ni los de más de 4 semanas.
+            </div>
+          </div>
           <div className="card border-0 shadow-sm rounded-4 p-3 mb-3">
             <ResponsiveContainer width="100%" height={340}>
               <LineChart data={datosGrafico} margin={{ top: 10, right: 20, left: 0, bottom: 10 }}>
@@ -165,6 +215,8 @@ export default function SeguimientoEmisionFoliar() {
                     <th className="text-end">Hojas totales</th>
                     <th className="text-end">Δ vs. sem. anterior</th>
                     <th className="text-end">Candela</th>
+                    <th className="text-end">Hojas/sem</th>
+                    <th className="text-end">Ritmo de la planta</th>
                   </tr>
                 </thead>
                 <tbody>
@@ -177,6 +229,8 @@ export default function SeguimientoEmisionFoliar() {
                         <td className="text-end">{s.hojasTotales}</td>
                         <td className="text-end"><Variacion valor={s.variacionHojas} /></td>
                         <td className="text-end">{s.candela ?? "—"}</td>
+                        <td className="text-end">{ritmos.porTramo.has(s.evaluacionUuid) ? ritmos.porTramo.get(s.evaluacionUuid).toFixed(2) : "—"}</td>
+                        <td className="text-end fw-semibold">{ritmos.porPlanta.has(p.planta.uuid) ? ritmos.porPlanta.get(p.planta.uuid).toFixed(2) : "—"}</td>
                       </tr>
                     )),
                   )}
