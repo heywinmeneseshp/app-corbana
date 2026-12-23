@@ -13,7 +13,7 @@ const hoy = () => new Date(Date.now() - 5 * 3600 * 1000).toISOString().slice(0, 
 const CONCEPTO_VACIO = { concepto: "", cantidad: "1", valorUnitario: "", subtotal: "" };
 const GASTO_VACIO = { uuid: null, fecha: "", conceptos: [{ ...CONCEPTO_VACIO }], proveedor: "", nit: "", tipoDocumento: "FACTURA", numeroFactura: "", observacion: "", retenciones: [], archivos: [] };
 const TIPOS_RETENCION = { RETEFUENTE: "Retefuente", RETEICA: "ReteICA", RETEIVA: "ReteIVA", OTRA: "Otra" };
-const TIPO_DOC = { FACTURA: "Factura", CUENTA_COBRO: "Cuenta de cobro" };
+const TIPO_DOC = { FACTURA: "Factura", CUENTA_COBRO: "Cuenta de cobro", RECIBO_CAJA: "Recibo de caja menor" };
 // Valor de una retención: con porcentaje se calcula sobre el bruto (suma de conceptos); si se escribió el valor, ese.
 const valorRetencion = (x, bruto) => (x.modo === "pct" ? Math.round(((bruto * (Number(x.porcentaje) || 0)) / 100) * 100) / 100 : Number(x.valor) || 0);
 // Texto escrito que no está en el catálogo (se creará al guardar).
@@ -402,8 +402,8 @@ export default function CajaMenorPage() {
                             {g.nit ? <span className="text-secondary"> · NIT {g.nit}</span> : null}
                           </td>
                           <td className="small text-nowrap">
-                            {g.tipoDocumento === "CUENTA_COBRO" ? <span className="text-secondary">Cta. cobro </span> : null}
-                            {g.numeroFactura || (g.tipoDocumento === "CUENTA_COBRO" ? "" : "—")}
+                            {g.tipoDocumento === "CUENTA_COBRO" ? <span className="text-secondary">Cta. cobro </span> : g.tipoDocumento === "RECIBO_CAJA" ? <span className="text-secondary">Recibo </span> : null}
+                            {g.numeroFactura || (g.tipoDocumento && g.tipoDocumento !== "FACTURA" ? "" : "—")}
                             {g.totalRetenciones > 0 && <div className="text-secondary">Ret. {pesos(g.totalRetenciones)}</div>}
                           </td>
                           <td className="small">
@@ -773,10 +773,11 @@ export default function CajaMenorPage() {
                   <select className="form-select form-select-sm" value={gastoForm.tipoDocumento} onChange={(e) => setGastoForm({ ...gastoForm, tipoDocumento: e.target.value })}>
                     <option value="FACTURA">Factura</option>
                     <option value="CUENTA_COBRO">Cuenta de cobro</option>
+                    <option value="RECIBO_CAJA">Recibo de caja menor</option>
                   </select>
                 </div>
                 <div className="col-6 col-sm-3">
-                  <label className="form-label small fw-medium mb-1">{gastoForm.tipoDocumento === "CUENTA_COBRO" ? "N.° cuenta de cobro" : "N.° factura"}</label>
+                  <label className="form-label small fw-medium mb-1">{gastoForm.tipoDocumento === "CUENTA_COBRO" ? "N.° cuenta de cobro" : gastoForm.tipoDocumento === "RECIBO_CAJA" ? "N.° recibo" : "N.° factura"}</label>
                   <input className="form-control form-control-sm" maxLength={50} value={gastoForm.numeroFactura} onChange={(e) => setGastoForm({ ...gastoForm, numeroFactura: e.target.value })} />
                 </div>
                 <div className="col-6 col-sm-3">
