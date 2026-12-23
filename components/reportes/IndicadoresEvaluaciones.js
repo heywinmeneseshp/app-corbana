@@ -374,7 +374,7 @@ export default function IndicadoresEvaluaciones() {
 
           {/* Tarjetas de promedios */}
           <div className="row g-3 mb-4">
-            <div className="col-6 col-md-4 col-xl-2">
+            <div className="col-6 col-md-3 col-xl">
               <MiniCard
                 icono={<FiActivity size={15} />}
                 etiqueta="Índice de infección promedio"
@@ -384,7 +384,7 @@ export default function IndicadoresEvaluaciones() {
                 estilo={ESTILO_INFECCION}
               />
             </div>
-            <div className="col-6 col-md-4 col-xl-2">
+            <div className="col-6 col-md-3 col-xl">
               <MiniCard
                 icono={<FiActivity size={15} />}
                 etiqueta="YLI promedio"
@@ -394,7 +394,7 @@ export default function IndicadoresEvaluaciones() {
                 estilo={ESTILO_INFECCION}
               />
             </div>
-            <div className="col-6 col-md-4 col-xl-2">
+            <div className="col-6 col-md-3 col-xl">
               <MiniCard
                 icono={<FiActivity size={15} />}
                 etiqueta="YLS promedio"
@@ -404,7 +404,7 @@ export default function IndicadoresEvaluaciones() {
                 estilo={ESTILO_INFECCION}
               />
             </div>
-            <div className="col-6 col-md-4 col-xl-2">
+            <div className="col-6 col-md-3 col-xl">
               <MiniCard
                 icono={<FiActivity size={15} />}
                 etiqueta="Hojas totales (Índice)"
@@ -414,7 +414,7 @@ export default function IndicadoresEvaluaciones() {
                 estilo={ESTILO_INFECCION}
               />
             </div>
-            <div className="col-6 col-md-4 col-xl-2">
+            <div className="col-6 col-md-3 col-xl">
               <MiniCard
                 icono={<FiBarChart2 size={15} />}
                 etiqueta="Suma bruta"
@@ -436,7 +436,7 @@ export default function IndicadoresEvaluaciones() {
                 estilo={ESTILO_SUMA}
               />
             </div>
-            <div className="col-6 col-md-4 col-xl-2">
+            <div className="col-6 col-md-3 col-xl">
               <MiniCard
                 icono={<FiCloudRain size={15} />}
                 etiqueta="Precipitación"
@@ -446,7 +446,7 @@ export default function IndicadoresEvaluaciones() {
                 estilo={ESTILO_LLUVIA}
               />
             </div>
-            <div className="col-6 col-md-4 col-xl-2">
+            <div className="col-6 col-md-3 col-xl">
               <MiniCard
                 icono={<FiTrendingUp size={15} />}
                 etiqueta="Emisión foliar"
