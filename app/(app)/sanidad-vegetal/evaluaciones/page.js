@@ -7,7 +7,6 @@ import { apiFetch } from "@/lib/api";
 import RequirePermission from "@/components/RequirePermission";
 import ReporteEvaluacion from "@/components/reportes/ReporteEvaluacion";
 import IndicadoresEvaluaciones from "@/components/reportes/IndicadoresEvaluaciones";
-import SeguimientoEmisionFoliar from "@/components/reportes/SeguimientoEmisionFoliar";
 
 // Quien puede abrir este módulo (menu.sanidad_vegetal.evaluaciones) ve
 // todas sus pestañas — el backend ya acepta ese mismo permiso de menú para
@@ -20,7 +19,6 @@ const TIPOS = [
 ];
 
 const TAB_INDICADORES = "indicadores";
-const TAB_SEGUIMIENTO = "seguimiento-emision";
 
 export default function SanidadEvaluacionesPage() {
   const [tiposEvaluacion, setTiposEvaluacion] = useState([]);
@@ -68,23 +66,10 @@ export default function SanidadEvaluacionesPage() {
               </button>
             </li>
           ))}
-          <li className="nav-item">
-            <button
-              type="button"
-              className={`nav-link rounded-3 btn btn-sm text-decoration-none ${tab === TAB_SEGUIMIENTO ? "fw-semibold" : "btn-link text-secondary"}`}
-              // Activa: fondo verde oscuro con letra blanca (el estilo de Bootstrap dejaba la letra blanca sobre fondo claro).
-              style={tab === TAB_SEGUIMIENTO ? { background: "#166534", color: "#fff" } : undefined}
-              onClick={() => setTab(TAB_SEGUIMIENTO)}
-            >
-              <FiTrendingUp className="me-1" /> Seguimiento Emisión Foliar
-            </button>
-          </li>
         </ul>
 
         {tab === TAB_INDICADORES ? (
           <IndicadoresEvaluaciones />
-        ) : tab === TAB_SEGUIMIENTO ? (
-          <SeguimientoEmisionFoliar />
         ) : tipoActual ? (
           <ReporteEvaluacion tipoEvaluacionUuid={tipoActual.uuid} tab={tab} />
         ) : (

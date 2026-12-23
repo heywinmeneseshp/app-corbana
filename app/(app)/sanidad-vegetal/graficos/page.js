@@ -10,6 +10,7 @@ import ModalShell from "@/components/ModalShell";
 import BotonConfiguracion from "@/components/BotonConfiguracion";
 import InfoTooltip from "@/components/reportes/InfoTooltip";
 import GraficoSemanalComparable from "@/components/reportes/GraficoSemanalComparable";
+import SeguimientoEmisionFoliar from "@/components/reportes/SeguimientoEmisionFoliar";
 import { BarraSelecciones, useSelecciones } from "@/components/reportes/SeleccionesEvaluacion";
 import SelectorSemanaDias from "@/components/reportes/SelectorSemanaDias";
 import { ClimaGraficos, ConteoGraficos, InfeccionGraficos } from "@/components/reportes/SanidadGraficosTabs";
@@ -211,9 +212,12 @@ export default function SanidadGraficosPage({ tipoInicial = null } = {}) {
         </ul>
         )}
 
-        <BarraSelecciones sel={sel} compararTodas>
-          {tab === "Clima" && climaDiario && sel.series[0]?.anio && <SelectorSemanaDias anio={sel.series[0].anio} rango={rangoDias} onChange={setRangoDias} />}
-        </BarraSelecciones>
+        {/* Emisión foliar trae sus propios filtros (finca, lote, año y vista). */}
+        {tab !== "Emisión foliar" && (
+          <BarraSelecciones sel={sel} compararTodas>
+            {tab === "Clima" && climaDiario && sel.series[0]?.anio && <SelectorSemanaDias anio={sel.series[0].anio} rango={rangoDias} onChange={setRangoDias} />}
+          </BarraSelecciones>
+        )}
 
         {tab === "Índice de infección" ? (
           <InfeccionGraficos sel={sel} />
@@ -222,16 +226,8 @@ export default function SanidadGraficosPage({ tipoInicial = null } = {}) {
         ) : tab === "Suma Bruta" ? (
           <SumaBrutaGraficos sel={sel} />
         ) : tab === "Emisión foliar" ? (
-          <GraficoSemanalComparable
-            titulo="Emisión foliar (hojas nuevas por semana)"
-            info={<InfoTooltip texto="Por cada planta de seguimiento, cada tramo entre dos evaluaciones seguidas cuenta hojas nuevas ÷ semanas transcurridas, y se asigna a la semana de la evaluación más reciente (sirve si se evalúa cada 2 semanas). El valor de la semana es la suma de hojas nuevas entre la suma de semanas. No cuentan los tramos en que las hojas bajan ni los de más de 4 semanas." />}
-            endpoint="/evaluaciones/emision-foliar-semanal"
-            series={sel.series}
-            lineas={[{ key: "ef", label: "Hojas por semana", color: "#16a34a", extra: (it) => (it.plantas ? `${it.plantas} planta(s)` : null) }]}
-            mensajeVacio="No hay evaluaciones de emisión foliar para mostrar."
-            formato={(v) => Number(v).toLocaleString("es", { maximumFractionDigits: 2 })}
-            alto={340}
-          />
+          // Seguimiento con sus propios filtros: promedio del grupo o por finca, y al elegir una finca, planta por planta.
+          <SeguimientoEmisionFoliar />
         ) : tab === "Clima" ? (
           <ClimaGraficos sel={sel} diario={climaDiario} onDiarioChange={setClimaDiario} rangoDias={rangoDias} onRangoDias={setRangoDias} />
         ) : null}
