@@ -39,7 +39,6 @@ export default function RecorridoKml({ comprobante: c, editable = false, onCambi
   // Aspersión dividida entre equipos: cada recorrido es de un equipo (piloto y dron); se elige antes de subir.
   const equipos = c?.equipos || [];
   const etiquetaEquipo = (e) => `Equipo ${e.orden}: ${e.piloto?.nombre || "—"} · ${e.aeronave || "—"}`;
-  const sinKml = equipos.filter((e) => !kmls.some((k) => k.equipoUuid === e.uuid));
   // Equipo al que va el archivo que se está eligiendo (cada equipo tiene su propio contenedor y botón).
   const equipoDestino = useRef("");
   const perimetroCrudo = c?.aspersion?.finca?.perimetro;
