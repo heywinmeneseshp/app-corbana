@@ -40,8 +40,8 @@ export default function RecorridoKml({ comprobante: c, editable = false, onCambi
   const equipos = c?.equipos || [];
   const etiquetaEquipo = (e) => `Equipo ${e.orden}: ${e.piloto?.nombre || "—"} · ${e.aeronave || "—"}`;
   const sinKml = equipos.filter((e) => !kmls.some((k) => k.equipoUuid === e.uuid));
-  const [equipoSel, setEquipoSel] = useState("");
-  const equipoActivo = equipos.find((e) => e.uuid === equipoSel) ? equipoSel : sinKml[0]?.uuid || equipos[0]?.uuid || "";
+  // Equipo al que va el archivo que se está eligiendo (cada equipo tiene su propio contenedor y botón).
+  const equipoDestino = useRef("");
   const perimetroCrudo = c?.aspersion?.finca?.perimetro;
   const perimetro = useMemo(() => normalizarPerimetro(perimetroCrudo), [perimetroCrudo]);
 
@@ -59,7 +59,7 @@ export default function RecorridoKml({ comprobante: c, editable = false, onCambi
         const fd = new FormData();
         fd.append("kml", new Blob([kmlTexto], { type: "application/vnd.google-earth.kml+xml" }), nombreKml);
         fd.append("geometria", JSON.stringify({ lineas: geometria.lineas, poligonos: geometria.poligonos, puntos: geometria.puntos }));
-        if (equipoActivo) fd.append("equipoUuid", equipoActivo);
+        if (equipoDestino.current) fd.append("equipoUuid", equipoDestino.current);
         actualizado = await apiFetchFormData(`/comprobantes-aspersion/${c.uuid}/kml`, fd, { method: "PUT" });
       }
       if (actualizado) onCambio?.(actualizado);
@@ -99,58 +99,101 @@ export default function RecorridoKml({ comprobante: c, editable = false, onCambi
 
   if (!kmls.length && !editable) return null;
 
+  const elegir = (equipoUuid) => {
+    equipoDestino.current = equipoUuid || "";
+    inputRef.current?.click();
+  };
+
+  const botonSubir = (equipoUuid, hay) =>
+    editable && (
+      <button type="button" className="btn btn-sm btn-outline-success rounded-1 d-flex align-items-center gap-1 ms-auto" disabled={Boolean(trabajando)} onClick={() => elegir(equipoUuid)}>
+        <FiUpload /> {hay ? "Subir otro KML / KMZ" : "Subir KML / KMZ"}
+      </button>
+    );
+
+  const listaKml = (lista) => (
+    <div className="d-flex flex-column gap-2">
+      {lista.map((k, i) => (
+        <div key={k.uuid}>
+          <div className="d-flex align-items-center gap-2">
+            <span className="small text-secondary text-truncate" style={{ maxWidth: "24rem" }} title={k.nombre}>
+              {lista.length > 1 ? `${i + 1}. ` : ""}
+              {k.nombre}
+            </span>
+            <span className="ms-auto d-flex gap-1">
+              <button type="button" className="btn btn-sm btn-link p-1 text-secondary d-inline-flex" title="Descargar el KML original" onClick={() => descargar(k)}>
+                <FiDownload />
+              </button>
+              {editable && (
+                <button type="button" className="btn btn-sm btn-link p-1 text-danger d-inline-flex" title="Quitar este recorrido" disabled={Boolean(trabajando)} onClick={() => quitar(k)}>
+                  <FiTrash2 />
+                </button>
+              )}
+            </span>
+          </div>
+          <MapaKml kml={k} perimetro={perimetro} />
+        </div>
+      ))}
+    </div>
+  );
+
+  const titulo = (
+    <span className="small fw-semibold d-flex align-items-center gap-1" style={{ color: "#166534" }}>
+      <FiMap /> Recorridos de la aplicación (KML){kmls.length > 1 ? ` · ${kmls.length}` : ""}
+    </span>
+  );
+  const input = <input ref={inputRef} type="file" accept=".kml,.kmz" multiple className="d-none" onChange={(e) => subir(e.target.files)} />;
+
+  // Dividida entre equipos: un contenedor por equipo con sus recorridos y su botón de subir.
+  if (equipos.length > 0) {
+    const sueltos = kmls.filter((k) => !k.equipoUuid || !equipos.some((e) => e.uuid === k.equipoUuid));
+    return (
+      <div className="border rounded-3 p-2" style={{ borderColor: "#e2e8f0" }}>
+        <div className="mb-2">{titulo}</div>
+        {input}
+        {trabajando && <div className="small text-secondary">{trabajando}</div>}
+        {error && <div className="small text-danger">{error}</div>}
+        <div className="row g-2">
+          {equipos.map((e) => {
+            const propios = kmls.filter((k) => k.equipoUuid === e.uuid);
+            return (
+              <div key={e.uuid} className="col-md-6">
+                <div className="border rounded-3 p-2 h-100" style={{ borderColor: propios.length ? "#bbf7d0" : "#fde68a", backgroundColor: propios.length ? "#f8fffa" : "#fffdf5" }}>
+                  <div className="d-flex align-items-center gap-2 mb-1">
+                    <span className="small fw-semibold text-truncate" title={etiquetaEquipo(e)}>
+                      {etiquetaEquipo(e)}
+                    </span>
+                    {botonSubir(e.uuid, propios.length > 0)}
+                  </div>
+                  {propios.length ? listaKml(propios) : <div className="small text-warning-emphasis">Falta el recorrido de este equipo.</div>}
+                </div>
+              </div>
+            );
+          })}
+          {sueltos.length > 0 && (
+            <div className="col-12">
+              <div className="border rounded-3 p-2" style={{ borderColor: "#e2e8f0" }}>
+                <div className="small fw-semibold mb-1">Sin equipo asignado</div>
+                {listaKml(sueltos)}
+              </div>
+            </div>
+          )}
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="border rounded-3 p-2" style={{ borderColor: "#e2e8f0" }}>
       <div className="d-flex flex-wrap align-items-center gap-2 mb-1">
-        <span className="small fw-semibold d-flex align-items-center gap-1" style={{ color: "#166534" }}>
-          <FiMap /> Recorridos de la aplicación (KML){kmls.length > 1 ? ` · ${kmls.length}` : ""}
-        </span>
-        {editable && equipos.length > 0 && (
-          <select className="form-select form-select-sm rounded-3 ms-auto" style={{ width: "auto", maxWidth: "20rem" }} value={equipoActivo} onChange={(e) => setEquipoSel(e.target.value)} aria-label="Equipo del recorrido">
-            {equipos.map((e) => (
-              <option key={e.uuid} value={e.uuid}>
-                {etiquetaEquipo(e)}
-              </option>
-            ))}
-          </select>
-        )}
-        {editable && (
-          <button type="button" className={`btn btn-sm btn-outline-success rounded-3 d-flex align-items-center gap-1 ${equipos.length ? "" : "ms-auto"}`} disabled={Boolean(trabajando)} onClick={() => inputRef.current?.click()}>
-            <FiUpload /> {kmls.length ? "Subir otro KML / KMZ" : "Subir KML / KMZ"}
-          </button>
-        )}
+        {titulo}
+        {botonSubir("", kmls.length > 0)}
       </div>
-      <input ref={inputRef} type="file" accept=".kml,.kmz" multiple className="d-none" onChange={(e) => subir(e.target.files)} />
+      {input}
       {trabajando && <div className="small text-secondary">{trabajando}</div>}
-      {equipos.length > 0 && sinKml.length > 0 && (
-        <div className="small text-warning-emphasis mb-1">Falta el recorrido de: {sinKml.map((e) => `equipo ${e.orden} (${e.piloto?.nombre || "—"})`).join(", ")}.</div>
-      )}
       {error && <div className="small text-danger">{error}</div>}
       {!kmls.length && <div className="small text-secondary">Sube uno o varios KML o KMZ del vuelo: cada mapa saldrá en su propia hoja del PDF del comprobante.</div>}
-      <div className="d-flex flex-column gap-2">
-        {kmls.map((k, i) => (
-          <div key={k.uuid}>
-            <div className="d-flex align-items-center gap-2">
-              <span className="small text-secondary text-truncate" style={{ maxWidth: "20rem" }} title={k.nombre}>
-                {kmls.length > 1 ? `${i + 1}. ` : ""}
-                {k.nombre}
-                {k.equipoUuid && equipos.find((e) => e.uuid === k.equipoUuid) ? ` · Equipo ${equipos.find((e) => e.uuid === k.equipoUuid).orden}` : ""}
-              </span>
-              <span className="ms-auto d-flex gap-1">
-                <button type="button" className="btn btn-sm btn-link p-1 text-secondary d-inline-flex" title="Descargar el KML original" onClick={() => descargar(k)}>
-                  <FiDownload />
-                </button>
-                {editable && (
-                  <button type="button" className="btn btn-sm btn-link p-1 text-danger d-inline-flex" title="Quitar este recorrido" disabled={Boolean(trabajando)} onClick={() => quitar(k)}>
-                    <FiTrash2 />
-                  </button>
-                )}
-              </span>
-            </div>
-            <MapaKml kml={k} perimetro={perimetro} />
-          </div>
-        ))}
-      </div>
+      {listaKml(kmls)}
     </div>
   );
 }
