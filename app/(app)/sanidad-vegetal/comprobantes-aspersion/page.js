@@ -789,7 +789,8 @@ Se abrirá la edición para completarlo.`);
             </div>
             {edicion.error && <div className="alert alert-danger py-2 small">{edicion.error}</div>}
             <div className="row g-2">
-              <div className="col-4">
+              <div className="col-12 small fw-semibold text-success border-bottom pb-1 mt-3">Equipo de aplicación</div>
+              <div className="col-md-3">
                 <label className="form-label small fw-medium mb-1">Aplicado con</label>
                 <select
                   className="form-select form-select-sm rounded-3"
@@ -837,13 +838,8 @@ Se abrirá la edición para completarlo.`);
                   <PilotoAsistentes medio={edicion.medio} valor={edicion} onChange={(patch) => setEdicion((m) => ({ ...m, ...patch }))} />
                 </div>
               )}
-              {/* Terrestre: sin recorrido KML. El KML se guarda apenas se sube (no espera al botón Guardar). */}
-              {edicion.medio !== "TERRESTRE" && (
-                <div className="col-12">
-                  <RecorridoKml comprobante={edicion.comprobante} editable onCambio={(act) => setEdicion((m) => ({ ...m, comprobante: act }))} />
-                </div>
-              )}
-              <div className="col-6">
+<div className="col-12 small fw-semibold text-success border-bottom pb-1 mt-3">Aplicación</div>
+                            <div className="col-md-3">
                 <label className="form-label small fw-medium mb-1">Hectáreas aplicadas *</label>
                 <input
                   type="number"
@@ -856,7 +852,7 @@ Se abrirá la edición para completarlo.`);
                   onChange={(e) => setEdicion((m) => ({ ...m, hectareasAplicadas: e.target.value }))}
                 />
               </div>
-              <div className="col-6">
+              <div className="col-md-3">
                 <label className="form-label small fw-medium mb-1">Galones totales</label>
                 <input
                   type="number"
@@ -870,7 +866,7 @@ Se abrirá la edición para completarlo.`);
                 />
               </div>
               {edicion.medio !== "TERRESTRE" && !(edicion.medio === "DRON" && edicion.equipos) && (
-              <div className="col-12">
+              <div className="col-md-3">
                 <label className="form-label small fw-medium mb-1">{edicion.medio === "DRON" ? "Dron" : "Aeronave"}</label>
                 {edicion.medio === "DRON" ? (
                   <select className="form-select form-select-sm rounded-3" value={edicion.aeronave} onChange={(e) => setEdicion((m) => ({ ...m, aeronave: e.target.value }))}>
@@ -897,8 +893,8 @@ Se abrirá la edición para completarlo.`);
                 )}
               </div>
               )}
-              <div className="col-6">
-                <label className="form-label small fw-medium mb-1">Volumen de aplicación por hectárea (gal/ha)</label>
+              <div className="col-md-3">
+                <label className="form-label small fw-medium mb-1">Volumen (gal/ha)</label>
                 <input
                   type="number"
                   step="0.01" min="0"
@@ -912,7 +908,8 @@ Se abrirá la edición para completarlo.`);
               {/* Dividida entre equipos: el clima y el horario se registran en cada equipo. */}
               {!(edicion.medio === "DRON" && edicion.equipos) && (
                 <>
-                <div className="col-6">
+                <div className="col-12 small fw-semibold text-success border-bottom pb-1 mt-3">Clima y horario</div>
+                <div className="col-md-2">
                   <label className="form-label small fw-medium mb-1">Velocidad del viento (km/h)</label>
                   <input
                     type="number"
@@ -922,7 +919,7 @@ Se abrirá la edición para completarlo.`);
                     onChange={(e) => setEdicion((m) => ({ ...m, velocidadViento: e.target.value }))}
                   />
                 </div>
-                <div className="col-6">
+                <div className="col-md-2">
                   <label className="form-label small fw-medium mb-1">Temperatura inicial (°C)</label>
                   <input
                     type="number"
@@ -932,7 +929,7 @@ Se abrirá la edición para completarlo.`);
                     onChange={(e) => setEdicion((m) => ({ ...m, temperaturaInicial: e.target.value }))}
                   />
                 </div>
-                <div className="col-6">
+                <div className="col-md-2">
                   <label className="form-label small fw-medium mb-1">Temperatura final (°C)</label>
                   <input
                     type="number"
@@ -942,8 +939,8 @@ Se abrirá la edición para completarlo.`);
                     onChange={(e) => setEdicion((m) => ({ ...m, temperaturaFinal: e.target.value }))}
                   />
                 </div>
-                <div className="col-12">
-                  <label className="form-label small fw-medium mb-1">Humedad relativa final (%)</label>
+                <div className="col-md-2">
+                  <label className="form-label small fw-medium mb-1">Humedad final (%)</label>
                   <input
                     type="number"
                     step="0.1" min="0" max="100"
@@ -952,14 +949,14 @@ Se abrirá la edición para completarlo.`);
                     onChange={(e) => setEdicion((m) => ({ ...m, humedadRelativaFinal: e.target.value }))}
                   />
                 </div>
-                <div className="col-6">
+                <div className="col-md-2">
                   <label className="form-label small fw-medium mb-1">Hora inicio</label>
                   <HoraMilitar
                     value={edicion.horaInicio}
                     onChange={(v) => setEdicion((m) => ({ ...m, horaInicio: v }))}
                   />
                 </div>
-                <div className="col-6">
+                <div className="col-md-2">
                   <label className="form-label small fw-medium mb-1">Hora final</label>
                   <HoraMilitar
                     value={edicion.horaFinal}
@@ -968,23 +965,23 @@ Se abrirá la edición para completarlo.`);
                 </div>
                 </>
               )}
-              <div className="col-12 small fw-semibold text-secondary mt-3">Reporte operacional de fumigación</div>
+              <div className="col-12 small fw-semibold text-success border-bottom pb-1 mt-3">Reporte operacional de fumigación</div>
               {[
-                ...(edicion.medio === "TERRESTRE" ? [] : [["alturaVuelo", "Altura de vuelo", "text", "col-6", "Ej. Promedio 4 metros"]]),
-                ["anchoDeposicion", "Ancho de deposición (m)", "number", "col-6", ""],
-                ["tiempoReentrada", "Tiempo de reentrada (h)", "number", "col-6", ""],
-                ["tiempoCarencia", "Tiempo de carencia (h)", "number", "col-6", ""],
+                ...(edicion.medio === "TERRESTRE" ? [] : [["alturaVuelo", "Altura de vuelo", "text", "col-md-3", "Ej. Promedio 4 metros"]]),
+                ["anchoDeposicion", "Ancho de deposición (m)", "number", "col-md-3", ""],
+                ["tiempoReentrada", "Tiempo de reentrada (h)", "number", "col-md-3", ""],
+                ["tiempoCarencia", "Tiempo de carencia (h)", "number", "col-md-3", ""],
               ].map(([k, label, tipo, col, ph]) => (
                 <div key={k} className={col}>
                   <label className="form-label small fw-medium mb-1">{label}</label>
                   <input type={tipo} min={tipo === "number" ? "0" : undefined} className="form-control form-control-sm rounded-3" placeholder={ph} value={edicion[k]} onChange={(e) => setEdicion((m) => ({ ...m, [k]: e.target.value }))} />
                 </div>
               ))}
-              <div className="col-12">
+              <div className="col-md-6">
                 <label className="form-label small fw-medium mb-1">Manipuladores de plaguicidas</label>
                 <ManipuladoresPicker valor={edicion.manipuladores} onChange={(v) => setEdicion((m) => ({ ...m, manipuladores: v }))} />
               </div>
-              <div className="col-12">
+              <div className="col-md-6">
                 <label className="form-label small fw-medium mb-1">Observaciones</label>
                 <textarea
                   className="form-control form-control-sm rounded-3"
@@ -994,6 +991,12 @@ Se abrirá la edición para completarlo.`);
                   onChange={(e) => setEdicion((m) => ({ ...m, observaciones: e.target.value }))}
                 />
               </div>
+              {/* Terrestre: sin recorrido KML. El KML se guarda apenas se sube (no espera al botón Guardar). */}
+              {edicion.medio !== "TERRESTRE" && (
+                <div className="col-12 mt-3">
+                  <RecorridoKml comprobante={edicion.comprobante} editable onCambio={(act) => setEdicion((m) => ({ ...m, comprobante: act }))} />
+                </div>
+              )}
             </div>
             <div className="d-flex justify-content-end gap-2 mt-3">
               <button type="button" className="btn btn-sm btn-link text-secondary text-decoration-none" onClick={() => setEdicion(null)}>
