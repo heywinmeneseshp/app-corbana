@@ -774,7 +774,7 @@ Se abrirá la edición para completarlo.`);
         )}
 
         {edicion && (
-          <ModalShell title={`Editar comprobante ${edicion.comprobante.numero}`} onClose={() => setEdicion(null)} width="34rem">
+          <ModalShell title={`Editar comprobante ${edicion.comprobante.numero}`} onClose={() => setEdicion(null)} width="60rem">
             <div className="rounded-3 p-2 mb-3 small" style={{ backgroundColor: "#f0fdf4" }}>
               <div>
                 <strong>{edicion.comprobante.aspersion?.finca?.nombre}</strong> ·{" "}
