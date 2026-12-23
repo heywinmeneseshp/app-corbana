@@ -145,7 +145,20 @@ export default function DetalleComprobanteModal({ comprobante: c, cargando, onCl
 
           <Seccion titulo="Aplicación">
             {/* Terrestre: sin piloto ni aeronave. */}
-            {c.medio !== "TERRESTRE" && (
+            {/* Dividida entre varios equipos: piloto, dron, hectáreas y asistentes de cada uno. */}
+            {(c.equipos || []).map((e) => (
+              <Dato key={e.uuid} label={`Equipo ${e.orden}`} ancho={12}>
+                {e.piloto?.nombre || "—"}
+                {e.pilotoVisible && e.piloto && e.pilotoVisible.uuid !== e.piloto.uuid ? ` (PDF: ${e.pilotoVisible.nombre})` : ""} · {e.aeronave || "—"} · {num(e.hectareas)} ha
+                {(e.asistentes || []).length ? ` · Asistentes: ${e.asistentes.map((x) => x.nombre).join(", ")}` : ""}
+                {e.horaInicio || e.horaFinal ? ` · ${e.horaInicio || "—"} a ${e.horaFinal || "—"}` : ""}
+                {e.temperaturaInicial != null || e.temperaturaFinal != null ? ` · ${num(e.temperaturaInicial, 1)} °C a ${num(e.temperaturaFinal, 1)} °C` : ""}
+                {e.velocidadViento != null ? ` · viento ${num(e.velocidadViento, 1)} km/h` : ""}
+                {e.humedadRelativaFinal != null ? ` · HR ${num(e.humedadRelativaFinal, 1)} %` : ""}
+                {(c.kmls || []).some((k) => k.equipoUuid === e.uuid) ? "" : " · sin KML"}
+              </Dato>
+            ))}
+            {c.medio !== "TERRESTRE" && !(c.equipos || []).length && (
               <>
                 <Dato label={c.medio === "DRON" ? "Piloto del dron" : "Piloto"} ancho={6}>
                   {c.pilotoColaborador?.nombre || c.piloto}
@@ -154,7 +167,7 @@ export default function DetalleComprobanteModal({ comprobante: c, cargando, onCl
                 <Dato label="Aeronave">{c.aeronave}</Dato>
               </>
             )}
-            {(c.participantes || []).some((p) => p.rol === "ASISTENTE") && (
+            {!(c.equipos || []).length && (c.participantes || []).some((p) => p.rol === "ASISTENTE") && (
               <Dato label="Asistentes" ancho={12}>
                 {c.participantes
                   .filter((p) => p.rol === "ASISTENTE")

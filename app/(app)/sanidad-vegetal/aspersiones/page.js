@@ -13,6 +13,7 @@ import ModalShell from "@/components/ModalShell";
 import StockInsuficienteModal from "@/components/StockInsuficienteModal";
 import DetalleAspersionModal from "@/components/aspersion/DetalleAspersionModal";
 import PilotoAsistentes from "@/components/aspersion/PilotoAsistentes";
+import EquiposAspersion, { equiposParaApi, nuevoEquipo } from "@/components/aspersion/EquiposAspersion";
 import SelloDronModal, { SelectorFoto, FotoSello } from "@/components/aspersion/SelloDronModal";
 import TrazabilidadSellosModal from "@/components/aspersion/TrazabilidadSellosModal";
 import HistorialAspersionModal from "@/components/aspersion/HistorialAspersionModal";
@@ -1920,6 +1921,8 @@ export default function AspersionesPage() {
       // Con dron: piloto del listado de colaboradores (cargo «Piloto de Dron») y asistentes.
       pilotoColaboradorUuid: "",
       asistentesUuids: [],
+      // Con dron, dividida entre varios equipos (piloto + dron + hectáreas + asistentes); null = un solo equipo.
+      equipos: null,
       hectareasAplicadas: String(Number(aspersion.hectareas)),
       // Dron: verificación del sello dentro de ejecutar.
       selloFotos: [],
@@ -1951,11 +1954,21 @@ export default function AspersionesPage() {
     const conDron = m.aspersion.medio === "DRON";
     // Terrestre: sin piloto ni aeronave.
     const terrestre = m.aspersion.medio === "TERRESTRE";
-    if (!terrestre && (conDron ? !m.pilotoColaboradorUuid : !m.piloto.trim())) {
+    const dividida = conDron && Array.isArray(m.equipos) && m.equipos.length > 1;
+    let equiposApi = null;
+    if (dividida) {
+      const r = equiposParaApi(m.equipos, Number(m.hectareasAplicadas));
+      if (r.error) {
+        setEjecutarModal({ ...m, error: r.error });
+        return;
+      }
+      equiposApi = r.equipos;
+    }
+    if (!dividida && !terrestre && (conDron ? !m.pilotoColaboradorUuid : !m.piloto.trim())) {
       setEjecutarModal({ ...m, error: conDron ? "Elige el piloto del dron." : "Escribe el nombre del piloto." });
       return;
     }
-    if (!terrestre && !m.aeronave.trim()) {
+    if (!dividida && !terrestre && !m.aeronave.trim()) {
       setEjecutarModal({ ...m, error: conDron ? "Elige el dron." : "Escribe la aeronave (avión)." });
       return;
     }
@@ -1980,10 +1993,11 @@ export default function AspersionesPage() {
     };
     const comprobante = {
       piloto: m.piloto.trim(),
-      ...(conDron ? { pilotoColaboradorUuid: m.pilotoColaboradorUuid, asistentesUuids: m.asistentesUuids } : {}),
+      ...(conDron && !dividida ? { pilotoColaboradorUuid: m.pilotoColaboradorUuid, asistentesUuids: m.asistentesUuids } : {}),
+      ...(dividida ? { equipos: equiposApi } : {}),
       hectareasAplicadas: aplicadas,
-      aeronave: m.aeronave.trim(),
-      ...clima,
+      aeronave: dividida ? "" : m.aeronave.trim(),
+      ...(dividida ? {} : clima),
       ...(m.observaciones.trim() ? { observaciones: m.observaciones.trim() } : {}),
       // Ejecución parcial: lo que falta queda como parte pendiente del mismo ciclo.
       ...(aplicadas < Number(m.aspersion.hectareas) && m.fechaParteRestante ? { fechaParteRestante: m.fechaParteRestante } : {}),
@@ -4811,7 +4825,42 @@ export default function AspersionesPage() {
               </div>
               {ejecutarModal.error && <div className="alert alert-danger py-2 small">{ejecutarModal.error}</div>}
               <div className="row g-2 mb-2">
-                <div className="col-12">
+                {ejecutarModal.aspersion.medio === "DRON" && (
+                  <div className="col-12 d-flex align-items-center">
+                    <span className="small fw-medium">{ejecutarModal.equipos ? "Dividida entre varios pilotos y drones" : "Un piloto y un dron"}</span>
+                    <button
+                      type="button"
+                      className="btn btn-sm btn-link ms-auto p-0 text-decoration-none"
+                      onClick={() =>
+                        setEjecutarModal((m) =>
+                          m.equipos
+                            ? { ...m, equipos: null }
+                            : {
+                                ...m,
+                                // El primer equipo arranca con lo que ya se había elegido.
+                                equipos: [
+                                  nuevoEquipo({ pilotoColaboradorUuid: m.pilotoColaboradorUuid, piloto: m.piloto, aeronave: m.aeronave, asistentesUuids: [...(m.asistentesUuids || [])] }),
+                                  nuevoEquipo({ asistentesUuids: [...(m.asistentesUuids || [])] }),
+                                ],
+                              },
+                        )
+                      }
+                    >
+                      {ejecutarModal.equipos ? "Volver a un solo equipo" : "Dividir entre varios pilotos / drones"}
+                    </button>
+                  </div>
+                )}
+                {ejecutarModal.aspersion.medio === "DRON" && ejecutarModal.equipos && (
+                  <div className="col-12">
+                    <EquiposAspersion
+                      equipos={ejecutarModal.equipos}
+                      onChange={(equipos) => setEjecutarModal((m) => ({ ...m, equipos }))}
+                      drones={ejecutarModal.drones}
+                      hectareasTotal={Number(ejecutarModal.hectareasAplicadas) || 0}
+                    />
+                  </div>
+                )}
+                <div className={`col-12 ${ejecutarModal.aspersion.medio === "DRON" && ejecutarModal.equipos ? "d-none" : ""}`}>
                   <PilotoAsistentes
                     medio={ejecutarModal.aspersion.medio}
                     valor={ejecutarModal}
@@ -4872,7 +4921,8 @@ export default function AspersionesPage() {
                   ["horaInicio", "Hora de inicio", "time"],
                   ["horaFinal", "Hora final", "time"],
                 ].map(([k, label, tipo]) => (
-                  <div key={k} className="col-6 col-md-4">
+                  // Dividida entre equipos: el clima y el horario van en cada equipo.
+                  <div key={k} className={`col-6 col-md-4 ${ejecutarModal.aspersion.medio === "DRON" && ejecutarModal.equipos ? "d-none" : ""}`}>
                     <label className="form-label small fw-medium mb-1">{label}</label>
                     {tipo === "time" ? (
                       <HoraMilitar value={ejecutarModal[k]} onChange={(v) => setEjecutarModal((m) => ({ ...m, [k]: v }))} />

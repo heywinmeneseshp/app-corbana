@@ -15,6 +15,7 @@ import RequirePermission from "@/components/RequirePermission";
 import ModalShell from "@/components/ModalShell";
 import DetalleComprobanteModal from "@/components/aspersion/DetalleComprobanteModal";
 import PilotoAsistentes from "@/components/aspersion/PilotoAsistentes";
+import EquiposAspersion, { equiposDesdeComprobante, equiposParaApi, nuevoEquipo } from "@/components/aspersion/EquiposAspersion";
 import RecorridoKml from "@/components/aspersion/RecorridoKml";
 import ManipuladoresPicker from "@/components/aspersion/ManipuladoresPicker";
 import { verComprobanteAspersionPdf, generarComprobanteAspersionPdfBlob } from "@/lib/comprobanteAspersionExport";
@@ -226,6 +227,8 @@ export default function ComprobantesAspersionPage() {
       // Con dron: piloto del listado de colaboradores y asistentes.
       pilotoColaboradorUuid: c.pilotoColaborador?.uuid || "",
       asistentesUuids: (c.participantes || []).filter((p) => p.rol === "ASISTENTE").map((p) => p.colaborador.uuid),
+      // Con dron, dividida entre varios equipos; null = un solo piloto y dron.
+      equipos: (c.equipos || []).length ? equiposDesdeComprobante(c) : null,
       medio: c.medio || c.aspersion?.medio || "",
       hectareasAplicadas: c.hectareasAplicadas !== null && c.hectareasAplicadas !== undefined ? String(Number(c.hectareasAplicadas)) : "",
       galonesTotales: c.galonesTotales !== null && c.galonesTotales !== undefined ? String(Number(c.galonesTotales)) : "",
@@ -259,21 +262,36 @@ export default function ComprobantesAspersionPage() {
   // La edición solo guarda el borrador: se aprueba (emite) desde el detalle del comprobante (clic en la fila).
   async function guardarEdicion() {
     const m = edicion;
+    const dividida = m.medio === "DRON" && Array.isArray(m.equipos) && m.equipos.length > 1;
+    let equiposApi = null;
+    if (dividida) {
+      const r = equiposParaApi(m.equipos, Number(m.hectareasAplicadas));
+      if (r.error) {
+        setEdicion({ ...m, error: r.error });
+        return;
+      }
+      equiposApi = r.equipos;
+    }
+    const teniaEquipos = (m.comprobante.equipos || []).length > 0;
     setGuardando(true);
     try {
       // Los datos de la ejecución (hectáreas, galones, aeronave, clima y horario) no se editan en el borrador.
       const body = {
-        piloto: m.medio === "TERRESTRE" ? null : m.piloto.trim() || null,
-        ...(m.medio === "DRON" ? { pilotoColaboradorUuid: m.pilotoColaboradorUuid || null, asistentesUuids: m.asistentesUuids } : {}),
+        ...(dividida ? {} : { piloto: m.medio === "TERRESTRE" ? null : m.piloto.trim() || null }),
+        ...(m.medio === "DRON" && !dividida ? { pilotoColaboradorUuid: m.pilotoColaboradorUuid || null, asistentesUuids: m.asistentesUuids } : {}),
+        // Equipos: se envían si está dividida, o vacíos para quitar la división.
+        ...(dividida ? { equipos: equiposApi } : m.medio === "DRON" && teniaEquipos ? { equipos: [] } : {}),
         medio: m.medio || null,
         observaciones: m.observaciones.trim() || null,
         // Datos de la ejecución que estaban vacíos y se completaron.
         ...Object.fromEntries(
           ["galonesTotales", "volumenAplicacionHa", "velocidadViento", "temperaturaInicial", "temperaturaFinal", "humedadRelativaFinal", "horaInicio", "horaFinal"]
+            // Dividida: el clima y el horario del comprobante se calculan de los equipos.
+            .filter((k) => !dividida || FIJOS.includes(k))
             .filter((k) => String(m[k] ?? "").trim() !== "" && (!FIJOS.includes(k) || vacio(k)))
             .map((k) => [k, k.startsWith("hora") ? m[k] : Number(String(m[k]).replace(",", "."))]),
         ),
-        ...(m.medio === "DRON" ? { aeronave: m.aeronave || null } : {}),
+        ...(m.medio === "DRON" && !dividida ? { aeronave: m.aeronave || null } : {}),
         alturaVuelo: m.alturaVuelo.trim() || null,
         anchoDeposicion: m.anchoDeposicion === "" ? null : Number(m.anchoDeposicion),
         tiempoReentrada: m.tiempoReentrada === "" ? null : Number(m.tiempoReentrada),
@@ -784,9 +802,41 @@ Se abrirá la edición para completarlo.`);
                   <option value="TERRESTRE">Terrestre</option>
                 </select>
               </div>
-              <div className="col-12">
-                <PilotoAsistentes medio={edicion.medio} valor={edicion} onChange={(patch) => setEdicion((m) => ({ ...m, ...patch }))} />
-              </div>
+              {/* Con dron: un piloto y un dron, o dividida entre varios equipos (no en comprobantes de varias partes por días). */}
+              {edicion.medio === "DRON" && (edicion.comprobante.partes || []).length <= 1 && (
+                <div className="col-12 d-flex align-items-center">
+                  <span className="small fw-medium">{edicion.equipos ? "Dividida entre varios pilotos y drones" : "Un piloto y un dron"}</span>
+                  <button
+                    type="button"
+                    className="btn btn-sm btn-link ms-auto p-0 text-decoration-none"
+                    onClick={() =>
+                      setEdicion((m) =>
+                        m.equipos
+                          ? { ...m, equipos: null }
+                          : {
+                              ...m,
+                              equipos: [
+                                nuevoEquipo({ pilotoColaboradorUuid: m.pilotoColaboradorUuid, piloto: m.piloto, aeronave: m.aeronave, asistentesUuids: [...(m.asistentesUuids || [])] }),
+                                nuevoEquipo({ asistentesUuids: [...(m.asistentesUuids || [])] }),
+                              ],
+                            },
+                      )
+                    }
+                  >
+                    {edicion.equipos ? "Volver a un solo equipo" : "Dividir entre varios pilotos / drones"}
+                  </button>
+                </div>
+              )}
+              {edicion.medio === "DRON" && edicion.equipos ? (
+                <div className="col-12">
+                  <EquiposAspersion equipos={edicion.equipos} onChange={(equipos) => setEdicion((m) => ({ ...m, equipos }))} drones={drones} hectareasTotal={Number(edicion.hectareasAplicadas) || 0} />
+                  {!(edicion.comprobante.equipos || []).length && <div className="small text-secondary mt-1">Guarda el borrador para subir el KML de cada equipo.</div>}
+                </div>
+              ) : (
+                <div className="col-12">
+                  <PilotoAsistentes medio={edicion.medio} valor={edicion} onChange={(patch) => setEdicion((m) => ({ ...m, ...patch }))} />
+                </div>
+              )}
               {/* Terrestre: sin recorrido KML. El KML se guarda apenas se sube (no espera al botón Guardar). */}
               {edicion.medio !== "TERRESTRE" && (
                 <div className="col-12">
@@ -819,7 +869,7 @@ Se abrirá la edición para completarlo.`);
                   onChange={(e) => setEdicion((m) => ({ ...m, galonesTotales: e.target.value }))}
                 />
               </div>
-              {edicion.medio !== "TERRESTRE" && (
+              {edicion.medio !== "TERRESTRE" && !(edicion.medio === "DRON" && edicion.equipos) && (
               <div className="col-12">
                 <label className="form-label small fw-medium mb-1">{edicion.medio === "DRON" ? "Dron" : "Aeronave"}</label>
                 {edicion.medio === "DRON" ? (
@@ -859,60 +909,65 @@ Se abrirá la edición para completarlo.`);
                   onChange={(e) => setEdicion((m) => ({ ...m, volumenAplicacionHa: e.target.value }))}
                 />
               </div>
-              <div className="col-6">
-                <label className="form-label small fw-medium mb-1">Velocidad del viento (km/h)</label>
-                <input
-                  type="number"
-                  step="0.1" min="0"
-                  className="form-control form-control-sm rounded-3"
-                  value={edicion.velocidadViento}
-                  onChange={(e) => setEdicion((m) => ({ ...m, velocidadViento: e.target.value }))}
-                />
-              </div>
-              <div className="col-6">
-                <label className="form-label small fw-medium mb-1">Temperatura inicial (°C)</label>
-                <input
-                  type="number"
-                  step="0.1"
-                  className="form-control form-control-sm rounded-3"
-                  value={edicion.temperaturaInicial}
-                  onChange={(e) => setEdicion((m) => ({ ...m, temperaturaInicial: e.target.value }))}
-                />
-              </div>
-              <div className="col-6">
-                <label className="form-label small fw-medium mb-1">Temperatura final (°C)</label>
-                <input
-                  type="number"
-                  step="0.1"
-                  className="form-control form-control-sm rounded-3"
-                  value={edicion.temperaturaFinal}
-                  onChange={(e) => setEdicion((m) => ({ ...m, temperaturaFinal: e.target.value }))}
-                />
-              </div>
-              <div className="col-12">
-                <label className="form-label small fw-medium mb-1">Humedad relativa final (%)</label>
-                <input
-                  type="number"
-                  step="0.1" min="0" max="100"
-                  className="form-control form-control-sm rounded-3"
-                  value={edicion.humedadRelativaFinal}
-                  onChange={(e) => setEdicion((m) => ({ ...m, humedadRelativaFinal: e.target.value }))}
-                />
-              </div>
-              <div className="col-6">
-                <label className="form-label small fw-medium mb-1">Hora inicio</label>
-                <HoraMilitar
-                  value={edicion.horaInicio}
-                  onChange={(v) => setEdicion((m) => ({ ...m, horaInicio: v }))}
-                />
-              </div>
-              <div className="col-6">
-                <label className="form-label small fw-medium mb-1">Hora final</label>
-                <HoraMilitar
-                  value={edicion.horaFinal}
-                  onChange={(v) => setEdicion((m) => ({ ...m, horaFinal: v }))}
-                />
-              </div>
+              {/* Dividida entre equipos: el clima y el horario se registran en cada equipo. */}
+              {!(edicion.medio === "DRON" && edicion.equipos) && (
+                <>
+                <div className="col-6">
+                  <label className="form-label small fw-medium mb-1">Velocidad del viento (km/h)</label>
+                  <input
+                    type="number"
+                    step="0.1" min="0"
+                    className="form-control form-control-sm rounded-3"
+                    value={edicion.velocidadViento}
+                    onChange={(e) => setEdicion((m) => ({ ...m, velocidadViento: e.target.value }))}
+                  />
+                </div>
+                <div className="col-6">
+                  <label className="form-label small fw-medium mb-1">Temperatura inicial (°C)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    className="form-control form-control-sm rounded-3"
+                    value={edicion.temperaturaInicial}
+                    onChange={(e) => setEdicion((m) => ({ ...m, temperaturaInicial: e.target.value }))}
+                  />
+                </div>
+                <div className="col-6">
+                  <label className="form-label small fw-medium mb-1">Temperatura final (°C)</label>
+                  <input
+                    type="number"
+                    step="0.1"
+                    className="form-control form-control-sm rounded-3"
+                    value={edicion.temperaturaFinal}
+                    onChange={(e) => setEdicion((m) => ({ ...m, temperaturaFinal: e.target.value }))}
+                  />
+                </div>
+                <div className="col-12">
+                  <label className="form-label small fw-medium mb-1">Humedad relativa final (%)</label>
+                  <input
+                    type="number"
+                    step="0.1" min="0" max="100"
+                    className="form-control form-control-sm rounded-3"
+                    value={edicion.humedadRelativaFinal}
+                    onChange={(e) => setEdicion((m) => ({ ...m, humedadRelativaFinal: e.target.value }))}
+                  />
+                </div>
+                <div className="col-6">
+                  <label className="form-label small fw-medium mb-1">Hora inicio</label>
+                  <HoraMilitar
+                    value={edicion.horaInicio}
+                    onChange={(v) => setEdicion((m) => ({ ...m, horaInicio: v }))}
+                  />
+                </div>
+                <div className="col-6">
+                  <label className="form-label small fw-medium mb-1">Hora final</label>
+                  <HoraMilitar
+                    value={edicion.horaFinal}
+                    onChange={(v) => setEdicion((m) => ({ ...m, horaFinal: v }))}
+                  />
+                </div>
+                </>
+              )}
               <div className="col-12 small fw-semibold text-secondary mt-3">Reporte operacional de fumigación</div>
               {[
                 ...(edicion.medio === "TERRESTRE" ? [] : [["alturaVuelo", "Altura de vuelo", "text", "col-6", "Ej. Promedio 4 metros"]]),
