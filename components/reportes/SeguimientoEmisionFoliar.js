@@ -35,6 +35,7 @@ export default function SeguimientoEmisionFoliar() {
   const [loteUuid, setLoteUuid] = useState("");
   const [anio, setAnio] = useState(String(anioActual));
   const [metrica, setMetrica] = useState("ritmo");
+  const [vista, setVista] = useState("todo");
   const [plantas, setPlantas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -76,6 +77,7 @@ export default function SeguimientoEmisionFoliar() {
     const total = { hojas: 0, semanas: 0, plantas: 0, tramos: 0 };
     const porPlanta = new Map();
     const porTramo = new Map();
+    const tramos = new Map();
     const porSemana = new Map(); // ritmo de todas las plantas en cada semana
     for (const p of plantas) {
       const ev = [...p.semanas].sort((a, b) => String(a.fechaInicio).localeCompare(String(b.fechaInicio)));
@@ -88,6 +90,7 @@ export default function SeguimientoEmisionFoliar() {
         const dh = Number(((Number(b.hojasTotales) + Number(b.candela || 0)) - (Number(a.hojasTotales) + Number(a.candela || 0))).toFixed(2));
         if (ds <= 0 || ds > 4 || dh < 0) continue;
         porTramo.set(b.evaluacionUuid, Number((dh / ds).toFixed(2)));
+        tramos.set(b.evaluacionUuid, { dh, ds });
         const cs = `${b.semana.anio}-${String(b.semana.numeroSemana).padStart(2, "0")}`;
         const x = porSemana.get(cs) || { h: 0, w: 0 };
         x.h += dh;
@@ -104,28 +107,52 @@ export default function SeguimientoEmisionFoliar() {
         total.plantas += 1;
       }
     }
-    return { general: total.semanas > 0 ? Number((total.hojas / total.semanas).toFixed(2)) : null, plantas: total.plantas, tramos: total.tramos, porPlanta, porTramo, porSemana };
+    return { general: total.semanas > 0 ? Number((total.hojas / total.semanas).toFixed(2)) : null, plantas: total.plantas, tramos: total.tramos, porPlanta, porTramo, porSemana, tramos };
   }, [plantas]);
 
-  // Una fila por semana (eje X), una columna por planta (serie).
+  // Agrupación de la gráfica: todo el grupo (una línea), por finca, o planta por planta (solo con una finca elegida).
+  const agrupar = vista === "planta" && !fincaUuid ? "todo" : vista;
+  const grupoDe = (p) => (agrupar === "finca" ? p.finca?.uuid || "—" : agrupar === "planta" ? p.planta.uuid : "todo");
+  const series = useMemo(() => {
+    const m = new Map();
+    for (const p of plantas) {
+      const k = grupoDe(p);
+      if (!m.has(k)) m.set(k, agrupar === "finca" ? p.finca?.nombre || "Sin finca" : agrupar === "planta" ? p.planta.codigo : "Todas las plantas");
+    }
+    return [...m.entries()].map(([key, nombre], i) => ({ key, nombre, color: agrupar === "todo" ? "#16a34a" : COLORES[i % COLORES.length] }));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plantas, agrupar]);
+
+  // Una fila por semana (eje X), una columna por grupo. Ritmo: Σ hojas nuevas ÷ Σ semanas de los tramos del grupo en esa
+  // semana. Hojas totales / candela: promedio de las plantas del grupo evaluadas esa semana.
   const datosGrafico = useMemo(() => {
     const porSemana = new Map();
-    plantas.forEach((p, idx) => {
+    for (const p of plantas) {
+      const g = grupoDe(p);
       for (const s of p.semanas) {
         const clave = `${s.semana.anio}-${String(s.semana.numeroSemana).padStart(2, "0")}`;
-        if (!porSemana.has(clave)) porSemana.set(clave, { clave, semana: s.semana.codigo });
-        const v = metrica === "ritmo" ? ritmos.porTramo.get(s.evaluacionUuid) : s[metrica];
-        if (v !== undefined) porSemana.get(clave)[`p${idx}`] = v;
-      }
-    });
-    // Ritmo: además una línea con el promedio de todas las plantas de cada semana.
-    if (metrica === "ritmo") {
-      for (const [clave, x] of ritmos.porSemana) {
-        if (porSemana.has(clave) && x.w > 0) porSemana.get(clave).todas = Number((x.h / x.w).toFixed(2));
+        if (!porSemana.has(clave)) porSemana.set(clave, { clave, semana: s.semana.codigo, acc: {} });
+        const acc = porSemana.get(clave).acc;
+        if (!acc[g]) acc[g] = { a: 0, b: 0 };
+        if (metrica === "ritmo") {
+          const t = ritmos.tramos.get(s.evaluacionUuid);
+          if (!t) continue;
+          acc[g].a += t.dh;
+          acc[g].b += t.ds;
+        } else if (s[metrica] != null) {
+          acc[g].a += Number(s[metrica]);
+          acc[g].b += 1;
+        }
       }
     }
-    return [...porSemana.values()].sort((a, b) => a.clave.localeCompare(b.clave));
-  }, [plantas, metrica, ritmos]);
+    return [...porSemana.values()]
+      .map(({ acc, ...fila }) => {
+        for (const [g, x] of Object.entries(acc)) if (x.b > 0) fila[g] = Number((x.a / x.b).toFixed(2));
+        return fila;
+      })
+      .sort((a, b) => a.clave.localeCompare(b.clave));
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [plantas, metrica, ritmos, agrupar]);
 
   const opcionesAnio = [anioActual + 1, anioActual, anioActual - 1, anioActual - 2];
 
@@ -156,6 +183,14 @@ export default function SeguimientoEmisionFoliar() {
             {opcionesAnio.map((a) => (
               <option key={a} value={a}>{a}</option>
             ))}
+          </select>
+        </div>
+        <div>
+          <label className="form-label small fw-medium mb-1">Ver</label>
+          <select className="form-select form-select-sm rounded-3" value={agrupar} onChange={(e) => setVista(e.target.value)}>
+            <option value="todo">Promedio del grupo</option>
+            <option value="finca">Promedio por finca</option>
+            {fincaUuid && <option value="planta">Planta por planta</option>}
           </select>
         </div>
         <div>
@@ -202,21 +237,19 @@ export default function SeguimientoEmisionFoliar() {
                 <YAxis tick={{ fontSize: 11 }} width={45} domain={["auto", "auto"]} />
                 <Tooltip />
                 <Legend onClick={(o, _i, e) => ley.click("g0", o, e)} wrapperStyle={{ fontSize: "0.75rem" }} />
-                {plantas.map((p, idx) => (
-                  <Line hide={ley.oculta("g0", `p${idx}`)}
-                    key={p.planta.uuid}
+                {series.map((sr) => (
+                  <Line
+                    hide={ley.oculta("g0", sr.key)}
+                    key={sr.key}
                     type="monotone"
-                    dataKey={`p${idx}`}
-                    name={`${p.planta.codigo}`}
-                    stroke={COLORES[idx % COLORES.length]}
-                    strokeWidth={2}
+                    dataKey={sr.key}
+                    name={sr.nombre}
+                    stroke={sr.color}
+                    strokeWidth={agrupar === "todo" ? 3 : 2}
                     dot={{ r: 3 }}
                     connectNulls
                   />
                 ))}
-                {metrica === "ritmo" && (
-                  <Line hide={ley.oculta("g0", "todas")} type="monotone" dataKey="todas" name="Todas las plantas" stroke="#0f172a" strokeWidth={3.5} dot={{ r: 4 }} connectNulls />
-                )}
               </LineChart>
             </ResponsiveContainer>
           </div>
