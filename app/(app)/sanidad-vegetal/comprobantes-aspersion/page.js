@@ -788,10 +788,10 @@ Se abrirá la edición para completarlo.`);
               </div>
             </div>
             {edicion.error && <div className="alert alert-danger py-2 small">{edicion.error}</div>}
-            <div className="row g-2">
+            <div className="row g-2 align-items-end">
               <div className="col-12 small fw-semibold text-success border-bottom pb-1 mt-3">Equipo de aplicación</div>
               <div className="col-md-3">
-                <label className="form-label small fw-medium mb-1">Aplicado con</label>
+                <label className="form-label small fw-medium mb-1 text-nowrap text-truncate d-block">Aplicado con</label>
                 <select
                   className="form-select form-select-sm rounded-3"
                   value={edicion.medio}
@@ -840,7 +840,7 @@ Se abrirá la edición para completarlo.`);
               )}
 <div className="col-12 small fw-semibold text-success border-bottom pb-1 mt-3">Aplicación</div>
                             <div className="col-md-3">
-                <label className="form-label small fw-medium mb-1">Hectáreas aplicadas *</label>
+                <label className="form-label small fw-medium mb-1 text-nowrap text-truncate d-block">Hectáreas aplicadas *</label>
                 <input
                   type="number"
                   step="0.01"
@@ -853,7 +853,7 @@ Se abrirá la edición para completarlo.`);
                 />
               </div>
               <div className="col-md-3">
-                <label className="form-label small fw-medium mb-1">Galones totales</label>
+                <label className="form-label small fw-medium mb-1 text-nowrap text-truncate d-block">Galones totales</label>
                 <input
                   type="number"
                   step="0.01"
@@ -867,7 +867,7 @@ Se abrirá la edición para completarlo.`);
               </div>
               {edicion.medio !== "TERRESTRE" && !(edicion.medio === "DRON" && edicion.equipos) && (
               <div className="col-md-3">
-                <label className="form-label small fw-medium mb-1">{edicion.medio === "DRON" ? "Dron" : "Aeronave"}</label>
+                <label className="form-label small fw-medium mb-1 text-nowrap text-truncate d-block">{edicion.medio === "DRON" ? "Dron" : "Aeronave"}</label>
                 {edicion.medio === "DRON" ? (
                   <select className="form-select form-select-sm rounded-3" value={edicion.aeronave} onChange={(e) => setEdicion((m) => ({ ...m, aeronave: e.target.value }))}>
                     <option value="">Elige el dron</option>
@@ -894,7 +894,7 @@ Se abrirá la edición para completarlo.`);
               </div>
               )}
               <div className="col-md-3">
-                <label className="form-label small fw-medium mb-1">Volumen (gal/ha)</label>
+                <label className="form-label small fw-medium mb-1 text-nowrap text-truncate d-block">Volumen (gal/ha)</label>
                 <input
                   type="number"
                   step="0.01" min="0"
@@ -910,7 +910,7 @@ Se abrirá la edición para completarlo.`);
                 <>
                 <div className="col-12 small fw-semibold text-success border-bottom pb-1 mt-3">Clima y horario</div>
                 <div className="col-md-2">
-                  <label className="form-label small fw-medium mb-1">Velocidad del viento (km/h)</label>
+                  <label className="form-label small fw-medium mb-1 text-nowrap text-truncate d-block">Viento (km/h)</label>
                   <input
                     type="number"
                     step="0.1" min="0"
@@ -920,7 +920,7 @@ Se abrirá la edición para completarlo.`);
                   />
                 </div>
                 <div className="col-md-2">
-                  <label className="form-label small fw-medium mb-1">Temperatura inicial (°C)</label>
+                  <label className="form-label small fw-medium mb-1 text-nowrap text-truncate d-block">Temp. inicial (°C)</label>
                   <input
                     type="number"
                     step="0.1"
@@ -930,7 +930,7 @@ Se abrirá la edición para completarlo.`);
                   />
                 </div>
                 <div className="col-md-2">
-                  <label className="form-label small fw-medium mb-1">Temperatura final (°C)</label>
+                  <label className="form-label small fw-medium mb-1 text-nowrap text-truncate d-block">Temp. final (°C)</label>
                   <input
                     type="number"
                     step="0.1"
@@ -940,7 +940,7 @@ Se abrirá la edición para completarlo.`);
                   />
                 </div>
                 <div className="col-md-2">
-                  <label className="form-label small fw-medium mb-1">Humedad final (%)</label>
+                  <label className="form-label small fw-medium mb-1 text-nowrap text-truncate d-block">Humedad final (%)</label>
                   <input
                     type="number"
                     step="0.1" min="0" max="100"
@@ -950,14 +950,14 @@ Se abrirá la edición para completarlo.`);
                   />
                 </div>
                 <div className="col-md-2">
-                  <label className="form-label small fw-medium mb-1">Hora inicio</label>
+                  <label className="form-label small fw-medium mb-1 text-nowrap text-truncate d-block">Hora inicio</label>
                   <HoraMilitar
                     value={edicion.horaInicio}
                     onChange={(v) => setEdicion((m) => ({ ...m, horaInicio: v }))}
                   />
                 </div>
                 <div className="col-md-2">
-                  <label className="form-label small fw-medium mb-1">Hora final</label>
+                  <label className="form-label small fw-medium mb-1 text-nowrap text-truncate d-block">Hora final</label>
                   <HoraMilitar
                     value={edicion.horaFinal}
                     onChange={(v) => setEdicion((m) => ({ ...m, horaFinal: v }))}
@@ -973,16 +973,16 @@ Se abrirá la edición para completarlo.`);
                 ["tiempoCarencia", "Tiempo de carencia (h)", "number", "col-md-3", ""],
               ].map(([k, label, tipo, col, ph]) => (
                 <div key={k} className={col}>
-                  <label className="form-label small fw-medium mb-1">{label}</label>
+                  <label className="form-label small fw-medium mb-1 text-nowrap text-truncate d-block">{label}</label>
                   <input type={tipo} min={tipo === "number" ? "0" : undefined} className="form-control form-control-sm rounded-3" placeholder={ph} value={edicion[k]} onChange={(e) => setEdicion((m) => ({ ...m, [k]: e.target.value }))} />
                 </div>
               ))}
               <div className="col-md-6">
-                <label className="form-label small fw-medium mb-1">Manipuladores de plaguicidas</label>
+                <label className="form-label small fw-medium mb-1 text-nowrap text-truncate d-block">Manipuladores de plaguicidas</label>
                 <ManipuladoresPicker valor={edicion.manipuladores} onChange={(v) => setEdicion((m) => ({ ...m, manipuladores: v }))} />
               </div>
               <div className="col-md-6">
-                <label className="form-label small fw-medium mb-1">Observaciones</label>
+                <label className="form-label small fw-medium mb-1 text-nowrap text-truncate d-block">Observaciones</label>
                 <textarea
                   className="form-control form-control-sm rounded-3"
                   rows={2}
