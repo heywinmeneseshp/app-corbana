@@ -439,16 +439,6 @@ export default function IndicadoresEvaluaciones() {
             </div>
             <div className="col-6 col-md-3 col-xl">
               <MiniCard
-                icono={<FiCloudRain size={15} />}
-                etiqueta="Precipitación"
-                valor={data.precipitacion != null ? data.precipitacion.toFixed(1) : "—"}
-                unidad="mm"
-                n={data.precipitacion != null ? "semana" : "—"}
-                estilo={ESTILO_LLUVIA}
-              />
-            </div>
-            <div className="col-6 col-md-3 col-xl">
-              <MiniCard
                 icono={<FiTrendingUp size={15} />}
                 etiqueta="Emisión foliar"
                 valor={data.emisionFoliar?.ritmo != null ? data.emisionFoliar.ritmo.toFixed(2) : "—"}
@@ -461,7 +451,17 @@ export default function IndicadoresEvaluaciones() {
                 }
                 estilo={ESTILO_EMISION}
               />
+            </div>            <div className="col-6 col-md-3 col-xl">
+              <MiniCard
+                icono={<FiCloudRain size={15} />}
+                etiqueta="Precipitación"
+                valor={data.precipitacion != null ? data.precipitacion.toFixed(1) : "—"}
+                unidad="mm"
+                n={data.precipitacion != null ? "semana" : "—"}
+                estilo={ESTILO_LLUVIA}
+              />
             </div>
+
           </div>
 
           {/* Detalle por finca / lote + hojas por edad */}
