@@ -34,7 +34,7 @@ export default function SeguimientoEmisionFoliar() {
   const [fincaUuid, setFincaUuid] = useState("");
   const [loteUuid, setLoteUuid] = useState("");
   const [anio, setAnio] = useState(String(anioActual));
-  const [metrica, setMetrica] = useState("hojasTotales");
+  const [metrica, setMetrica] = useState("ritmo");
   const [plantas, setPlantas] = useState([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
@@ -69,19 +69,6 @@ export default function SeguimientoEmisionFoliar() {
       .finally(() => setLoading(false));
   }, [fincaUuid, loteUuid, anio]);
 
-  // Una fila por semana (eje X), una columna por planta (serie).
-  const datosGrafico = useMemo(() => {
-    const porSemana = new Map();
-    plantas.forEach((p, idx) => {
-      for (const s of p.semanas) {
-        const clave = `${s.semana.anio}-${String(s.semana.numeroSemana).padStart(2, "0")}`;
-        if (!porSemana.has(clave)) porSemana.set(clave, { clave, semana: s.semana.codigo });
-        porSemana.get(clave)[`p${idx}`] = s[metrica];
-      }
-    });
-    return [...porSemana.values()].sort((a, b) => a.clave.localeCompare(b.clave));
-  }, [plantas, metrica]);
-
   // Ritmo de emisión (hojas nuevas por semana), igual que el indicador: hojas = hojas totales + candela; cada tramo entre dos
   // evaluaciones seguidas de una planta suma hojas nuevas y semanas transcurridas; no cuentan los tramos en que las hojas
   // bajan ni los de más de 4 semanas. Ritmo = Σ hojas nuevas ÷ Σ semanas (de cada planta y de todas juntas).
@@ -89,6 +76,7 @@ export default function SeguimientoEmisionFoliar() {
     const total = { hojas: 0, semanas: 0, plantas: 0, tramos: 0 };
     const porPlanta = new Map();
     const porTramo = new Map();
+    const porSemana = new Map(); // ritmo de todas las plantas en cada semana
     for (const p of plantas) {
       const ev = [...p.semanas].sort((a, b) => String(a.fechaInicio).localeCompare(String(b.fechaInicio)));
       let h = 0;
@@ -100,6 +88,11 @@ export default function SeguimientoEmisionFoliar() {
         const dh = Number(((Number(b.hojasTotales) + Number(b.candela || 0)) - (Number(a.hojasTotales) + Number(a.candela || 0))).toFixed(2));
         if (ds <= 0 || ds > 4 || dh < 0) continue;
         porTramo.set(b.evaluacionUuid, Number((dh / ds).toFixed(2)));
+        const cs = `${b.semana.anio}-${String(b.semana.numeroSemana).padStart(2, "0")}`;
+        const x = porSemana.get(cs) || { h: 0, w: 0 };
+        x.h += dh;
+        x.w += ds;
+        porSemana.set(cs, x);
         h += dh;
         w += ds;
         total.tramos += 1;
@@ -111,8 +104,28 @@ export default function SeguimientoEmisionFoliar() {
         total.plantas += 1;
       }
     }
-    return { general: total.semanas > 0 ? Number((total.hojas / total.semanas).toFixed(2)) : null, plantas: total.plantas, tramos: total.tramos, porPlanta, porTramo };
+    return { general: total.semanas > 0 ? Number((total.hojas / total.semanas).toFixed(2)) : null, plantas: total.plantas, tramos: total.tramos, porPlanta, porTramo, porSemana };
   }, [plantas]);
+
+  // Una fila por semana (eje X), una columna por planta (serie).
+  const datosGrafico = useMemo(() => {
+    const porSemana = new Map();
+    plantas.forEach((p, idx) => {
+      for (const s of p.semanas) {
+        const clave = `${s.semana.anio}-${String(s.semana.numeroSemana).padStart(2, "0")}`;
+        if (!porSemana.has(clave)) porSemana.set(clave, { clave, semana: s.semana.codigo });
+        const v = metrica === "ritmo" ? ritmos.porTramo.get(s.evaluacionUuid) : s[metrica];
+        if (v !== undefined) porSemana.get(clave)[`p${idx}`] = v;
+      }
+    });
+    // Ritmo: además una línea con el promedio de todas las plantas de cada semana.
+    if (metrica === "ritmo") {
+      for (const [clave, x] of ritmos.porSemana) {
+        if (porSemana.has(clave) && x.w > 0) porSemana.get(clave).todas = Number((x.h / x.w).toFixed(2));
+      }
+    }
+    return [...porSemana.values()].sort((a, b) => a.clave.localeCompare(b.clave));
+  }, [plantas, metrica, ritmos]);
 
   const opcionesAnio = [anioActual + 1, anioActual, anioActual - 1, anioActual - 2];
 
@@ -148,6 +161,7 @@ export default function SeguimientoEmisionFoliar() {
         <div>
           <label className="form-label small fw-medium mb-1">Gráfico</label>
           <select className="form-select form-select-sm rounded-3" value={metrica} onChange={(e) => setMetrica(e.target.value)}>
+            <option value="ritmo">Ritmo (hojas/sem)</option>
             <option value="hojasTotales">Hojas totales</option>
             <option value="candela">Candela</option>
           </select>
@@ -200,6 +214,9 @@ export default function SeguimientoEmisionFoliar() {
                     connectNulls
                   />
                 ))}
+                {metrica === "ritmo" && (
+                  <Line hide={ley.oculta("g0", "todas")} type="monotone" dataKey="todas" name="Todas las plantas" stroke="#0f172a" strokeWidth={3.5} dot={{ r: 4 }} connectNulls />
+                )}
               </LineChart>
             </ResponsiveContainer>
           </div>
