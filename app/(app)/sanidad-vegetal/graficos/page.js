@@ -165,6 +165,7 @@ const TIPOS = [
   { key: "Índice de infección", label: "Índice de Infección" },
   { key: "Conteo de Hojas", label: "Conteo de Hojas" },
   { key: "Suma Bruta", label: "Suma Bruta" },
+  { key: "Emisión foliar", label: "Emisión foliar" },
   { key: "Clima", label: "Clima" },
 ];
 
@@ -190,8 +191,8 @@ export default function SanidadGraficosPage({ tipoInicial = null } = {}) {
     <RequirePermission code="menu.sanidad_vegetal.graficos">
       <div className="px-2 px-md-3 py-2">
         <div className="mb-4">
-          <h1 className="fw-bold h4 mb-1">Gráficos <InfoModulo titulo={"Gráficos"} secciones={[{"titulo": "Qué muestra", "texto": "Promedios semanales de infección, conteo de hojas, suma bruta y clima."}, {"titulo": "Cómo usarlo", "texto": "Elige la pestaña del indicador y filtra por finca, lote y rango de semanas para comparar su evolución."}]} /></h1>
-          <p className="text-secondary mb-0">Promedios semanales de infección, conteo de hojas, suma bruta y clima.</p>
+          <h1 className="fw-bold h4 mb-1">Gráficos <InfoModulo titulo={"Gráficos"} secciones={[{"titulo": "Qué muestra", "texto": "Promedios semanales de infección, conteo de hojas, suma bruta, emisión foliar y clima."}, {"titulo": "Cómo usarlo", "texto": "Elige la pestaña del indicador y filtra por finca, lote y rango de semanas para comparar su evolución."}]} /></h1>
+          <p className="text-secondary mb-0">Promedios semanales de infección, conteo de hojas, suma bruta, emisión foliar y clima.</p>
         </div>
 
         {!tipoInicial && (
@@ -220,6 +221,17 @@ export default function SanidadGraficosPage({ tipoInicial = null } = {}) {
           <ConteoGraficos sel={sel} />
         ) : tab === "Suma Bruta" ? (
           <SumaBrutaGraficos sel={sel} />
+        ) : tab === "Emisión foliar" ? (
+          <GraficoSemanalComparable
+            titulo="Emisión foliar (hojas nuevas por semana)"
+            info={<InfoTooltip texto="Por cada planta de seguimiento, cada tramo entre dos evaluaciones seguidas cuenta hojas nuevas ÷ semanas transcurridas, y se asigna a la semana de la evaluación más reciente (sirve si se evalúa cada 2 semanas). El valor de la semana es la suma de hojas nuevas entre la suma de semanas. No cuentan los tramos en que las hojas bajan ni los de más de 4 semanas." />}
+            endpoint="/evaluaciones/emision-foliar-semanal"
+            series={sel.series}
+            lineas={[{ key: "ef", label: "Hojas por semana", color: "#16a34a", extra: (it) => (it.plantas ? `${it.plantas} planta(s)` : null) }]}
+            mensajeVacio="No hay evaluaciones de emisión foliar para mostrar."
+            formato={(v) => Number(v).toLocaleString("es", { maximumFractionDigits: 2 })}
+            alto={340}
+          />
         ) : tab === "Clima" ? (
           <ClimaGraficos sel={sel} diario={climaDiario} onDiarioChange={setClimaDiario} rangoDias={rangoDias} onRangoDias={setRangoDias} />
         ) : null}
