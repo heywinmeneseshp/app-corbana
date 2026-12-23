@@ -387,18 +387,19 @@ export default function IndicadoresEvaluaciones() {
             <div className="col-6 col-md-3 col-xl">
               <MiniCard
                 icono={<FiActivity size={15} />}
-                etiqueta="YLI promedio"
-                valor={resumen.promedios.yli != null ? resumen.promedios.yli.toFixed(2) : "—"}
-                unidad=""
-                n={resumen.porTipo["Índice de infección"] || 0}
-                estilo={ESTILO_INFECCION}
-              />
-            </div>
-            <div className="col-6 col-md-3 col-xl">
-              <MiniCard
-                icono={<FiActivity size={15} />}
-                etiqueta="YLS promedio"
-                valor={resumen.promedios.yls != null ? resumen.promedios.yls.toFixed(2) : "—"}
+                etiqueta="YLI · YLS promedio"
+                valor={
+                  <span className="d-flex flex-column gap-1" style={{ fontSize: 20 }}>
+                    <span>
+                      <span className="fw-semibold" style={{ fontSize: 12, color: "#be123c" }}>YLI </span>
+                      {resumen.promedios.yli != null ? resumen.promedios.yli.toFixed(2) : "—"}
+                    </span>
+                    <span>
+                      <span className="fw-semibold" style={{ fontSize: 12, color: "#be123c" }}>YLS </span>
+                      {resumen.promedios.yls != null ? resumen.promedios.yls.toFixed(2) : "—"}
+                    </span>
+                  </span>
+                }
                 unidad=""
                 n={resumen.porTipo["Índice de infección"] || 0}
                 estilo={ESTILO_INFECCION}
