@@ -78,6 +78,7 @@ export default function SeguimientoEmisionFoliar() {
     const porPlanta = new Map();
     const porTramo = new Map();
     const tramoDatos = new Map();
+    const porFinca = new Map();
     const porSemana = new Map(); // ritmo de todas las plantas en cada semana
     for (const p of plantas) {
       const ev = [...p.semanas].sort((a, b) => String(a.fechaInicio).localeCompare(String(b.fechaInicio)));
@@ -102,12 +103,18 @@ export default function SeguimientoEmisionFoliar() {
       }
       if (w > 0) {
         porPlanta.set(p.planta.uuid, Number((h / w).toFixed(2)));
+        const fk = p.finca?.uuid || "—";
+        const fx = porFinca.get(fk) || { nombre: p.finca?.nombre || "Sin finca", hojas: 0, semanas: 0, plantas: 0, evaluadas: 0 };
+        fx.hojas += h;
+        fx.semanas += w;
+        fx.plantas += 1;
+        porFinca.set(fk, fx);
         total.hojas += h;
         total.semanas += w;
         total.plantas += 1;
       }
     }
-    return { general: total.semanas > 0 ? Number((total.hojas / total.semanas).toFixed(2)) : null, plantas: total.plantas, tramos: total.tramos, porPlanta, porTramo, porSemana, tramoDatos };
+    return { general: total.semanas > 0 ? Number((total.hojas / total.semanas).toFixed(2)) : null, plantas: total.plantas, tramos: total.tramos, porPlanta, porTramo, porSemana, tramoDatos, porFinca };
   }, [plantas]);
 
   // Agrupación de la gráfica: todo el grupo (una línea), por finca, o planta por planta (solo con una finca elegida).
@@ -254,6 +261,52 @@ export default function SeguimientoEmisionFoliar() {
             </ResponsiveContainer>
           </div>
 
+          {agrupar !== "planta" ? (
+          // Resumen por finca: ritmo de emisión de las plantas de cada finca (el detalle planta por planta se ve eligiendo una finca).
+          <div className="card border-0 shadow-sm rounded-4 p-3">
+            <div className="table-responsive">
+              <table className="table table-sm table-hover mb-0 small">
+                <thead className="table-light">
+                  <tr>
+                    <th>Finca</th>
+                    <th className="text-end">Plantas evaluadas</th>
+                    <th className="text-end">Plantas con ritmo</th>
+                    <th className="text-end">Ritmo (hojas/sem)</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {(() => {
+                    const evaluadas = new Map();
+                    for (const p of plantas) evaluadas.set(p.finca?.uuid || "—", { nombre: p.finca?.nombre || "Sin finca", n: (evaluadas.get(p.finca?.uuid || "—")?.n || 0) + 1 });
+                    return [...evaluadas.entries()]
+                      .sort((a, b) => a[1].nombre.localeCompare(b[1].nombre))
+                      .map(([k, e]) => {
+                        const fx = ritmos.porFinca.get(k);
+                        return (
+                          <tr
+                            key={k}
+                            role={k !== "—" ? "button" : undefined}
+                            title={k !== "—" ? "Ver las evaluaciones de esta finca, planta por planta" : undefined}
+                            onClick={() => {
+                              if (k === "—") return;
+                              setFincaUuid(k);
+                              setVista("planta");
+                            }}
+                          >
+                            <td className="fw-medium text-success">{e.nombre}</td>
+                            <td className="text-end">{e.n}</td>
+                            <td className="text-end">{fx?.plantas || 0}</td>
+                            <td className="text-end fw-semibold">{fx && fx.semanas > 0 ? (fx.hojas / fx.semanas).toFixed(2) : "—"}</td>
+                          </tr>
+                        );
+                      });
+                  })()}
+                </tbody>
+              </table>
+            </div>
+            <div className="text-secondary mt-2" style={{ fontSize: "0.72rem" }}>Toca una finca para ver sus evaluaciones planta por planta.</div>
+          </div>
+          ) : (
           <div className="card border-0 shadow-sm rounded-4 p-3">
             <div className="table-responsive">
               <table className="table table-sm table-hover mb-0 small">
@@ -288,6 +341,7 @@ export default function SeguimientoEmisionFoliar() {
               </table>
             </div>
           </div>
+          )}
         </>
       )}
     </div>
