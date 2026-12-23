@@ -105,8 +105,8 @@ export default function RecorridoKml({ comprobante: c, editable = false, onCambi
 
   const botonSubir = (equipoUuid, hay) =>
     editable && (
-      <button type="button" className="btn btn-sm btn-outline-success rounded-1 d-flex align-items-center gap-1 ms-auto" disabled={Boolean(trabajando)} onClick={() => elegir(equipoUuid)}>
-        <FiUpload /> {hay ? "Subir otro KML / KMZ" : "Subir KML / KMZ"}
+      <button type="button" className="btn btn-sm btn-outline-success rounded-1 d-flex align-items-center gap-1 ms-auto flex-shrink-0 text-nowrap py-0 px-2" style={{ fontSize: "0.78rem" }} title="Subir KML o KMZ" disabled={Boolean(trabajando)} onClick={() => elegir(equipoUuid)}>
+        <FiUpload /> {hay ? "Otro KML" : "Subir KML"}
       </button>
     );
 
