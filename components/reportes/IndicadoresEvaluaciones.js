@@ -68,12 +68,16 @@ function hoyIso() {
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
 }
 
-function MiniCard({ icono, etiqueta, valor, unidad, n, estilo, pie, title }) {
+function MiniCard({ icono, etiqueta, valor, unidad, n, estilo, pie, title, onClick }) {
   return (
     <div
       className="rounded-4 shadow-sm h-100 p-3 d-flex flex-column"
       title={title}
-      style={{ background: estilo.fondo, border: `1px solid ${estilo.borde}` }}
+      role={onClick ? "button" : undefined}
+      tabIndex={onClick ? 0 : undefined}
+      onClick={onClick}
+      onKeyDown={onClick ? (e) => (e.key === "Enter" || e.key === " ") && onClick() : undefined}
+      style={{ background: estilo.fondo, border: `1px solid ${estilo.borde}`, cursor: onClick ? "pointer" : undefined }}
     >
       <div className="d-flex align-items-center justify-content-between mb-2">
         <span
@@ -121,6 +125,7 @@ export default function IndicadoresEvaluaciones() {
   const [anio, setAnio] = useState(new Date().getFullYear());
   const [semanaUuid, setSemanaUuid] = useState("");
   const [data, setData] = useState(null);
+  const [emisionModal, setEmisionModal] = useState(false);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState("");
   const [ruta, setRuta] = useState([]);
@@ -450,8 +455,10 @@ export default function IndicadoresEvaluaciones() {
                     : undefined
                 }
                 estilo={ESTILO_EMISION}
+                onClick={data.emisionFoliar?.detalle?.length ? () => setEmisionModal(true) : undefined}
               />
-            </div>            <div className="col-6 col-md-3 col-xl">
+            </div>
+            <div className="col-6 col-md-3 col-xl">
               <MiniCard
                 icono={<FiCloudRain size={15} />}
                 etiqueta="Precipitación"
@@ -612,6 +619,8 @@ export default function IndicadoresEvaluaciones() {
       )}
 
       
+      {emisionModal && data?.emisionFoliar && <ModalEmisionFoliar emision={data.emisionFoliar} onClose={() => setEmisionModal(false)} />}
+
       {mapaFinca && (
         <MapaEvaluacionesModal
           fincaUuid={mapaFinca.uuid}
@@ -856,5 +865,54 @@ function FilaNivel({ fila, tipoNivel, tipos, emision, activa, onOpen, onToggleLo
         </div>
       </td>
     </tr>
+  );
+}
+
+// Evaluaciones que entran en el cálculo de la emisión foliar: cada fila compara dos evaluaciones seguidas de una planta.
+function ModalEmisionFoliar({ emision, onClose }) {
+  const filas = emision.detalle || [];
+  const fecha = (d) => (d ? String(d).slice(0, 10).split("-").reverse().join("/") : "");
+  return (
+    <ModalShell title="Emisión foliar · evaluaciones del cálculo" onClose={onClose} width="64rem">
+      <div className="small text-secondary mb-2">
+        Del {fecha(emision.desde)} al {fecha(emision.hasta)} · {emision.plantas} planta(s) · {emision.tramos} tramo(s) · ritmo{" "}
+        <strong className="text-dark">{emision.ritmo != null ? emision.ritmo.toFixed(2) : "—"} hojas/sem</strong> (suma de hojas nuevas ÷ suma de semanas).
+        {emision.descartados ? ` ${emision.descartados} tramo(s) no cuentan (en gris).` : ""}
+      </div>
+      <div className="table-responsive" style={{ maxHeight: "65vh" }}>
+        <table className="table table-sm table-hover align-middle small mb-0">
+          <thead className="table-light" style={{ position: "sticky", top: 0 }}>
+            <tr>
+              <th>Finca</th>
+              <th>Lote</th>
+              <th>Planta</th>
+              <th>Evaluación anterior</th>
+              <th>Evaluación</th>
+              <th className="text-end">Hojas nuevas</th>
+              <th className="text-end">Semanas</th>
+              <th className="text-end">Hojas/sem</th>
+            </tr>
+          </thead>
+          <tbody>
+            {filas.map((f, i) => (
+              <tr key={i} className={f.descartado ? "text-secondary" : ""} title={f.descartado || undefined} style={f.descartado ? { opacity: 0.6 } : undefined}>
+                <td>{f.finca}</td>
+                <td>{f.lote}</td>
+                <td className="text-nowrap">{f.planta}</td>
+                <td className="text-nowrap">
+                  {f.semanaAnterior} · {f.hojasAnterior} hojas
+                </td>
+                <td className="text-nowrap">
+                  {f.semana} · {f.hojas} hojas
+                </td>
+                <td className="text-end">{f.hojasNuevas}</td>
+                <td className="text-end">{f.semanas}</td>
+                <td className="text-end fw-semibold">{f.descartado ? <span className="fw-normal">No cuenta</span> : f.ritmo.toFixed(2)}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </ModalShell>
   );
 }
