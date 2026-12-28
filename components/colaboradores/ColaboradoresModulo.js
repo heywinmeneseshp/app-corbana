@@ -9,12 +9,24 @@ import {
   FiUser,
   FiUserPlus,
   FiUserX,
+  FiUsers,
+  FiUserCheck,
+  FiShield,
+  FiCheckCircle,
+  FiAlertCircle,
+  FiKey,
+  FiSearch,
+  FiAward,
+  FiCamera,
 } from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
 import { getCurrentUser, hasPermission } from "@/lib/auth";
 import ModalShell from "@/components/ModalShell";
+import { CLASE_TABLA, ESTILO_TABLA, Encabezado, Etiqueta, Indicador, Persona } from "@/components/asistencia/ui";
 import CargoSelect from "@/components/CargoSelect";
 import EnrolarRostroModal from "@/components/asistencia/EnrolarRostroModal";
+import ProbarRostroModal from "@/components/asistencia/ProbarRostroModal";
+import RegistrarColaboradorModal from "@/components/asistencia/RegistrarColaboradorModal";
 import SolicitudesRostroModal from "@/components/asistencia/SolicitudesRostroModal";
 import {
   EtiquetaLugar,
@@ -176,6 +188,8 @@ export default function ColaboradoresModulo({ modulo = null }) {
   const [saving, setSaving] = useState(false);
   const [formError, setFormError] = useState("");
   const [lugares, setLugares] = useState([]);
+  const [probarRostro, setProbarRostro] = useState(false);
+  const [registroAsistencia, setRegistroAsistencia] = useState(false); // «Nuevo colaborador» para quien solo registra asistencia
   const [rostroDe, setRostroDe] = useState(null); // colaborador cuyo rostro se está enrolando
   const [verSolicitudes, setVerSolicitudes] = useState(false);
   // Con fincas asignadas (y sin ser Administrador) solo se crean colaboradores en esas fincas: la finca es obligatoria.
@@ -461,34 +475,30 @@ export default function ColaboradoresModulo({ modulo = null }) {
     return true;
   });
 
+  const resumen = {
+    activos: items.filter((c) => c.estado).length,
+    inactivos: items.filter((c) => !c.estado).length,
+    conRostro: items.filter((c) => c.rostroEnrolado).length,
+    sinRostro: items.filter((c) => c.estado && !c.rostroEnrolado).length,
+    conUsuario: items.filter((c) => c.usuario).length,
+  };
+
   return (
     <div>
-      <div className="mb-4 d-flex flex-wrap align-items-center justify-content-between gap-3">
-        <div>
-          {!modulo && (
-            <>
-              <h1 className="fw-bold h3 mb-1">Colaboradores</h1>
-              <p className="text-secondary mb-0">
-                Trabajadores de campo, con las labores que saben hacer y su
-                calificación (1 a 5) — con esto se hace el pre-reparto de
-                colaboradores según sus habilidades cuando se programa una
-                labor. Aquí se ven todos, incluidos los de Sanidad Vegetal.
-              </p>
-            </>
-          )}
-          {modulo && (
-            <p className="text-secondary small mb-0">
-              Colaboradores creados desde {MODULO_LABEL[modulo]}. Son los mismos
-              de Maestros → Colaboradores (allí aparecen con el módulo «
-              {MODULO_LABEL[modulo]}»).
-            </p>
-          )}
-        </div>
-        <div className="d-flex flex-wrap gap-2 align-items-center">
+      <Encabezado
+        grande={!modulo}
+        icono={modulo ? null : FiUsers}
+        titulo={modulo ? null : "Colaboradores"}
+        subtitulo={
+          modulo
+            ? `Los mismos de Maestros → Colaboradores, con el módulo «${MODULO_LABEL[modulo]}».`
+            : "Trabajadores con sus labores y calificación (1 a 5) para el pre-reparto, su rostro para la asistencia y su usuario."
+        }
+      >
           {!modulo && (
             <select
               className="form-select form-select-sm rounded-3"
-              style={{ width: "12rem" }}
+              style={{ width: "11rem" }}
               value={filtroModulo}
               onChange={(e) => setFiltroModulo(e.target.value)}
               title="Filtrar por módulo"
@@ -498,36 +508,71 @@ export default function ColaboradoresModulo({ modulo = null }) {
               <option value="SANIDAD_VEGETAL">Sanidad Vegetal</option>
             </select>
           )}
+          {hasPermission("asistencia.marcar_cuadrilla") && (
+            <button
+              type="button"
+              className="btn btn-outline-secondary btn-sm rounded-1 d-flex align-items-center gap-2"
+              onClick={() => setProbarRostro(true)}
+            >
+              <FiUserCheck /> Probar rostro
+            </button>
+          )}
           {hasPermission("asistencia.aprobar_rostro") && (
             <button
               type="button"
-              className="btn btn-outline-secondary btn-sm rounded-3"
+              className="btn btn-outline-secondary btn-sm rounded-1 d-flex align-items-center gap-2"
               onClick={() => setVerSolicitudes(true)}
             >
-              Solicitudes de rostro
+              <FiShield /> Solicitudes de rostro
             </button>
           )}
-          {hasPermission(P.crear) && (
+          {hasPermission(P.crear) ? (
             <button
               type="button"
-              className="btn btn-brand btn-sm rounded-3 d-flex align-items-center gap-2"
+              className="btn btn-brand btn-sm rounded-1 d-flex align-items-center gap-2"
               onClick={openCreate}
             >
               <FiPlus /> Nuevo colaborador
             </button>
+          ) : (
+            // Quien solo registra asistencia: crea el colaborador con lo básico y le toma el rostro enseguida.
+            hasPermission("asistencia.registrar") && (
+              <button
+                type="button"
+                className="btn btn-brand btn-sm rounded-1 d-flex align-items-center gap-2"
+                onClick={() => setRegistroAsistencia(true)}
+              >
+                <FiPlus /> Nuevo colaborador
+              </button>
+            )
           )}
+      </Encabezado>
+
+      <div className="row g-2 mb-3">
+        <div className="col-6 col-lg-3">
+          <Indicador icono={FiUsers} tono="verde" titulo="Activos" valor={resumen.activos} detalle={`${resumen.inactivos} inactivo(s)`} activo={filtros.estado === "ACTIVO"} onClick={() => filtrar("estado", filtros.estado === "ACTIVO" ? "" : "ACTIVO")} />
+        </div>
+        <div className="col-6 col-lg-3">
+          <Indicador icono={FiCheckCircle} tono="azul" titulo="Con rostro" valor={resumen.conRostro} detalle="Pueden marcar asistencia" activo={filtros.rostro === "SI"} onClick={() => filtrar("rostro", filtros.rostro === "SI" ? "" : "SI")} />
+        </div>
+        <div className="col-6 col-lg-3">
+          <Indicador icono={FiAlertCircle} tono="ambar" titulo="Sin rostro" valor={resumen.sinRostro} detalle="Activos que aún no pueden marcar" activo={filtros.rostro === "NO"} onClick={() => filtrar("rostro", filtros.rostro === "NO" ? "" : "NO")} />
+        </div>
+        <div className="col-6 col-lg-3">
+          <Indicador icono={FiKey} tono="violeta" titulo="Con usuario" valor={resumen.conUsuario} detalle="Entran a la app" activo={filtros.usuario === "SI"} onClick={() => filtrar("usuario", filtros.usuario === "SI" ? "" : "SI")} />
         </div>
       </div>
 
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
 
-      <div className="card border-0 rounded-2 mb-3" style={{ boxShadow: "0 1px 3px rgba(0,0,0,.06)" }}>
-        <div className="card-body p-3">
+      <div className="bg-white rounded-4 p-3 mb-3" style={{ border: "1px solid #e2e8f0" }}>
+        <div>
           <div className="row g-2 align-items-center">
-            <div className="col-12 col-md-3">
+            <div className="col-12 col-md-3 position-relative">
+              <FiSearch className="position-absolute text-secondary" style={{ left: 17, top: 9 }} size={13} />
               <input
                 type="search"
-                className="form-control form-control-sm rounded-3"
+                className="form-control form-control-sm rounded-3 ps-4"
                 placeholder="Buscar nombre, identificación o teléfono"
                 value={filtros.texto}
                 onChange={(e) => filtrar("texto", e.target.value)}
@@ -590,30 +635,26 @@ export default function ColaboradoresModulo({ modulo = null }) {
         </div>
       </div>
 
-      <div className="card border-0 shadow-sm rounded-4 overflow-hidden">
+      <div className="bg-white rounded-4 overflow-hidden" style={{ border: "1px solid #e2e8f0" }}>
         <div className="table-responsive">
-          <table className="table table-sm table-hover mb-0 align-middle" style={{ fontSize: "0.72rem" }}>
-            <thead className="table-light">
+          <table className={CLASE_TABLA} style={ESTILO_TABLA}>
+            <thead>
               <tr>
-                <th>Nombre</th>
+                <th className="ps-3">Colaborador</th>
                 {!modulo && <th>Módulo</th>}
-                <th>Identificación</th>
                 <th>Cargo</th>
-                <th>Piloto certificado</th>
                 <th>Teléfono</th>
                 <th>Lugar predeterminado</th>
                 <th>Labores</th>
-                <th>Usuario</th>
                 <th>Estado</th>
-                <th>Rostro</th>
-                <th className="text-end">Acciones</th>
+                <th className="text-end pe-3">Acciones</th>
               </tr>
             </thead>
             <tbody>
               {loading && (
                 <tr>
                   <td
-                    colSpan={modulo ? 10 : 11}
+                    colSpan={modulo ? 7 : 8}
                     className="text-center text-secondary py-4"
                   >
                     Cargando...
@@ -623,7 +664,7 @@ export default function ColaboradoresModulo({ modulo = null }) {
               {!loading && visibles.length === 0 && (
                 <tr>
                   <td
-                    colSpan={modulo ? 10 : 11}
+                    colSpan={modulo ? 7 : 8}
                     className="text-center text-secondary py-4"
                   >
                     {items.length === 0 ? "No hay colaboradores registrados todavía." : "Ningún colaborador coincide con los filtros."}
@@ -633,8 +674,8 @@ export default function ColaboradoresModulo({ modulo = null }) {
               {!loading &&
                 visibles.map((c) => (
                   <tr key={c.uuid}>
-                    <td className="fw-medium text-nowrap">
-                      {`${c.nombre} ${c.apellido || ""}`.trim()}
+                    <td className="ps-3" style={{ maxWidth: 260, opacity: c.estado ? 1 : 0.6 }}>
+                      <Persona nombre={`${c.nombre} ${c.apellido || ""}`.trim()} detalle={c.documento ? `C.C. ${c.documento}` : "Sin identificación"} />
                     </td>
                     {!modulo && (
                       <td className="small">
@@ -653,18 +694,13 @@ export default function ColaboradoresModulo({ modulo = null }) {
                         )}
                       </td>
                     )}
-                    <td className="small text-secondary">
-                      {c.documento || "—"}
-                    </td>
-                    <td className="small text-secondary">{c.cargo || "—"}</td>
-                    <td className="small">
+                    <td>
+                      <div className="text-secondary">{c.cargo || "—"}</div>
                       {c.pilotoCertificado ? (
-                        <span className="badge rounded-1 fw-medium" style={{ background: "#dcfce7", color: "#166534", fontSize: "0.66rem" }}>Sí</span>
+                        <Etiqueta tono="verde" icono={FiAward}>Piloto certificado</Etiqueta>
                       ) : /piloto/i.test(c.cargo || "") ? (
-                        <span className="badge rounded-1 fw-medium" style={{ background: "#fee2e2", color: "#b91c1c", fontSize: "0.66rem" }}>No</span>
-                      ) : (
-                        <span className="text-secondary">—</span>
-                      )}
+                        <Etiqueta tono="rojo">Sin certificar</Etiqueta>
+                      ) : null}
                     </td>
                     <td className="small text-secondary">
                       {c.telefono || "—"}
@@ -696,54 +732,22 @@ export default function ColaboradoresModulo({ modulo = null }) {
                         )}
                       </div>
                     </td>
-                    <td className="small">
-                      {c.usuario ? (
-                        <span className="badge rounded-pill text-bg-light border">
-                          {c.usuario.usuario}
-                        </span>
-                      ) : (
-                        <span className="text-secondary">Sin usuario</span>
-                      )}
+                    <td>
+                      <div className="d-flex flex-wrap gap-1">
+                        {c.estado ? <Etiqueta tono="verde">Activo</Etiqueta> : <Etiqueta tono="gris">Inactivo</Etiqueta>}
+                        {c.rostroEnrolado ? (
+                          <Etiqueta tono="azul" icono={FiCamera} title={`${c.rostroMuestras} captura(s)`}>Rostro</Etiqueta>
+                        ) : (
+                          <Etiqueta tono="ambar" icono={FiCamera} title="Sin rostro registrado: no puede marcar asistencia">Sin rostro</Etiqueta>
+                        )}
+                        {c.usuario && <Etiqueta tono="violeta" icono={FiKey} title={`Usuario: ${c.usuario.usuario}`}>{c.usuario.usuario}</Etiqueta>}
+                      </div>
                     </td>
                     <td>
-                      {c.estado ? (
-                        <span
-                          className="badge rounded-pill"
-                          style={{
-                            backgroundColor: "#d1fae5",
-                            color: "#047857",
-                          }}
-                        >
-                          Activo
-                        </span>
-                      ) : (
-                        <span className="badge rounded-pill text-bg-secondary">
-                          Inactivo
-                        </span>
-                      )}
-                    </td>
-                    <td>
-                      {c.rostroEnrolado ? (
-                        <span
-                          className="badge rounded-pill"
-                          style={{
-                            backgroundColor: "#d1fae5",
-                            color: "#047857",
-                          }}
-                          title={`${c.rostroMuestras} captura(s)`}
-                        >
-                          Enrolado
-                        </span>
-                      ) : (
-                        <span className="badge rounded-pill text-bg-light text-secondary">
-                          Sin enrolar
-                        </span>
-                      )}
-                    </td>
-                    <td>
-                      <div className="d-flex justify-content-end gap-1 flex-nowrap">
+                      <div className="d-flex justify-content-end gap-1 flex-nowrap pe-2">
                         {(hasPermission(P.editar) ||
-                          hasPermission(P.crear)) && (
+                          hasPermission(P.crear) ||
+                          (hasPermission("asistencia.registrar") && !c.rostroEnrolado)) && (
                           <button
                             type="button"
                             className="btn btn-sm btn-link text-secondary p-1 d-inline-flex"
@@ -1234,6 +1238,17 @@ export default function ColaboradoresModulo({ modulo = null }) {
       )}
 
 
+      {probarRostro && <ProbarRostroModal onClose={() => setProbarRostro(false)} />}
+      {registroAsistencia && (
+        <RegistrarColaboradorModal
+          modo="nuevo"
+          onClose={() => {
+            setRegistroAsistencia(false);
+            load();
+          }}
+          onCambio={load}
+        />
+      )}
       {rostroDe && (
         <EnrolarRostroModal
           colaborador={rostroDe}

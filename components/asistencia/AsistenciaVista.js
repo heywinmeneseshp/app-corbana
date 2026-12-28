@@ -18,7 +18,6 @@ import {
   FiShield,
   FiTrash2,
   FiUserCheck,
-  FiUserPlus,
   FiUsers,
 } from "react-icons/fi";
 import { CLASE_TABLA, Cargando, Encabezado, ESTILO_TABLA, Etiqueta, Indicador, Paginacion, PanelFiltros, Persona, Pestanas, Tarjeta, Vacio } from "@/components/asistencia/ui";
@@ -199,11 +198,7 @@ export default function AsistenciaVista({ modulo = null }) {
   ];
   // Acciones secundarias del encabezado (botones a la vista).
   const accionesMas = [
-    hasPermission("asistencia.registrar") && { id: "nuevoColaborador", texto: "Nuevo colaborador", icono: FiUserPlus },
-    hasPermission("asistencia.registrar") && { id: "rostroNuevo", texto: "Registrar rostro", icono: FiCamera },
-    hasPermission("asistencia.marcar_cuadrilla") && { id: "probar", texto: "Probar rostro", icono: FiUserCheck },
     hasPermission("asistencia.lugares") && { id: "lugares", texto: "Lugares", icono: FiMapPin },
-    puedeAprobar && { id: "solicitudes", texto: "Solicitudes", icono: FiShield },
     esAdministrador() && { id: "alertas", texto: "Alertas e informes por correo", icono: FiSettings },
   ].filter(Boolean);
 
@@ -262,7 +257,7 @@ export default function AsistenciaVista({ modulo = null }) {
 
       {soloRegistra ? (
         <Tarjeta>
-          <Vacio icono={FiCamera} texto={<>Usa <strong>Marcar asistencia</strong> para registrar entradas y salidas. Para alguien que llega por primera vez, usa <strong>Nuevo colaborador</strong>; si ya existe pero no tiene rostro, <strong>Registrar rostro</strong>.</>} />
+          <Vacio icono={FiCamera} texto={<>Usa <strong>Marcar asistencia</strong> para registrar entradas y salidas. Para crear un colaborador nuevo o registrar su rostro, ve a <strong>Colaboradores</strong>.</>} />
         </Tarjeta>
       ) : (
       <>
