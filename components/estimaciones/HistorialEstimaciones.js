@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiArrowDown, FiArrowUp, FiClock, FiDownload } from "react-icons/fi";
+import { FiArrowDown, FiArrowUp, FiClock, FiDownload, FiEye } from "react-icons/fi";
+import ModalShell from "@/components/ModalShell";
 import { apiFetch } from "@/lib/api";
 import { CLASE_TABLA, Cargando, ESTILO_TABLA, Etiqueta, Paginacion, Vacio } from "@/components/asistencia/ui";
 
@@ -32,6 +33,7 @@ export default function HistorialEstimaciones({ fincas = [] }) {
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
   const [exportando, setExportando] = useState(false);
+  const [verObs, setVerObs] = useState(null); // movimiento cuyas observaciones se ven en el modal
 
   useEffect(() => {
     apiFetch(`/semanas?limit=100&anio=${anio}`)
@@ -209,7 +211,7 @@ export default function HistorialEstimaciones({ fincas = [] }) {
                   <th className="text-end">Nueva</th>
                   <th className="text-end">Diferencia</th>
                   <th>Usuario</th>
-                  <th className="pe-3">Observaciones</th>
+                  <th className="text-center pe-3">Obs.</th>
                 </tr>
               </thead>
               <tbody>
@@ -217,9 +219,11 @@ export default function HistorialEstimaciones({ fincas = [] }) {
                   const sube = x.diferencia > 0;
                   return (
                     <tr key={i} style={x.estado === "RECHAZADA" ? { opacity: 0.65 } : undefined}>
-                      <td className="ps-3 text-nowrap">{fechaHora(x.fecha)}</td>
+                      <td className="ps-3 text-nowrap text-secondary">{fechaHora(x.fecha)}</td>
                       <td className="fw-semibold text-nowrap">{x.finca?.nombre}</td>
-                      <td className="text-center fw-semibold">{x.semana}</td>
+                      <td className="text-center">
+                        <span className="badge rounded-pill fw-semibold" style={{ background: "#ecfdf5", color: "#166534", fontSize: "0.72rem" }}>{x.semana}</span>
+                      </td>
                       <td className="text-center text-secondary">{x.semanaRegistro}</td>
                       <td>
                         <div className="d-flex flex-wrap gap-1">
@@ -229,22 +233,28 @@ export default function HistorialEstimaciones({ fincas = [] }) {
                       </td>
                       <td className="text-end text-secondary">{num(x.anterior)}</td>
                       <td className="text-end fw-semibold" style={{ color: "#0f172a" }}>{num(x.nueva)}</td>
-                      <td className="text-end text-nowrap fw-semibold" style={{ color: !x.diferencia ? "#94a3b8" : sube ? "#15803d" : "#b91c1c" }}>
+                      <td className="text-end text-nowrap">
                         {x.diferencia ? (
-                          <>
-                            {sube ? <FiArrowUp size={12} /> : <FiArrowDown size={12} />} {num(Math.abs(x.diferencia))}
-                            {x.anterior ? <span className="fw-normal ms-1">({Math.round((x.diferencia / x.anterior) * 1000) / 10} %)</span> : null}
-                          </>
+                          <span className="badge rounded-pill fw-semibold d-inline-flex align-items-center gap-1" style={{ background: sube ? "#dcfce7" : "#fee2e2", color: sube ? "#15803d" : "#b91c1c", fontSize: "0.72rem" }}>
+                            {sube ? <FiArrowUp size={11} /> : <FiArrowDown size={11} />} {num(Math.abs(x.diferencia))}
+                            {x.anterior ? <span className="fw-normal">({Math.round((x.diferencia / x.anterior) * 1000) / 10} %)</span> : null}
+                          </span>
                         ) : (
-                          "—"
+                          <span className="text-secondary" style={{ fontSize: "0.72rem" }}>{x.anterior === null ? "Primera" : "Sin cambio"}</span>
                         )}
                       </td>
-                      <td className="text-nowrap">
-                        {x.usuario || "—"}
+                      <td className="text-nowrap text-capitalize">
+                        {(x.usuario || "—").toLowerCase()}
                         {x.resueltoPor && <div className="text-secondary" style={{ fontSize: "0.7rem" }}>{x.estado === "APROBADA" ? "Aprobó" : x.estado === "RECHAZADA" ? "Rechazó" : "Resolvió"}: {x.resueltoPor}</div>}
                       </td>
-                      <td className="pe-3 text-secondary" style={{ maxWidth: 260 }}>
-                        {[x.observaciones, x.motivoRechazo && `Rechazo: ${x.motivoRechazo}`].filter(Boolean).join(" · ") || "—"}
+                      <td className="text-center pe-3">
+                        {x.observaciones || x.motivoRechazo ? (
+                          <button type="button" className="btn btn-sm btn-link p-1 d-inline-flex" style={{ color: "#0f766e" }} title="Ver observaciones" onClick={() => setVerObs(x)}>
+                            <FiEye />
+                          </button>
+                        ) : (
+                          <span className="text-secondary">—</span>
+                        )}
                       </td>
                     </tr>
                   );
@@ -255,6 +265,25 @@ export default function HistorialEstimaciones({ fincas = [] }) {
         )}
         <Paginacion meta={meta} pagina={pagina} setPagina={(f) => (setCargando(true), setPagina(f))} />
       </div>
+
+      {verObs && (
+        <ModalShell title={`Observaciones · ${verObs.finca?.nombre} · ${verObs.semana}`} onClose={() => setVerObs(null)} height="auto" width="32rem">
+          <div className="small text-secondary mb-2">
+            {fechaHora(verObs.fecha)} · {verObs.usuario || "—"} · {TIPO[verObs.tipo]?.texto}
+          </div>
+          {verObs.observaciones && <p className="mb-2" style={{ whiteSpace: "pre-wrap" }}>{verObs.observaciones}</p>}
+          {verObs.motivoRechazo && (
+            <div className="alert alert-danger py-2 small mb-2">
+              <strong>Motivo del rechazo:</strong> {verObs.motivoRechazo}
+            </div>
+          )}
+          <div className="d-flex justify-content-end">
+            <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" onClick={() => setVerObs(null)}>
+              Cerrar
+            </button>
+          </div>
+        </ModalShell>
+      )}
     </>
   );
 }
