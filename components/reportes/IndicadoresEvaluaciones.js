@@ -812,9 +812,20 @@ function FilaNivel({ fila, tipoNivel, tipos, emision, activa, onOpen, onToggleLo
   };
   const columnas = tipos.map((t) => (
     <td key={t} className="text-center text-nowrap px-1" style={{ color: "#334155", lineHeight: 1.15 }}>
-      {fila.tipos?.[t] ?? <span className="text-secondary">·</span>}
+      {fila.pctMes ? (
+        // Vista mensual: en lugar del número de evaluaciones, el % de cumplimiento del mes.
+        pendiente(t) ? (
+          <span className={`${pendiente(t).ok ? "text-success" : "text-danger"} fw-semibold`} title={`${pendiente(t).title} · ${fila.tipos?.[t] ?? 0} evaluaciones`}>
+            {pendiente(t).texto}
+          </span>
+        ) : (
+          <span className="text-secondary" title={`Sin objetivo · ${fila.tipos?.[t] ?? 0} evaluaciones`}>·</span>
+        )
+      ) : (
+        fila.tipos?.[t] ?? <span className="text-secondary">·</span>
+      )}
       {/* Lo pendiente va debajo del valor para que la columna sea angosta. */}
-      {pendiente(t) && (
+      {!fila.pctMes && pendiente(t) && (
         <div className={`${pendiente(t).ok ? "text-success" : "text-danger"} fw-semibold`} style={{ fontSize: "0.68em" }} title={pendiente(t).title}>
           {pendiente(t).texto}
         </div>
