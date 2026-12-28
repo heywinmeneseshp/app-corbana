@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FiAlertTriangle, FiCalendar, FiDownload } from "react-icons/fi";
+import { FiAlertTriangle, FiCalendar, FiDownload, FiSend } from "react-icons/fi";
+import { esAdministrador } from "@/lib/laborEstados";
 import { apiFetch } from "@/lib/api";
 import { hasPermission } from "@/lib/auth";
 import ModalShell from "@/components/ModalShell";
@@ -74,6 +75,8 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
   const [error, setError] = useState("");
   const [detalle, setDetalle] = useState(null);
   const [configurar, setConfigurar] = useState(false);
+  const [enviando, setEnviando] = useState(false);
+  const [aviso, setAviso] = useState("");
   const puedeConfigurar =
     hasPermission("colaborador.editar") || hasPermission("sanidad_vegetal.colaboradores.editar") || hasPermission("asistencia.novedades.gestionar");
 
@@ -119,6 +122,30 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
   const items = useMemo(() => data?.items || [], [data]);
   const r = data?.resumen;
   const ra = data?.anterior?.resumen;
+
+  // Envía ya el informe del periodo elegido a los destinatarios de la configuración de asistencia (cada uno con sus fincas y oficinas).
+  async function enviar() {
+    if (!data) return;
+    const nombre = data.periodo.tipo === "mes" ? data.periodo.etiqueta : `la semana ${data.periodo.etiqueta}`;
+    if (!window.confirm(`¿Enviar por correo el informe de ${nombre} a los destinatarios de la configuración de asistencia?`)) return;
+    setEnviando(true);
+    setError("");
+    setAviso("");
+    try {
+      const qs = new URLSearchParams({ periodo, ...(periodo === "mes" ? { anio: String(anio), mes: String(mes) } : { semanaUuid }) });
+      const r = await apiFetch(`/asistencia/informe/enviar?${qs}`, { method: "POST" });
+      setAviso(
+        `Informe de ${nombre} enviado a ${r.enviados} de ${r.destinatarios} destinatario(s)` +
+          (r.sinColaboradores ? ` (${r.sinColaboradores} sin colaboradores en sus sitios)` : "") +
+          (r.fallidos ? `; ${r.fallidos} no se pudieron enviar` : "") +
+          ".",
+      );
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setEnviando(false);
+    }
+  }
 
   async function exportar() {
     if (!data) return;
@@ -264,6 +291,12 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
                 Días laborales
               </button>
             )}
+            {esAdministrador() && (
+              <button type="button" className="btn btn-sm btn-outline-primary rounded-1" onClick={enviar} disabled={!data || cargando || enviando} title="Enviar por correo a los destinatarios de la configuración de asistencia">
+                <FiSend className="me-1" />
+                {enviando ? "Enviando..." : "Enviar"}
+              </button>
+            )}
             <button type="button" className="btn btn-sm btn-outline-success rounded-1" onClick={exportar} disabled={!data || cargando}>
               <FiDownload className="me-1" />
               Excel
@@ -273,6 +306,7 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
       </div>
 
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
+      {aviso && <div className="alert alert-success py-2 small">{aviso}</div>}
       {cargando && <div className="text-secondary small py-3">Cargando informe...</div>}
 
       {data && !cargando && (
