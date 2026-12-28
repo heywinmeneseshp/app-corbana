@@ -26,6 +26,20 @@ const NOVEDAD = {
 };
 const SECCIONES = ["Resumen", "Horas", "Jornadas incompletas", "Ausentismo", "Novedades", "Calidad"];
 const num = (n, d = 1) => (n === null || n === undefined ? "—" : Number(n).toLocaleString("es-CO", { maximumFractionDigits: d }));
+// Fechas AAAA-MM-DD → texto legible agrupando días seguidos: «lun 21 a jue 24 dic, sáb 26 dic».
+const DIAS_TXT = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
+const MESES_TXT = ["ene", "feb", "mar", "abr", "may", "jun", "jul", "ago", "sep", "oct", "nov", "dic"];
+const fechasLegibles = (fechas) => {
+  const d = (f) => new Date(`${f}T12:00:00Z`);
+  const txt = (f, mes) => `${DIAS_TXT[d(f).getUTCDay()]} ${Number(f.slice(8, 10))}${mes ? ` ${MESES_TXT[Number(f.slice(5, 7)) - 1]}` : ""}`;
+  const grupos = [];
+  for (const f of [...fechas].sort()) {
+    const g = grupos[grupos.length - 1];
+    if (g && (d(f) - d(g.hasta)) / 86400000 === 1) g.hasta = f;
+    else grupos.push({ desde: f, hasta: f });
+  }
+  return grupos.map((g) => (g.desde === g.hasta ? txt(g.desde, true) : `${txt(g.desde, g.desde.slice(5, 7) !== g.hasta.slice(5, 7))} a ${txt(g.hasta, true)}`)).join(", ");
+};
 const fechaCorta = (f) => `${f.slice(8, 10)}/${f.slice(5, 7)}`;
 const DIA_SEMANA = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"];
 const diaDe = (f) => DIA_SEMANA[(new Date(`${f}T12:00:00Z`).getUTCDay() + 6) % 7];
@@ -185,12 +199,12 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
     hoja(
       "Jornadas incompletas",
       [...col, ["Incompletas", "n"], ["Fechas", "f", 50]],
-      items.filter((i) => i.incompletas).map((i) => ({ ...base(i), n: i.incompletas, f: i.fechasIncompletas.join(", ") })),
+      items.filter((i) => i.incompletas).map((i) => ({ ...base(i), n: i.incompletas, f: fechasLegibles(i.fechasIncompletas) })),
     );
     hoja(
       "Ausentismo",
       [...col, ["Días a trabajar", "p"], ["Días trabajados", "t"], ["Ausencias injustificadas", "a", 22], ["% ausentismo", "pa"], ["Días seguidos (máx.)", "r", 18], ["Fechas", "f", 60]],
-      items.filter((i) => i.marcaAsistencia).map((i) => ({ ...base(i), p: i.esperados, t: i.diasTrabajadosProgramados, a: i.injustificados, pa: i.pctAusentismo, r: i.rachaMaxima, f: i.fechasInjustificadas.join(", ") })),
+      items.filter((i) => i.marcaAsistencia).map((i) => ({ ...base(i), p: i.esperados, t: i.diasTrabajadosProgramados, a: i.injustificados, pa: i.pctAusentismo, r: i.rachaMaxima, f: fechasLegibles(i.fechasInjustificadas) })),
     );
     hoja(
       "Novedades",
@@ -394,7 +408,7 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
                   <tr key={i.colaborador.uuid} {...filaClic(i)}>
                     <Colab i={i} />
                     <td className="text-center fw-semibold text-warning">{i.incompletas}</td>
-                    <td className="text-center">{i.fechasIncompletas.map(fechaCorta).join(", ")}</td>
+                    <td className="small">{fechasLegibles(i.fechasIncompletas)}</td>
                   </tr>
                 ),
                 "Ninguna jornada incompleta en el periodo.",
@@ -412,8 +426,8 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
                     <td className={`text-center fw-semibold ${i.injustificados ? "text-danger" : "text-success"}`}>{i.injustificados}</td>
                     <td className="text-center">{num(i.pctAusentismo)} %</td>
                     <td className="text-center">{i.rachaMaxima || "—"}</td>
-                    <td className="text-center" style={{ maxWidth: 280 }}>
-                      {i.fechasInjustificadas.map(fechaCorta).join(", ")}
+                    <td className="small" style={{ maxWidth: 280 }}>
+                      {fechasLegibles(i.fechasInjustificadas)}
                     </td>
                   </tr>
                 ),
