@@ -124,6 +124,9 @@ export default function IndicadoresEvaluaciones() {
   const [loteUuid, setLoteUuid] = useState("");
   const [anio, setAnio] = useState(new Date().getFullYear());
   const [semanaUuid, setSemanaUuid] = useState("");
+  // Período del tablero: una semana o un mes completo (las semanas cuyo jueves cae en el mes).
+  const [periodo, setPeriodo] = useState("semana");
+  const [mes, setMes] = useState(new Date().getMonth() + 1);
   const [data, setData] = useState(null);
   const [emisionModal, setEmisionModal] = useState(false);
   const [loading, setLoading] = useState(true);
@@ -151,11 +154,11 @@ export default function IndicadoresEvaluaciones() {
   }, [anio]);
 
   useEffect(() => {
-    if (!semanaUuid) return;
+    if (periodo === "semana" && !semanaUuid) return;
     let cancelado = false;
     setLoading(true);
     setError("");
-    const params = new URLSearchParams({ semanaUuid });
+    const params = periodo === "mes" ? new URLSearchParams({ anio: String(anio), mes: String(mes) }) : new URLSearchParams({ semanaUuid });
     if (fincaUuid) params.set("fincaUuid", fincaUuid);
     if (usuarioUuid) params.set("usuarioUuid", usuarioUuid);
     if (loteUuid) params.set("loteUuid", loteUuid);
@@ -173,21 +176,30 @@ export default function IndicadoresEvaluaciones() {
     return () => {
       cancelado = true;
     };
-  }, [semanaUuid, fincaUuid, usuarioUuid, loteUuid]);
+  }, [periodo, anio, mes, semanaUuid, fincaUuid, usuarioUuid, loteUuid]);
 
   useEffect(() => {
     setRuta([]);
     setLoteUuid("");
     setEdadModal(null);
-  }, [semanaUuid, usuarioUuid]);
+  }, [periodo, mes, semanaUuid, usuarioUuid]);
 
   const fincaNombre = fincas.find((f) => f.uuid === fincaUuid)?.nombre;
   const usuarioNombre = data?.evaluadores?.find((u) => u.uuid === usuarioUuid);
   const usuarioNombreCompleto = usuarioNombre
     ? `${usuarioNombre.nombre || ""} ${usuarioNombre.apellido || ""}`.trim() || usuarioNombre.usuario
     : "";
-  const semanaSeleccionada = semanas.find((s) => s.uuid === semanaUuid);
+  const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+  const esMes = periodo === "mes";
+  // En vista mensual, la semana de referencia (gráficas «hasta la semana» y mapa) es la última semana del mes.
+  const semanasDelMes = semanas.filter((s) => {
+    const d = new Date(`${s.fechaInicio}T00:00:00`);
+    d.setDate(d.getDate() + 3);
+    return d.getFullYear() === anio && d.getMonth() + 1 === mes;
+  });
+  const semanaSeleccionada = esMes ? semanasDelMes[semanasDelMes.length - 1] : semanas.find((s) => s.uuid === semanaUuid);
   const semanaNombre = semanaSeleccionada?.codigo || "";
+  const listo = esMes || !!semanaUuid;
   const loteActivo = (data?.porFinca || [])
     .flatMap((f) => f.lotes || [])
     .find((l) => l.uuid === loteUuid);
@@ -261,7 +273,7 @@ export default function IndicadoresEvaluaciones() {
             <h2 className="h6 fw-bold mb-0" style={{ color: "#0f172a" }}>
               Indicadores de Evaluaciones
             </h2>
-            <p className="text-secondary small mb-0">Promedios y conteos de la semana seleccionada</p>
+            <p className="text-secondary small mb-0">Promedios y conteos {esMes ? "del mes" : "de la semana"} seleccionad{esMes ? "o" : "a"}</p>
           </div>
         </div>
         <div className="d-flex flex-wrap gap-2 align-items-end">
@@ -276,16 +288,46 @@ export default function IndicadoresEvaluaciones() {
             />
           </div>
           <div>
-            <label className="form-label small fw-medium text-secondary mb-1">Semana</label>
-            <SemanaAutocomplete
-              semanas={semanas}
-              value={semanaUuid}
-              onChange={setSemanaUuid}
-              placeholder="Busca una semana"
-              width={150}
-              limit={50}
-            />
+            <label className="form-label small fw-medium text-secondary mb-1">Ver por</label>
+            <select
+              className="form-select form-select-sm rounded-3 shadow-sm"
+              style={{ width: 110, borderColor: "#e2e8f0" }}
+              value={periodo}
+              onChange={(e) => setPeriodo(e.target.value)}
+            >
+              <option value="semana">Semana</option>
+              <option value="mes">Mes</option>
+            </select>
           </div>
+          {esMes ? (
+            <div>
+              <label className="form-label small fw-medium text-secondary mb-1">Mes</label>
+              <select
+                className="form-select form-select-sm rounded-3 shadow-sm"
+                style={{ width: 150, borderColor: "#e2e8f0" }}
+                value={mes}
+                onChange={(e) => setMes(Number(e.target.value))}
+              >
+                {MESES.map((m, i) => (
+                  <option key={m} value={i + 1}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            </div>
+          ) : (
+            <div>
+              <label className="form-label small fw-medium text-secondary mb-1">Semana</label>
+              <SemanaAutocomplete
+                semanas={semanas}
+                value={semanaUuid}
+                onChange={setSemanaUuid}
+                placeholder="Busca una semana"
+                width={150}
+                limit={50}
+              />
+            </div>
+          )}
           {[
             {
               label: "Finca",
@@ -342,17 +384,19 @@ export default function IndicadoresEvaluaciones() {
         </div>
       )}
 
-      {!loading && !error && !semanaUuid && (
+      {!loading && !error && !listo && (
         <p className="text-secondary small py-5 text-center mb-0">Selecciona una semana para ver los indicadores.</p>
       )}
 
-      {!loading && !error && semanaUuid && resumen && (
+      {!loading && !error && listo && resumen && (
         <>
           {/* Filtro activo en migas */}
           <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
             <span className="badge rounded-pill border bg-light text-dark px-3 py-2 fw-medium">
               <FiBarChart2 className="me-1" style={{ marginTop: -2 }} />
-              Semana {semanaNombre}
+              {esMes
+                ? `${MESES[mes - 1]} ${anio}${data?.mes?.semanas?.length ? ` · ${data.mes.semanas[0]} a ${data.mes.semanas[data.mes.semanas.length - 1]}` : ""}`
+                : `Semana ${semanaNombre}`}
             </span>
             {fincaNombre && (
               <span className="badge rounded-pill border bg-light text-dark px-3 py-2 fw-medium">
@@ -464,7 +508,7 @@ export default function IndicadoresEvaluaciones() {
                 etiqueta="Precipitación"
                 valor={data.precipitacion != null ? data.precipitacion.toFixed(1) : "—"}
                 unidad="mm"
-                n={data.precipitacion != null ? "semana" : "—"}
+                n={data.precipitacion != null ? (esMes ? "mes" : "semana") : "—"}
                 estilo={ESTILO_LLUVIA}
               />
             </div>
@@ -585,7 +629,7 @@ export default function IndicadoresEvaluaciones() {
                     {resumen.promedios.hojasPorEdad.length === 0 && (
                       <tr>
                         <td colSpan={5} className="text-center text-secondary py-4">
-                          Sin conteos de hojas en esta semana.
+                          Sin conteos de hojas en {esMes ? "este mes" : "esta semana"}.
                         </td>
                       </tr>
                     )}
@@ -625,7 +669,7 @@ export default function IndicadoresEvaluaciones() {
         <MapaEvaluacionesModal
           fincaUuid={mapaFinca.uuid}
           fincaNombre={mapaFinca.nombre}
-          semanaUuid={semanaUuid}
+          semanaUuid={semanaSeleccionada?.uuid || semanaUuid}
           semanaCodigo={semanaNombre}
           usuarioUuid={usuarioUuid}
           loteUuid={loteUuid}
