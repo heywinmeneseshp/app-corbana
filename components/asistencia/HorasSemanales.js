@@ -1,7 +1,8 @@
 "use client";
 
 import { Fragment, useEffect, useMemo, useState } from "react";
-import { FiChevronDown, FiChevronRight, FiDownload, FiSettings } from "react-icons/fi";
+import { FiAlertCircle, FiCheckCircle, FiChevronDown, FiChevronRight, FiClock, FiCoffee, FiDownload, FiMapPin, FiNavigation, FiSearch, FiSettings } from "react-icons/fi";
+import { CLASE_TABLA, ESTILO_TABLA, Etiqueta, PanelFiltros, Persona, Tarjeta as Caja } from "./ui";
 import { apiFetch } from "@/lib/api";
 import { getCurrentUser } from "@/lib/auth";
 import { SelectorUbicacion, aParametros } from "./ubicaciones";
@@ -41,17 +42,19 @@ function calcular(x, semanas, hoy) {
   };
 }
 
-function Tarjeta({ titulo, valor, detalle, color, ayuda }) {
+function Tarjeta({ titulo, valor, detalle, color, ayuda, icono: Icono }) {
+  const c = color || "#334155";
   return (
-    <div className="card border-0 rounded-3 h-100" style={{ boxShadow: "0 1px 3px rgba(0,0,0,.06)", borderLeft: `4px solid ${color || "#cbd5e1"}` }} title={ayuda}>
-      <div className="card-body py-2 px-3">
-        <div className="text-secondary" style={{ fontSize: "0.7rem", textTransform: "uppercase", letterSpacing: "0.03em" }}>
-          {titulo}
-        </div>
-        <div className="fw-bold" style={{ fontSize: "1.35rem", color: color || undefined }}>
-          {valor}
-        </div>
-        {detalle && <div className="text-secondary" style={{ fontSize: "0.72rem" }}>{detalle}</div>}
+    <div className="h-100 bg-white rounded-4 p-3 d-flex align-items-start gap-3" style={{ border: "1px solid #e2e8f0" }} title={ayuda}>
+      {Icono && (
+        <span className="rounded-3 d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 40, height: 40, background: `${c}1a`, color: c }}>
+          <Icono size={19} />
+        </span>
+      )}
+      <div style={{ minWidth: 0 }}>
+        <div className="text-secondary" style={{ fontSize: "0.75rem" }}>{titulo}</div>
+        <div className="fw-bold lh-sm" style={{ fontSize: "1.35rem", color: c }}>{valor}</div>
+        {detalle && <div className="text-secondary" style={{ fontSize: "0.7rem" }}>{detalle}</div>}
       </div>
     </div>
   );
@@ -233,53 +236,53 @@ export default function HorasSemanales({ fincas, lugares = [], veTodo = true, mo
   const cols = 9;
   return (
     <>
-      <div className="card border-0 rounded-2 mb-3" style={{ boxShadow: "0 1px 3px rgba(0,0,0,.06)" }}>
-        <div className="card-body p-3">
-          <div className="row g-2 align-items-end">
-            <div className="col-6 col-md">
-              <label className="form-label small fw-medium">Ubicación</label>
-              <SelectorUbicacion fincas={fincas} lugares={lugares} value={filtros.ubicacion} onChange={(v) => cambiar("ubicacion", v)} />
-            </div>
-            {veTodo && (
-              <div className="col-6 col-md">
-                <label className="form-label small fw-medium">Colaborador</label>
-                <input type="search" className="form-control form-control-sm rounded-3" placeholder="Nombre o identificación" value={filtros.search} onChange={(e) => cambiar("search", e.target.value)} />
-              </div>
-            )}
-            <div className="col-6 col-md">
-              <label className="form-label small fw-medium">Desde</label>
-              <input type="date" className="form-control form-control-sm rounded-3" value={filtros.desde} onChange={(e) => cambiar("desde", e.target.value)} />
-            </div>
-            <div className="col-6 col-md">
-              <label className="form-label small fw-medium">Hasta</label>
-              <input type="date" className="form-control form-control-sm rounded-3" value={filtros.hasta} onChange={(e) => cambiar("hasta", e.target.value)} />
-            </div>
-            <div className="col-12 col-md-auto d-flex gap-2">
-              <button type="button" className="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-2" disabled={!items.length} onClick={exportar}>
-                <FiDownload /> Excel
-              </button>
+      <PanelFiltros>
+        {veTodo && (
+          <div className="col-12 col-md-3">
+            <label className="form-label small fw-medium mb-1">Colaborador</label>
+            <div className="position-relative">
+              <FiSearch className="position-absolute text-secondary" style={{ left: 9, top: 8 }} size={13} />
+              <input type="search" className="form-control form-control-sm rounded-3 ps-4" placeholder="Nombre o identificación" value={filtros.search} onChange={(e) => cambiar("search", e.target.value)} />
             </div>
           </div>
-          <div className="small text-secondary mt-2">
-            El rango se ajusta a semanas completas. Solo se promedian las semanas terminadas, con horas y <strong>sin novedades</strong> (vacaciones, incapacidades, permisos…); las demás se cuentan aparte. Total = sitio + tránsito.
-          </div>
+        )}
+        <div className="col-6 col-md">
+          <label className="form-label small fw-medium mb-1">Finca u oficina</label>
+          <SelectorUbicacion fincas={fincas} lugares={lugares} value={filtros.ubicacion} onChange={(v) => cambiar("ubicacion", v)} />
         </div>
-      </div>
+        <div className="col-6 col-md">
+          <label className="form-label small fw-medium mb-1">Desde</label>
+          <input type="date" className="form-control form-control-sm rounded-3" value={filtros.desde} onChange={(e) => cambiar("desde", e.target.value)} />
+        </div>
+        <div className="col-6 col-md">
+          <label className="form-label small fw-medium mb-1">Hasta</label>
+          <input type="date" className="form-control form-control-sm rounded-3" value={filtros.hasta} onChange={(e) => cambiar("hasta", e.target.value)} />
+        </div>
+        <div className="col-6 col-md-auto d-flex justify-content-end">
+          <button type="button" className="btn btn-outline-success btn-sm rounded-1 d-flex align-items-center gap-2" disabled={!items.length} onClick={exportar}>
+            <FiDownload /> Excel
+          </button>
+        </div>
+        <div className="col-12 small text-secondary">
+          El rango se ajusta a semanas completas. Solo se promedian las semanas terminadas, con horas y <strong>sin novedades</strong> (vacaciones, incapacidades, permisos…). Total = sitio + tránsito.
+        </div>
+      </PanelFiltros>
 
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
 
       <div className="row g-2 mb-3">
         <div className="col-6 col-lg">
-          <Tarjeta titulo="Promedio total / semana" valor={hh(resumen.promTotal)} color={colorTotal(resumen.promTotal)} detalle={`Sitio + tránsito · ${resumen.colaboradores} colaboradores`} ayuda="Promedio de los promedios de cada colaborador" />
+          <Tarjeta icono={FiClock} titulo="Promedio total / semana" valor={hh(resumen.promTotal)} color={colorTotal(resumen.promTotal)} detalle={`Sitio + tránsito · ${resumen.colaboradores} colaboradores`} ayuda="Promedio de los promedios de cada colaborador" />
         </div>
         <div className="col-6 col-lg">
-          <Tarjeta titulo="En sitio / semana" valor={hh(resumen.promSitio)} color={COLOR_SITIO} detalle="Tiempo dentro de fincas y lugares" />
+          <Tarjeta icono={FiMapPin} titulo="En sitio / semana" valor={hh(resumen.promSitio)} color={COLOR_SITIO} detalle="Tiempo dentro de fincas y lugares" />
         </div>
         <div className="col-6 col-lg">
-          <Tarjeta titulo="En tránsito / semana" valor={hh(resumen.promTransito)} color={COLOR_TRANSITO} detalle="Entre la salida de un sitio y la entrada al siguiente" />
+          <Tarjeta icono={FiNavigation} titulo="En tránsito / semana" valor={hh(resumen.promTransito)} color={COLOR_TRANSITO} detalle="Entre la salida de un sitio y la entrada al siguiente" />
         </div>
         <div className="col-6 col-lg">
           <Tarjeta
+            icono={FiCheckCircle}
             titulo="Cumplen la meta"
             valor={`${resumen.cumplen} de ${resumen.colaboradores}`}
             color={resumen.colaboradores && resumen.cumplen === resumen.colaboradores ? COLOR_SITIO : "#334155"}
@@ -307,6 +310,7 @@ export default function HorasSemanales({ fincas, lugares = [], veTodo = true, mo
         </div>
         <div className="col-12 col-lg">
           <Tarjeta
+            icono={FiCoffee}
             titulo="Con novedades"
             valor={`${resumen.conNovedad} colab.`}
             color={COLOR_NOVEDAD}
@@ -319,20 +323,19 @@ export default function HorasSemanales({ fincas, lugares = [], veTodo = true, mo
         </div>
       </div>
 
-      <div className="card border-0 shadow-sm rounded-4 overflow-hidden">
+      <Caja titulo={`${filas.length} colaborador(es)`}>
         <div className="table-responsive">
-          <table className="table table-sm table-hover mb-0 align-middle" style={{ fontSize: "0.78rem" }}>
-            <thead className="table-light">
+          <table className={CLASE_TABLA} style={ESTILO_TABLA}>
+            <thead>
               <tr>
                 <th style={{ width: 28 }} />
-                <th className="fw-medium">Colaborador</th>
-                <th className="fw-medium">Cargo</th>
-                <th className="fw-medium text-center" style={{ color: COLOR_SITIO }}>Prom. sitio</th>
-                <th className="fw-medium text-center" style={{ color: COLOR_TRANSITO }}>Prom. tránsito</th>
-                <th className="fw-medium" style={{ minWidth: 170 }}>Prom. total vs meta ({metaHoras} h)</th>
-                <th className="fw-medium text-center" title="Semanas incluidas en el promedio">Semanas</th>
-                <th className="fw-medium text-center" title="Semanas excluidas por tener vacaciones, incapacidad, permiso…" style={{ color: COLOR_NOVEDAD }}>Con novedad</th>
-                <th className="fw-medium text-center" title="Jornadas sin entrada o sin salida: no suman horas">Incompletas</th>
+                <th colSpan={2}>Colaborador</th>
+                <th className="text-center" style={{ color: COLOR_SITIO }}>Prom. sitio</th>
+                <th className="text-center" style={{ color: COLOR_TRANSITO }}>Prom. tránsito</th>
+                <th  style={{ minWidth: 170 }}>Prom. total vs meta ({metaHoras} h)</th>
+                <th className="text-center" title="Semanas incluidas en el promedio">Semanas</th>
+                <th className="text-center" title="Semanas excluidas por tener vacaciones, incapacidad, permiso…" style={{ color: COLOR_NOVEDAD }}>Con novedad</th>
+                <th className="text-center" title="Jornadas sin entrada o sin salida: no suman horas">Incompletas</th>
               </tr>
             </thead>
             <tbody>
@@ -351,8 +354,9 @@ export default function HorasSemanales({ fincas, lugares = [], veTodo = true, mo
                     <Fragment key={x.colaborador.uuid}>
                       <tr style={{ cursor: "pointer" }} onClick={() => alternar(x.colaborador.uuid)}>
                         <td className="text-secondary">{abierto ? <FiChevronDown /> : <FiChevronRight />}</td>
-                        <td className="fw-medium text-nowrap">{x.colaborador.nombre}</td>
-                        <td className="text-secondary">{x.colaborador.cargo || "—"}</td>
+                        <td colSpan={2} style={{ maxWidth: 280 }}>
+                          <Persona nombre={x.colaborador.nombre} detalle={x.colaborador.cargo} />
+                        </td>
                         <td className="text-center">{hh(c.promSitio)}</td>
                         <td className="text-center" style={{ color: c.promTransito ? COLOR_TRANSITO : undefined }}>{hh(c.promTransito)}</td>
                         <td>
@@ -377,10 +381,10 @@ export default function HorasSemanales({ fincas, lugares = [], veTodo = true, mo
                             "—"
                           )}
                         </td>
-                        <td className="text-center" style={{ color: x.incompletas ? COLOR_NOVEDAD : undefined }}>{x.incompletas || "—"}</td>
+                        <td className="text-center">{x.incompletas ? <Etiqueta tono="ambar" icono={FiAlertCircle}>{x.incompletas}</Etiqueta> : <span className="text-secondary">—</span>}</td>
                       </tr>
                       {abierto && (
-                        <tr className="table-light">
+                        <tr style={{ background: "#f8fafc" }}>
                           <td />
                           <td colSpan={cols - 1} className="py-2">
                             <table className="table table-sm mb-0" style={{ fontSize: "0.74rem", maxWidth: 640 }}>
@@ -420,7 +424,7 @@ export default function HorasSemanales({ fincas, lugares = [], veTodo = true, mo
             </tbody>
           </table>
         </div>
-      </div>
+      </Caja>
     </>
   );
 }

@@ -1,7 +1,8 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useState } from "react";
-import { FiAlertCircle, FiAlertTriangle, FiChevronDown, FiChevronRight, FiDownload } from "react-icons/fi";
+import { FiAlertCircle, FiAlertTriangle, FiCalendar, FiChevronDown, FiChevronRight, FiDownload, FiLogIn, FiLogOut, FiMapPin, FiNavigation, FiSearch } from "react-icons/fi";
+import { CLASE_TABLA, Cargando, ESTILO_TABLA, Etiqueta, Paginacion, PanelFiltros, Persona, Tarjeta, Vacio } from "./ui";
 import { apiFetch } from "@/lib/api";
 import { EtiquetaLugar, SelectorUbicacion, aParametros } from "./ubicaciones";
 import MapaUbicacionModal from "./MapaUbicacionModal";
@@ -22,9 +23,9 @@ export const duracion = (min) => {
 
 
 const ESTADO = {
-  SIN_SALIDA: { texto: "Sin salida", estilo: { backgroundColor: "#fef3c7", color: "#b45309" } },
-  SIN_ENTRADA: { texto: "Sin entrada", estilo: { backgroundColor: "#fef3c7", color: "#b45309" } },
-  EN_CURSO: { texto: "En curso", estilo: { backgroundColor: "#dbeafe", color: "#1d4ed8" } },
+  SIN_SALIDA: { texto: "Sin salida", tono: "ambar" },
+  SIN_ENTRADA: { texto: "Sin entrada", tono: "ambar" },
+  EN_CURSO: { texto: "En curso", tono: "azul" },
 };
 
 // Hora de una marcación: si tiene GPS es un botón que abre el mapa con el punto donde se marcó.
@@ -57,33 +58,66 @@ function HoraMapa({ iso, gps, titulo, detalle, ubicacion, onMapa }) {
   );
 }
 
+// Línea de tiempo del día (de 5 a. m. a 9 p. m., se amplía si hace falta): estancias en verde, tránsito en violeta y lo incompleto en ámbar.
+function LineaDia({ jornada }) {
+  const minDe = (iso) => {
+    const d = new Date(new Date(iso).getTime() - 5 * 3600000);
+    const base = new Date(`${jornada.fecha}T00:00:00Z`).getTime();
+    return (d.getTime() - base) / 60000;
+  };
+  const tramos = jornada.tramos || [];
+  const puntos = tramos.flatMap((t) => [t.entrada, t.salida]).filter(Boolean).map(minDe);
+  const ini = Math.min(5 * 60, ...puntos);
+  const fin = Math.max(21 * 60, ...puntos);
+  const pos = (m) => `${((m - ini) / (fin - ini)) * 100}%`;
+  const ancho = (a, b) => `${Math.max(1.2, ((b - a) / (fin - ini)) * 100)}%`;
+  return (
+    <div className="position-relative rounded-pill" style={{ height: 10, background: "#f1f5f9", minWidth: 160 }}>
+      {tramos.map((t, i) => {
+        const a = t.tipo === "ESTANCIA" ? t.entrada : t.salida;
+        const b = t.tipo === "ESTANCIA" ? t.salida : t.entrada;
+        if (!a && !b) return null;
+        const ma = a ? minDe(a) : minDe(b) - 20;
+        const mb = b ? minDe(b) : jornada.enCurso ? Math.min(fin, minDe(new Date().toISOString())) : ma + 20;
+        const color = t.tipo !== "ESTANCIA" ? "#a78bfa" : t.estado === "COMPLETA" ? "#22c55e" : t.estado === "EN_CURSO" ? "#60a5fa" : "#f59e0b";
+        return (
+          <span
+            key={i}
+            className="position-absolute rounded-pill"
+            style={{ left: pos(ma), width: ancho(ma, mb), top: 0, bottom: 0, background: color }}
+            title={t.tipo === "ESTANCIA" ? `${t.finca.nombre}: ${hora(t.entrada)} – ${hora(t.salida)}` : `Tránsito ${t.desde.nombre} → ${t.hasta.nombre}`}
+          />
+        );
+      })}
+    </div>
+  );
+}
+
 function Tramos({ tramos, colaborador, onMapa }) {
   return (
-    <div className="d-flex flex-column gap-1 py-1">
+    <div className="d-flex flex-column py-1 ps-2" style={{ borderLeft: "2px solid #e2e8f0" }}>
       {tramos.map((t, i) =>
         t.tipo === "ESTANCIA" ? (
-          <div key={i} className="d-flex align-items-center gap-2 flex-wrap">
-            <span className="rounded-circle flex-shrink-0" style={{ width: 9, height: 9, backgroundColor: t.estado === "COMPLETA" ? "#16a34a" : "#f59e0b" }} />
+          <div key={i} className="d-flex align-items-center gap-2 flex-wrap py-1 position-relative">
+            <span className="rounded-circle flex-shrink-0 position-absolute" style={{ left: -14, width: 10, height: 10, border: "2px solid #fff", backgroundColor: t.estado === "COMPLETA" ? "#16a34a" : t.estado === "EN_CURSO" ? "#3b82f6" : "#f59e0b" }} />
+            <FiMapPin size={13} className="text-secondary" />
             <span className="fw-semibold">{t.finca.nombre}</span>
             {t.finca.tipo && t.finca.tipo !== "FINCA" && <EtiquetaLugar tipo={t.finca.tipo} />}
-            <span className="text-secondary">
-              <HoraMapa iso={t.entrada} gps={t.entradaGps} ubicacion={t.finca} titulo={`Entrada · ${t.finca.nombre}`} detalle={`${colaborador} · ${hora(t.entrada)}`} onMapa={onMapa} /> –{" "}
+            <span className="text-secondary d-inline-flex align-items-center gap-1">
+              <FiLogIn size={12} />
+              <HoraMapa iso={t.entrada} gps={t.entradaGps} ubicacion={t.finca} titulo={`Entrada · ${t.finca.nombre}`} detalle={`${colaborador} · ${hora(t.entrada)}`} onMapa={onMapa} />
+              <span className="mx-1">→</span>
+              <FiLogOut size={12} />
               <HoraMapa iso={t.salida} gps={t.salidaGps} ubicacion={t.finca} titulo={`Salida · ${t.finca.nombre}`} detalle={`${colaborador} · ${hora(t.salida)}`} onMapa={onMapa} />
             </span>
-            {t.minutos !== null && <span className="fw-medium">· {duracion(t.minutos)}</span>}
-            {ESTADO[t.estado] && (
-              <span className="badge rounded-pill" style={ESTADO[t.estado].estilo}>
-                {ESTADO[t.estado].texto}
-              </span>
-            )}
+            {t.minutos !== null && <span className="fw-semibold" style={{ color: "#0f172a" }}>{duracion(t.minutos)}</span>}
+            {ESTADO[t.estado] && <Etiqueta tono={ESTADO[t.estado].tono}>{ESTADO[t.estado].texto}</Etiqueta>}
           </div>
         ) : (
-          <div key={i} className="d-flex align-items-center gap-2 text-secondary ps-1" style={{ fontStyle: "italic" }}>
-            <span style={{ width: 9, textAlign: "center" }}>↓</span>
+          <div key={i} className="d-flex align-items-center gap-2 py-1 small" style={{ color: "#7c3aed" }}>
+            <FiNavigation size={12} />
             {t.mismaFinca ? <span>Salió y volvió a {t.desde.nombre}</span> : <span>Tránsito {t.desde.nombre} → {t.hasta.nombre}</span>}
-            <span className="fw-medium" style={{ color: t.mismaFinca ? undefined : "#7c3aed" }}>
-              · {duracion(t.minutos)}
-            </span>
+            <span className="fw-semibold">· {duracion(t.minutos)}</span>
           </div>
         ),
       )}
@@ -208,72 +242,79 @@ export default function JornadasAsistencia({ fincas, lugares = [], veTodo = true
   }
 
   const { items, meta } = datos;
+  const filtrosActivos = Boolean(filtros.ubicacion || filtros.search || filtros.alerta);
 
   return (
     <>
-      <div className="card border-0 shadow-sm rounded-4 p-3 mb-3">
-        <div className="row g-2 align-items-end">
-          <div className="col-6 col-md-2">
-            <label className="form-label small fw-medium">Ubicación</label>
-            <SelectorUbicacion fincas={fincas} lugares={lugares} value={filtros.ubicacion} onChange={(v) => cambiar("ubicacion", v)} />
-          </div>
-          {veTodo && (
-            <div className="col-6 col-md-3">
-              <label className="form-label small fw-medium">Colaborador</label>
-              <input
-                type="search"
-                className="form-control form-control-sm rounded-3"
-                placeholder="Todos (nombre, apellido o identificación)"
-                value={filtros.search}
-                onChange={(e) => cambiar("search", e.target.value)}
-              />
+      <PanelFiltros hayFiltros={filtrosActivos} onLimpiar={() => setFiltros((f) => ({ ...f, ubicacion: "", search: "", alerta: "" }))}>
+        {veTodo && (
+          <div className="col-12 col-md-3">
+            <label className="form-label small fw-medium mb-1">Colaborador</label>
+            <div className="position-relative">
+              <FiSearch className="position-absolute text-secondary" style={{ left: 9, top: 8 }} size={13} />
+              <input type="search" className="form-control form-control-sm rounded-3 ps-4" placeholder="Nombre o identificación" value={filtros.search} onChange={(e) => cambiar("search", e.target.value)} />
             </div>
-          )}
-          <div className="col-6 col-md-2">
-            <label className="form-label small fw-medium">Alerta</label>
-            <select className="form-select form-select-sm rounded-3" value={filtros.alerta} onChange={(e) => cambiar("alerta", e.target.value)}>
-              <option value="">Todas</option>
-              <option value="FUERA">Fuera del área</option>
-              <option value="SIN_GPS">Sin GPS</option>
-            </select>
           </div>
-          <div className="col-6 col-md-2">
-            <label className="form-label small fw-medium">Desde</label>
-            <input type="date" className="form-control form-control-sm rounded-3" value={filtros.desde} onChange={(e) => cambiar("desde", e.target.value)} />
-          </div>
-          <div className="col-6 col-md-2">
-            <label className="form-label small fw-medium">Hasta</label>
-            <input type="date" className="form-control form-control-sm rounded-3" value={filtros.hasta} onChange={(e) => cambiar("hasta", e.target.value)} />
-          </div>
-          <div className="col-6 col-md-1 d-flex justify-content-end">
-            <button type="button" className="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-2" disabled={exportando || !items.length} onClick={exportar}>
-              <FiDownload /> {exportando ? "Generando..." : "Excel"}
-            </button>
-          </div>
+        )}
+        <div className="col-6 col-md">
+          <label className="form-label small fw-medium mb-1">Finca u oficina</label>
+          <SelectorUbicacion fincas={fincas} lugares={lugares} value={filtros.ubicacion} onChange={(v) => cambiar("ubicacion", v)} />
         </div>
-      </div>
+        <div className="col-6 col-md">
+          <label className="form-label small fw-medium mb-1">Alerta</label>
+          <select className="form-select form-select-sm rounded-3" value={filtros.alerta} onChange={(e) => cambiar("alerta", e.target.value)}>
+            <option value="">Todas</option>
+            <option value="FUERA">Fuera del perímetro</option>
+            <option value="SIN_GPS">Sin GPS</option>
+          </select>
+        </div>
+        <div className="col-6 col-md">
+          <label className="form-label small fw-medium mb-1">Desde</label>
+          <input type="date" className="form-control form-control-sm rounded-3" value={filtros.desde} onChange={(e) => cambiar("desde", e.target.value)} />
+        </div>
+        <div className="col-6 col-md">
+          <label className="form-label small fw-medium mb-1">Hasta</label>
+          <input type="date" className="form-control form-control-sm rounded-3" value={filtros.hasta} onChange={(e) => cambiar("hasta", e.target.value)} />
+        </div>
+        <div className="col-12 col-md-auto d-flex justify-content-end">
+          <button type="button" className="btn btn-outline-success btn-sm rounded-1 d-flex align-items-center gap-2" disabled={exportando || !items.length} onClick={exportar}>
+            <FiDownload /> {exportando ? "Generando..." : "Excel"}
+          </button>
+        </div>
+      </PanelFiltros>
 
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
 
-      {cargando ? (
-        <p className="text-secondary">Cargando...</p>
-      ) : items.length === 0 ? (
-        <p className="text-secondary">No hay jornadas para estos filtros.</p>
-      ) : (
-        <div className="card border-0 shadow-sm rounded-4 overflow-hidden">
+      <Tarjeta
+        titulo={meta ? `${meta.total} jornada(s)` : "Jornadas"}
+        acciones={
+          <div className="d-flex align-items-center gap-3 text-secondary" style={{ fontSize: "0.7rem" }}>
+            {[["#22c55e", "En el sitio"], ["#a78bfa", "Tránsito"], ["#f59e0b", "Incompleta"], ["#60a5fa", "En curso"]].map(([c, t]) => (
+              <span key={t} className="d-inline-flex align-items-center gap-1">
+                <span className="rounded-pill" style={{ width: 14, height: 6, background: c }} />
+                {t}
+              </span>
+            ))}
+          </div>
+        }
+      >
+        {cargando ? (
+          <Cargando texto="Cargando jornadas..." />
+        ) : items.length === 0 ? (
+          <Vacio icono={FiCalendar} texto="No hay jornadas para estos filtros." />
+        ) : (
           <div className="table-responsive">
-            <table className="table table-hover mb-0 align-middle" style={{ fontSize: "0.78rem" }}>
-              <thead className="table-light">
+            <table className={CLASE_TABLA} style={ESTILO_TABLA}>
+              <thead>
                 <tr>
                   <th style={{ width: 28 }} />
-                  <th className="fw-medium text-start">Colaborador</th>
-                  <th className="fw-medium text-center">Cargo</th>
-                  <th className="fw-medium text-center">Fecha</th>
-                  <th className="fw-medium text-center">Entrada</th>
-                  <th className="fw-medium text-center">Salida</th>
-                  <th className="fw-medium text-center">Tiempo en lugares</th>
-                  <th className="fw-medium text-center">Tránsito</th>
-                  <th className="fw-medium text-center">Lugares</th>
+                  <th>Colaborador</th>
+                  <th>Fecha</th>
+                  <th>Entrada</th>
+                  <th>Salida</th>
+                  <th style={{ minWidth: 180 }}>Día</th>
+                  <th className="text-end">En sitio</th>
+                  <th className="text-end pe-3">Tránsito</th>
                 </tr>
               </thead>
               <tbody>
@@ -282,45 +323,34 @@ export default function JornadasAsistencia({ fincas, lugares = [], veTodo = true
                   const abierta = abiertas.has(clave);
                   return (
                     <Fragment key={clave}>
-                      <tr role="button" onClick={() => alternar(clave)}>
+                      <tr role="button" onClick={() => alternar(clave)} style={abierta ? { background: "#f8fafc" } : undefined}>
                         <td className="text-secondary text-center">{abierta ? <FiChevronDown /> : <FiChevronRight />}</td>
-                        <td className="fw-medium">
-                          {j.colaborador.nombre}
-                          {j.enCurso && (
-                            <span className="badge rounded-pill ms-2" style={ESTADO.EN_CURSO.estilo}>
-                              En curso
-                            </span>
-                          )}
-                          {j.novedad && (
-                            <span className="ms-2">
-                              <EtiquetaNovedad tipo={j.novedad} />
-                            </span>
-                          )}
-                          {j.incompleta && !j.novedad && (
-                            <span className="badge rounded-pill ms-2" style={ESTADO.SIN_SALIDA.estilo} title="Falta una entrada o una salida">
-                              Incompleta
-                            </span>
-                          )}
+                        <td style={{ maxWidth: 280 }}>
+                          <div className="d-flex align-items-center gap-2 flex-wrap">
+                            <Persona nombre={j.colaborador.nombre} detalle={j.colaborador.cargo} />
+                            {j.enCurso && <Etiqueta tono="azul">En curso</Etiqueta>}
+                            {j.novedad && <EtiquetaNovedad tipo={j.novedad} />}
+                            {j.incompleta && !j.novedad && !j.enCurso && <Etiqueta tono="ambar" icono={FiAlertCircle} title="Falta una entrada o una salida">Incompleta</Etiqueta>}
+                          </div>
                         </td>
-                        <td className="text-center text-secondary">{j.colaborador.cargo || "—"}</td>
-                        <td className="text-center text-nowrap">{fechaCorta(j.fecha)}</td>
-                        <td className="text-center text-nowrap">
+                        <td className="text-nowrap text-capitalize">{fechaCorta(j.fecha)}</td>
+                        <td className="text-nowrap">
                           <HoraMapa iso={j.primeraEntrada} gps={j.primeraEntradaGps} ubicacion={j.primeraEntradaLugar} titulo={`Entrada · ${j.primeraEntradaLugar?.nombre || ""}`} detalle={`${j.colaborador.nombre} · ${fechaCorta(j.fecha)} ${hora(j.primeraEntrada)}`} onMapa={setMapa} />
                         </td>
-                        <td className="text-center text-nowrap">
+                        <td className="text-nowrap">
                           <HoraMapa iso={j.ultimaSalida} gps={j.ultimaSalidaGps} ubicacion={j.ultimaSalidaLugar} titulo={`Salida · ${j.ultimaSalidaLugar?.nombre || ""}`} detalle={`${j.colaborador.nombre} · ${fechaCorta(j.fecha)} ${hora(j.ultimaSalida)}`} onMapa={setMapa} />
                         </td>
-                        <td className="text-center text-nowrap fw-semibold">{duracion(j.minutosEnFincas)}</td>
-                        <td className="text-center text-nowrap" style={{ color: j.minutosTransito ? "#7c3aed" : undefined }}>
+                        <td>{j.tramos?.length ? <LineaDia jornada={j} /> : <span className="text-secondary">—</span>}</td>
+                        <td className="text-end text-nowrap fw-semibold" style={{ color: "#0f172a" }}>{j.minutosEnFincas ? duracion(j.minutosEnFincas) : "—"}</td>
+                        <td className="text-end text-nowrap pe-3" style={{ color: j.minutosTransito ? "#7c3aed" : "#94a3b8" }}>
                           {j.minutosTransito ? duracion(j.minutosTransito) : "—"}
                         </td>
-                        <td className="text-center">{j.lugares}</td>
                       </tr>
                       {abierta && (
-                        <tr>
+                        <tr style={{ background: "#f8fafc" }}>
                           <td />
-                          <td colSpan={8} className="bg-light">
-                            <Tramos tramos={j.tramos} colaborador={j.colaborador.nombre} onMapa={setMapa} />
+                          <td colSpan={7} className="pb-3">
+                            {j.tramos?.length ? <Tramos tramos={j.tramos} colaborador={j.colaborador.nombre} onMapa={setMapa} /> : <span className="text-secondary small">Sin marcaciones este día.</span>}
                             {j.minutosFuera > 0 && <div className="small text-secondary mt-1">Fuera del lugar (salió y volvió): {duracion(j.minutosFuera)}</div>}
                           </td>
                         </tr>
@@ -331,22 +361,9 @@ export default function JornadasAsistencia({ fincas, lugares = [], veTodo = true
               </tbody>
             </table>
           </div>
-        </div>
-      )}
-
-      {meta && meta.totalPages > 1 && (
-        <div className="d-flex justify-content-center align-items-center gap-3 mt-3 small">
-          <button type="button" className="btn btn-sm btn-outline-secondary" disabled={pagina <= 1} onClick={() => (setCargando(true), setPagina((p) => p - 1))}>
-            Anterior
-          </button>
-          <span>
-            Página {meta.page} de {meta.totalPages}
-          </span>
-          <button type="button" className="btn btn-sm btn-outline-secondary" disabled={pagina >= meta.totalPages} onClick={() => (setCargando(true), setPagina((p) => p + 1))}>
-            Siguiente
-          </button>
-        </div>
-      )}
+        )}
+        <Paginacion meta={meta} pagina={pagina} setPagina={(f) => (setCargando(true), setPagina(f))} />
+      </Tarjeta>
       {mapa && <MapaUbicacionModal punto={mapa} onClose={() => setMapa(null)} />}
     </>
   );

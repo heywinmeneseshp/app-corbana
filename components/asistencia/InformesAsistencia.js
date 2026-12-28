@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FiAlertTriangle, FiCalendar, FiDownload, FiSend } from "react-icons/fi";
+import { FiAlertCircle, FiAlertTriangle, FiCalendar, FiCheckCircle, FiClock, FiCoffee, FiDownload, FiMapPin, FiPieChart, FiSearch, FiSend, FiTrendingUp, FiUserX } from "react-icons/fi";
+import { CLASE_TABLA, Cargando, ESTILO_TABLA, Pestanas, PanelFiltros, Persona } from "./ui";
 import { esAdministrador } from "@/lib/laborEstados";
 import { apiFetch } from "@/lib/api";
 import { hasPermission } from "@/lib/auth";
@@ -59,15 +60,22 @@ function Variacion({ actual, anterior, inverso, sufijo = "" }) {
   );
 }
 
-function Tarjeta({ titulo, valor, detalle, color = "#0f172a", children }) {
+function Tarjeta({ titulo, valor, detalle, color = "#0f172a", icono: Icono, children }) {
   return (
-    <div className="col-6 col-md-4 col-xl">
-      <div className="border rounded-3 p-2 h-100 bg-white">
-        <div className="text-secondary small">{titulo}</div>
-        <div className="fw-bold fs-5" style={{ color }}>
+    <div className="col-6 col-md-4 col-xl-2">
+      <div className="bg-white rounded-4 p-3 h-100" style={{ border: "1px solid #e2e8f0" }}>
+        <div className="d-flex align-items-center gap-2 mb-1">
+          {Icono && (
+            <span className="rounded-3 d-flex align-items-center justify-content-center" style={{ width: 28, height: 28, background: `${color}1a`, color }}>
+              <Icono size={14} />
+            </span>
+          )}
+          <span className="text-secondary" style={{ fontSize: "0.72rem" }}>{titulo}</span>
+        </div>
+        <div className="fw-bold lh-sm" style={{ fontSize: "1.35rem", color }}>
           {valor}
         </div>
-        {detalle && <div className="text-secondary" style={{ fontSize: "0.75rem" }}>{detalle}</div>}
+        {detalle && <div className="text-secondary" style={{ fontSize: "0.7rem" }}>{detalle}</div>}
         {children}
       </div>
     </div>
@@ -227,20 +235,17 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
 
   const filaClic = (i) => ({ role: "button", style: { cursor: "pointer" }, onClick: () => setDetalle(i), title: "Ver el detalle día a día" });
   const Colab = ({ i }) => (
-    <td>
-      <div className="fw-semibold">{i.colaborador.nombre}</div>
-      <div className="text-secondary" style={{ fontSize: "0.72rem" }}>
-        {[i.colaborador.cargo, i.sitio].filter(Boolean).join(" · ")}
-      </div>
+    <td className="ps-3" style={{ maxWidth: 260 }}>
+      <Persona nombre={i.colaborador.nombre} detalle={[i.colaborador.cargo, i.sitio].filter(Boolean).join(" · ")} />
     </td>
   );
   const tabla = (cabeceras, filas, render, vacio = "Sin datos en el periodo.") => (
     <div className="table-responsive">
-      <table className="table table-sm table-hover align-middle mb-0 small">
-        <thead className="table-light">
+      <table className={CLASE_TABLA} style={ESTILO_TABLA}>
+        <thead>
           <tr>
             {cabeceras.map((c, k) => (
-              <th key={c} className={k ? "text-center" : ""}>
+              <th key={c} className={k ? "text-center" : "ps-3"}>
                 {c}
               </th>
             ))}
@@ -263,8 +268,7 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
 
   return (
     <div>
-      <div className="card border-0 shadow-sm rounded-4 p-3 mb-3">
-        <div className="row g-2 align-items-end">
+      <PanelFiltros>
           <div className="col-6 col-md-auto">
             <label className="form-label small fw-medium">Ver por</label>
             <select className="form-select form-select-sm rounded-3" value={periodo} onChange={(e) => setPeriodo(e.target.value)}>
@@ -296,7 +300,10 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
           </div>
           <div className="col-12 col-md">
             <label className="form-label small fw-medium">Colaborador</label>
-            <input type="search" className="form-control form-control-sm rounded-3" placeholder="Nombre o identificación" value={search} onChange={(e) => setSearch(e.target.value)} />
+            <div className="position-relative">
+              <FiSearch className="position-absolute text-secondary" style={{ left: 9, top: 8 }} size={13} />
+              <input type="search" className="form-control form-control-sm rounded-3 ps-4" placeholder="Nombre o identificación" value={search} onChange={(e) => setSearch(e.target.value)} />
+            </div>
           </div>
           <div className="col-12 col-md-auto d-flex gap-2">
             {puedeConfigurar && (
@@ -316,12 +323,11 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
               Excel
             </button>
           </div>
-        </div>
-      </div>
+      </PanelFiltros>
 
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
       {aviso && <div className="alert alert-success py-2 small">{aviso}</div>}
-      {cargando && <div className="text-secondary small py-3">Cargando informe...</div>}
+      {cargando && <Cargando texto="Calculando informe..." />}
 
       {data && !cargando && (
         <>
@@ -333,36 +339,37 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
             {r.noMarcan > 0 && <span className="text-secondary small">· {r.noMarcan} colaborador(es) no marcan asistencia (no cuentan para el ausentismo)</span>}
           </div>
 
-          <ul className="nav nav-pills mb-3 small">
-            {SECCIONES.map((s) => (
-              <li key={s} className="nav-item">
-                <button type="button" className={`nav-link py-1 px-3 ${seccion === s ? "active text-white btn-brand" : ""}`} onClick={() => setSeccion(s)}>
-                  {s}
-                  {s === "Ausentismo" && r.conAlerta > 0 && <span className="badge bg-danger ms-1">{r.conAlerta}</span>}
-                  {s === "Jornadas incompletas" && r.incompletas > 0 && <span className="badge bg-warning text-dark ms-1">{r.incompletas}</span>}
-                </button>
-              </li>
-            ))}
-          </ul>
+          <Pestanas
+            valor={seccion}
+            onChange={setSeccion}
+            items={[
+              { id: "Resumen", texto: "Resumen", icono: FiPieChart },
+              { id: "Horas", texto: "Horas", icono: FiClock },
+              { id: "Jornadas incompletas", texto: "Incompletas", icono: FiAlertCircle, contador: r.incompletas, tonoContador: "ambar" },
+              { id: "Ausentismo", texto: "Ausentismo", icono: FiUserX, contador: r.conAlerta, tonoContador: "rojo" },
+              { id: "Novedades", texto: "Novedades", icono: FiCoffee },
+              { id: "Calidad", texto: "Calidad", icono: FiMapPin },
+            ]}
+          />
 
-          <div className="card border-0 shadow-sm rounded-4 p-3">
+          <div className={seccion === "Resumen" ? "" : "bg-white rounded-4 overflow-hidden"} style={seccion === "Resumen" ? undefined : { border: "1px solid #e2e8f0" }}>
             {seccion === "Resumen" && (
               <>
                 <div className="row g-2 mb-3">
-                  <Tarjeta titulo="% de asistencia" valor={`${num(r.pctAsistencia)} %`} color="#166534" detalle={`${r.asistieron} de ${r.colaboradores} asistieron`}>
+                  <Tarjeta icono={FiCheckCircle} titulo="% de asistencia" valor={`${num(r.pctAsistencia)} %`} color="#166534" detalle={`${r.asistieron} de ${r.colaboradores} asistieron`}>
                     <Variacion actual={r.pctAsistencia} anterior={ra?.pctAsistencia} sufijo=" pts" />
                   </Tarjeta>
-                  <Tarjeta titulo="% de ausentismo injustificado" valor={`${num(r.pctAusentismo)} %`} color={r.pctAusentismo > 5 ? "#b91c1c" : "#0f172a"} detalle={`${r.injustificados} día(s) sin justificar`}>
+                  <Tarjeta icono={FiUserX} titulo="% ausentismo sin justificar" valor={`${num(r.pctAusentismo)} %`} color={r.pctAusentismo > 5 ? "#b91c1c" : "#0f172a"} detalle={`${r.injustificados} día(s) sin justificar`}>
                     <Variacion actual={r.pctAusentismo} anterior={ra?.pctAusentismo} inverso sufijo=" pts" />
                   </Tarjeta>
-                  <Tarjeta titulo="Horas laboradas" valor={num(r.horas, 0)} detalle={`${num(r.horasPorColaborador)} h por colaborador`}>
+                  <Tarjeta icono={FiClock} color="#0f766e" titulo="Horas laboradas" valor={num(r.horas, 0)} detalle={`${num(r.horasPorColaborador)} h por colaborador`}>
                     <Variacion actual={r.horas} anterior={ra?.horas} sufijo=" h" />
                   </Tarjeta>
-                  <Tarjeta titulo="Horas extra estimadas" valor={num(r.horasExtra, 0)} detalle={`Más de ${data.horasJornada} h en el día`} />
-                  <Tarjeta titulo="Jornadas incompletas" valor={r.incompletas} color={r.incompletas ? "#b45309" : "#0f172a"} detalle={`de ${r.jornadas} jornadas`}>
+                  <Tarjeta icono={FiTrendingUp} color="#1d4ed8" titulo="Horas extra estimadas" valor={num(r.horasExtra, 0)} detalle={`Más de ${data.horasJornada} h en el día`} />
+                  <Tarjeta icono={FiAlertCircle} titulo="Jornadas incompletas" valor={r.incompletas} color={r.incompletas ? "#b45309" : "#0f172a"} detalle={`de ${r.jornadas} jornadas`}>
                     <Variacion actual={r.incompletas} anterior={ra?.incompletas} inverso />
                   </Tarjeta>
-                  <Tarjeta titulo="Días con novedad" valor={r.diasNovedad} detalle={Object.entries(r.novedades).map(([k, v]) => `${NOVEDAD[k] || k}: ${v}`).join(" · ") || "Ninguna"} />
+                  <Tarjeta icono={FiCoffee} color="#6d28d9" titulo="Días con novedad" valor={r.diasNovedad} detalle={Object.entries(r.novedades).map(([k, v]) => `${NOVEDAD[k] || k}: ${v}`).join(" · ") || "Ninguna"} />
                 </div>
                 {r.conAlerta > 0 && (
                   <div className="alert alert-warning py-2 small d-flex align-items-center gap-2">
@@ -370,10 +377,11 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
                     {r.conAlerta} colaborador(es) con 2 o más días seguidos o 3 o más días sin justificar. Revísalos en «Ausentismo».
                   </div>
                 )}
-                <h3 className="h6 fw-semibold mt-2">Por finca u oficina (sitio habitual)</h3>
+                <div className="bg-white rounded-4 overflow-hidden" style={{ border: "1px solid #e2e8f0" }}>
+                <div className="px-3 py-2 border-bottom fw-semibold small" style={{ background: "#f8fafc", color: "#0f172a" }}>Por finca u oficina (sitio habitual)</div>
                 {tabla(["Sitio", "Colaboradores", "Horas", "% asistencia", "Ausencias injust.", "% ausentismo", "Incompletas", "Días novedad"], data.sitios, (s) => (
                   <tr key={s.sitio}>
-                    <td className="fw-semibold">{s.sitio}</td>
+                    <td className="fw-semibold ps-3">{s.sitio}</td>
                     <td className="text-center">{s.colaboradores}</td>
                     <td className="text-center">{num(s.horas, 0)}</td>
                     <td className="text-center">{num(s.pctAsistencia)} %</td>
@@ -383,6 +391,7 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
                     <td className="text-center">{s.diasNovedad}</td>
                   </tr>
                 ))}
+                </div>
               </>
             )}
 

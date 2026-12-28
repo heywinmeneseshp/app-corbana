@@ -572,3 +572,32 @@ html, body { overflow-x: hidden; }
   justify-content: center;
   white-space: nowrap;
 }
+
+/* Módulo de Asistencia: tablas e indicadores (components/asistencia/ui.js). */
+.asis-tabla thead th {
+  background: #f8fafc;
+  color: #64748b;
+  font-weight: 600;
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  border-bottom: 1px solid #e2e8f0;
+  white-space: nowrap;
+  padding-top: 0.6rem;
+  padding-bottom: 0.6rem;
+}
+.asis-tabla tbody td {
+  border-color: #f1f5f9;
+  padding-top: 0.55rem;
+  padding-bottom: 0.55rem;
+}
+.asis-tabla tbody tr:last-child td {
+  border-bottom: 0;
+}
+.asis-indicador-clic {
+  transition: transform 0.12s ease, box-shadow 0.12s ease;
+}
+.asis-indicador-clic:hover {
+  transform: translateY(-1px);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.08) !important;
+}
