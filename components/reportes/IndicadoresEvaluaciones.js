@@ -236,7 +236,7 @@ export default function IndicadoresEvaluaciones() {
     // Primero las que tienen evaluaciones y al final las que no; cada grupo en orden alfabético.
     const porNombre = (x, y) => String(x.finca).localeCompare(String(y.finca), "es");
     const faltan = data.faltantesPorFinca || {};
-    const filas = [...[...data.porFinca].sort(porNombre), ...sinEvaluaciones.sort(porNombre)].map((f) => ({ ...f, faltan: faltan[f.uuid] || {}, est: data.estacionesPorFinca?.[f.uuid] }));
+    const filas = [...[...data.porFinca].sort(porNombre), ...sinEvaluaciones.sort(porNombre)].map((f) => ({ ...f, faltan: faltan[f.uuid] || {}, est: data.estacionesPorFinca?.[f.uuid], pctMes: data.cumplimientoMes ? data.cumplimientoMes[f.uuid] || {} : null }));
     return { filas, tipo: "finca" };
   }, [data, ruta, fincas, fincaUuid]);
 
@@ -799,6 +799,11 @@ function FilaNivel({ fila, tipoNivel, tipos, emision, activa, onOpen, onToggleLo
   );
   // Con estaciones: lo pendiente se muestra en estaciones; si no, en evaluaciones.
   const pendiente = (t) => {
+    // Vista mensual: % de cumplimiento del objetivo en el mes (rojo si es menor de 80 %).
+    if (fila.pctMes) {
+      const p = fila.pctMes[t];
+      return p == null ? null : { texto: `${p.toLocaleString("es-CO")} %`, title: "Cumplimiento del objetivo en las semanas del mes", ok: p >= 80 };
+    }
     if (fila.est?.estaciones) {
       const n = fila.est.pendientes?.[t];
       return n > 0 ? { texto: `−${n} est.`, title: `Faltan ${n} de ${fila.est.estaciones} estaciones por completar esta semana` } : null;
@@ -810,7 +815,7 @@ function FilaNivel({ fila, tipoNivel, tipos, emision, activa, onOpen, onToggleLo
       {fila.tipos?.[t] ?? <span className="text-secondary">·</span>}
       {/* Lo pendiente va debajo del valor para que la columna sea angosta. */}
       {pendiente(t) && (
-        <div className="text-danger fw-semibold" style={{ fontSize: "0.68em" }} title={pendiente(t).title}>
+        <div className={`${pendiente(t).ok ? "text-success" : "text-danger"} fw-semibold`} style={{ fontSize: "0.68em" }} title={pendiente(t).title}>
           {pendiente(t).texto}
         </div>
       )}
