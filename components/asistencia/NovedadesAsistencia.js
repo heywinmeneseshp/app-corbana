@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { FiDownload, FiEdit2, FiPlus, FiSave, FiTrash2, FiX } from "react-icons/fi";
+import { FiCalendar, FiChevronLeft, FiChevronRight, FiCoffee, FiDownload, FiEdit2, FiList, FiPlus, FiSave, FiSearch, FiTrash2, FiX } from "react-icons/fi";
+import { CLASE_TABLA, ESTILO_TABLA, Paginacion, Persona, Vacio } from "./ui";
 import ModalShell from "@/components/ModalShell";
 import { apiFetch } from "@/lib/api";
 import { hasPermission } from "@/lib/auth";
@@ -34,6 +35,146 @@ const FILTROS_VACIOS = { search: "", tipo: "", desde: "", hasta: "" };
 const FORM_VACIO = { colaboradorUuid: "", tipo: "VACACIONES", fechaDesde: "", fechaHasta: "", horas: "", dias: "", referencia: "", observaciones: "" };
 const fecha = (f) => (f ? new Date(`${f}T12:00:00Z`).toLocaleDateString("es-CO", { day: "2-digit", month: "short", year: "numeric", timeZone: "UTC" }) : "—");
 
+const MESES_NOV = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+
+// Calendario del mes: cada día muestra quién tiene novedad (vacaciones, incapacidad, permiso...). Clic en una novedad para editarla.
+function CalendarioNovedades({ filtros, modulo, recarga, onEditar }) {
+  const [mes, setMes] = useState(() => new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 7));
+  const [hoy] = useState(() => new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10));
+  const [items, setItems] = useState([]);
+  const [cargando, setCargando] = useState(true);
+  const [error, setError] = useState("");
+  const [anio, m] = mes.split("-").map(Number);
+  const desde = `${mes}-01`;
+  const hasta = new Date(Date.UTC(anio, m, 0)).toISOString().slice(0, 10);
+
+  useEffect(() => {
+    let activo = true;
+    (async () => {
+      try {
+        const todos = [];
+        for (let page = 1; page <= 10; page += 1) {
+          const p = new URLSearchParams({ page: String(page), limit: "200", desde, hasta });
+          if (filtros.search) p.set("search", filtros.search);
+          if (filtros.tipo) p.set("tipo", filtros.tipo);
+          if (modulo) p.set("modulo", modulo);
+          const d = await apiFetch(`/asistencia/novedades?${p}`);
+          todos.push(...(d.items || []));
+          if (!d.meta || page >= d.meta.totalPages) break;
+        }
+        if (activo) (setItems(todos), setError(""));
+      } catch (err) {
+        if (activo) setError(err.message);
+      } finally {
+        if (activo) setCargando(false);
+      }
+    })();
+    return () => {
+      activo = false;
+    };
+  }, [desde, hasta, filtros.search, filtros.tipo, modulo, recarga]);
+
+  const mover = (n) => {
+    const d = new Date(Date.UTC(anio, m - 1 + n, 1));
+    setCargando(true);
+    setMes(d.toISOString().slice(0, 7));
+  };
+  const primero = new Date(`${desde}T12:00:00Z`).getUTCDay(); // 0 = domingo
+  const desfase = (primero + 6) % 7; // semana de lunes a domingo
+  const diasMes = Number(hasta.slice(8, 10));
+  const celdas = [...Array(desfase).fill(null), ...Array.from({ length: diasMes }, (_, i) => `${mes}-${String(i + 1).padStart(2, "0")}`)];
+  while (celdas.length % 7) celdas.push(null);
+  const delDia = (f) => items.filter((n) => n.tipo !== "COMPENSACION_VACACIONES" && n.fechaDesde <= f && (n.fechaHasta || n.fechaDesde) >= f);
+  const personas = new Set(items.map((n) => n.colaborador?.uuid)).size;
+
+  return (
+    <div className="bg-white rounded-4 overflow-hidden" style={{ border: "1px solid #e2e8f0" }}>
+      <div className="d-flex flex-wrap justify-content-between align-items-center gap-2 px-3 py-2 border-bottom" style={{ background: "#f8fafc" }}>
+        <div className="d-flex align-items-center gap-2">
+          <button type="button" className="btn btn-sm btn-outline-secondary rounded-1 d-flex p-1" onClick={() => mover(-1)} aria-label="Mes anterior">
+            <FiChevronLeft />
+          </button>
+          <span className="fw-bold" style={{ minWidth: 130, textAlign: "center", color: "#0f172a" }}>
+            {MESES_NOV[m - 1]} {anio}
+          </span>
+          <button type="button" className="btn btn-sm btn-outline-secondary rounded-1 d-flex p-1" onClick={() => mover(1)} aria-label="Mes siguiente">
+            <FiChevronRight />
+          </button>
+        </div>
+        <span className="text-secondary small">{cargando ? "Cargando..." : `${items.length} novedad(es) · ${personas} colaborador(es)`}</span>
+      </div>
+      {error && <div className="alert alert-danger py-2 small m-2">{error}</div>}
+      <div className="d-grid" style={{ gridTemplateColumns: "repeat(7, minmax(0, 1fr))" }}>
+        {["Lun", "Mar", "Mié", "Jue", "Vie", "Sáb", "Dom"].map((d) => (
+          <div key={d} className="text-center text-secondary fw-semibold py-1 border-bottom" style={{ fontSize: "0.7rem", textTransform: "uppercase" }}>
+            {d}
+          </div>
+        ))}
+        {celdas.map((f, i) => {
+          const lista = f ? delDia(f) : [];
+          const domingo = i % 7 === 6;
+          return (
+            <div
+              key={i}
+              className="border-bottom border-end p-1"
+              style={{ minHeight: 92, background: !f ? "#f8fafc" : domingo || esFestivoLocal(f) ? "#fafafa" : "#fff", opacity: cargando ? 0.5 : 1 }}
+            >
+              {f && (
+                <>
+                  <div className="d-flex justify-content-between align-items-center mb-1">
+                    <span
+                      className={`fw-semibold d-inline-flex align-items-center justify-content-center ${f === hoy ? "rounded-circle text-white" : ""}`}
+                      style={{ fontSize: "0.72rem", width: 20, height: 20, background: f === hoy ? "#16a34a" : undefined, color: f === hoy ? undefined : domingo ? "#b91c1c" : "#334155" }}
+                    >
+                      {Number(f.slice(8, 10))}
+                    </span>
+                    {lista.length > 0 && <span className="text-secondary" style={{ fontSize: "0.65rem" }}>{lista.length}</span>}
+                  </div>
+                  <div className="d-flex flex-column gap-1">
+                    {lista.slice(0, 3).map((n) => {
+                      const t = TIPOS_NOVEDAD[n.tipo];
+                      return (
+                        <button
+                          key={n.uuid}
+                          type="button"
+                          className="btn p-0 px-1 border-0 text-start text-truncate rounded-1"
+                          style={{ ...t?.estilo, fontSize: "0.65rem", lineHeight: 1.5 }}
+                          title={`${n.colaborador?.nombre} · ${t?.nombre} · ${fecha(n.fechaDesde)} a ${fecha(n.fechaHasta)}`}
+                          onClick={() => onEditar?.(n)}
+                        >
+                          {n.colaborador?.nombre}
+                        </button>
+                      );
+                    })}
+                    {lista.length > 3 && (
+                      <span className="text-secondary" style={{ fontSize: "0.65rem" }} title={lista.slice(3).map((n) => `${n.colaborador?.nombre} · ${TIPOS_NOVEDAD[n.tipo]?.nombre}`).join("\n")}>
+                        +{lista.length - 3} más
+                      </span>
+                    )}
+                  </div>
+                </>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="d-flex flex-wrap gap-2 px-3 py-2">
+        {Object.entries(TIPOS_NOVEDAD)
+          .filter(([k]) => k !== "COMPENSACION_VACACIONES" && k !== "COMPENSATORIO_GANADO")
+          .map(([k, t]) => (
+            <span key={k} className="d-inline-flex align-items-center gap-1 text-secondary" style={{ fontSize: "0.68rem" }}>
+              <span className="rounded-1" style={{ width: 10, height: 10, background: t.estilo.backgroundColor, border: `1px solid ${t.estilo.color}` }} />
+              {t.nombre}
+            </span>
+          ))}
+      </div>
+    </div>
+  );
+}
+
+// Festivos fijos más comunes, solo para sombrear el calendario (el cálculo oficial está en el servidor).
+const esFestivoLocal = (f) => ["01-01", "05-01", "07-20", "08-07", "12-08", "12-25"].includes(f.slice(5));
+
 // Novedades de asistencia: vacaciones, compensatorios (en horas), incapacidades, permisos y licencias. `modulo`: solo los
 // colaboradores de ese módulo.
 export default function NovedadesAsistencia({ modulo = null, vistaFija = null }) {
@@ -53,6 +194,7 @@ export default function NovedadesAsistencia({ modulo = null, vistaFija = null })
   const [saldoActual, setSaldoActual] = useState(null);
   const [guardando, setGuardando] = useState(false);
   const [errorForm, setErrorForm] = useState("");
+  const [modo, setModo] = useState("lista"); // lista | calendario (en el registro)
 
   // Filtra a medida que se escribe.
   useEffect(() => {
@@ -207,84 +349,109 @@ export default function NovedadesAsistencia({ modulo = null, vistaFija = null })
 
   return (
     <>
-      <div className="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-2">
-        {vistaFija ? <span /> : (
-        <div className="btn-group btn-group-sm">
-          <button type="button" className={`btn ${vista === "registro" ? "btn-brand" : "btn-outline-secondary"}`} onClick={() => setVista("registro")}>
-            Registro
-          </button>
-          <button type="button" className={`btn ${vista === "saldos" ? "btn-brand" : "btn-outline-secondary"}`} onClick={() => setVista("saldos")}>
-            Saldos
-          </button>
-        </div>
-        )}
-        <div className="d-flex gap-2">
-          {vista === "saldos" && (
-            <button type="button" className="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-2" disabled={!saldos.length} onClick={exportarSaldos}>
-              <FiDownload /> Excel
-            </button>
-          )}
-          {puedeGestionar && (
-            <button type="button" className="btn btn-brand btn-sm rounded-3 d-flex align-items-center gap-2" onClick={() => (setErrorForm(""), setForm({ ...FORM_VACIO }))}>
-              <FiPlus /> Nueva novedad
-            </button>
-          )}
-        </div>
-      </div>
-
-      <div className="card border-0 rounded-2 mb-3" style={{ boxShadow: "0 1px 3px rgba(0,0,0,.06)" }}>
-        <div className="card-body p-3">
-          <div className="row g-2 align-items-center">
-            <div className="col-12 col-md">
-              <input type="search" className="form-control form-control-sm rounded-3" placeholder="Buscar nombre o identificación" value={filtros.search} onChange={(e) => filtrar("search", e.target.value)} />
-            </div>
-            {vista === "registro" && (
-              <>
-                <div className="col-12 col-md">
-                  <select className="form-select form-select-sm rounded-3" value={filtros.tipo} onChange={(e) => filtrar("tipo", e.target.value)} title="Tipo de novedad">
-                    <option value="">Todos los tipos</option>
-                    {Object.entries(TIPOS_NOVEDAD).map(([k, t]) => (
-                      <option key={k} value={k}>
-                        {t.nombre}
-                      </option>
-                    ))}
-                  </select>
-                </div>
-                <div className="col-6 col-md">
-                  <input type="date" className="form-control form-control-sm rounded-3" title="Desde" value={filtros.desde} onChange={(e) => filtrar("desde", e.target.value)} />
-                </div>
-                <div className="col-6 col-md">
-                  <input type="date" className="form-control form-control-sm rounded-3" title="Hasta" value={filtros.hasta} onChange={(e) => filtrar("hasta", e.target.value)} />
-                </div>
-              </>
-            )}
-            {Object.values(filtros).some(Boolean) && (
-              <div className="col-12 col-md-auto">
-                <button type="button" className="btn btn-link btn-sm p-0 text-decoration-none" onClick={() => setFiltros(FILTROS_VACIOS)}>
-                  Limpiar
+      <div className="bg-white rounded-4 p-3 mb-3" style={{ border: "1px solid #e2e8f0" }}>
+        <div className="row g-2 align-items-end">
+          {!vistaFija && (
+            <div className="col-12 col-md-auto">
+              <label className="form-label small fw-medium mb-1">Ver</label>
+              <div className="btn-group btn-group-sm d-flex">
+                <button type="button" className={`btn ${vista === "registro" ? "btn-brand" : "btn-outline-secondary"}`} onClick={() => setVista("registro")}>
+                  Registro
+                </button>
+                <button type="button" className={`btn ${vista === "saldos" ? "btn-brand" : "btn-outline-secondary"}`} onClick={() => setVista("saldos")}>
+                  Saldos
                 </button>
               </div>
+            </div>
+          )}
+          <div className="col-12 col-md">
+            <label className="form-label small fw-medium mb-1">Colaborador</label>
+            <div className="position-relative">
+              <FiSearch className="position-absolute text-secondary" style={{ left: 9, top: 8 }} size={13} />
+              <input type="search" className="form-control form-control-sm rounded-3 ps-4" placeholder="Nombre o identificación" value={filtros.search} onChange={(e) => filtrar("search", e.target.value)} />
+            </div>
+          </div>
+          {vista === "registro" && (
+            <>
+              <div className="col-12 col-md">
+                <label className="form-label small fw-medium mb-1">Tipo</label>
+                <select className="form-select form-select-sm rounded-3" value={filtros.tipo} onChange={(e) => filtrar("tipo", e.target.value)}>
+                  <option value="">Todos los tipos</option>
+                  {Object.entries(TIPOS_NOVEDAD).map(([k, t]) => (
+                    <option key={k} value={k}>
+                      {t.nombre}
+                    </option>
+                  ))}
+                </select>
+              </div>
+              {modo === "lista" && (
+                <>
+                  <div className="col-6 col-md">
+                    <label className="form-label small fw-medium mb-1">Desde</label>
+                    <input type="date" className="form-control form-control-sm rounded-3" value={filtros.desde} onChange={(e) => filtrar("desde", e.target.value)} />
+                  </div>
+                  <div className="col-6 col-md">
+                    <label className="form-label small fw-medium mb-1">Hasta</label>
+                    <input type="date" className="form-control form-control-sm rounded-3" value={filtros.hasta} onChange={(e) => filtrar("hasta", e.target.value)} />
+                  </div>
+                </>
+              )}
+              <div className="col-auto">
+                <div className="btn-group btn-group-sm" role="group" aria-label="Forma de ver">
+                  <button type="button" className={`btn d-flex align-items-center gap-1 ${modo === "lista" ? "btn-secondary" : "btn-outline-secondary"}`} onClick={() => setModo("lista")}>
+                    <FiList /> Lista
+                  </button>
+                  <button type="button" className={`btn d-flex align-items-center gap-1 ${modo === "calendario" ? "btn-secondary" : "btn-outline-secondary"}`} onClick={() => setModo("calendario")}>
+                    <FiCalendar /> Calendario
+                  </button>
+                </div>
+              </div>
+            </>
+          )}
+          <div className="col-auto ms-auto d-flex gap-2">
+            {vista === "saldos" && (
+              <button type="button" className="btn btn-outline-success btn-sm rounded-1 d-flex align-items-center gap-2" disabled={!saldos.length} onClick={exportarSaldos}>
+                <FiDownload /> Excel
+              </button>
+            )}
+            {puedeGestionar && (
+              <button type="button" className="btn btn-brand btn-sm rounded-1 d-flex align-items-center gap-2" onClick={() => (setErrorForm(""), setForm({ ...FORM_VACIO }))}>
+                <FiPlus /> Nueva novedad
+              </button>
             )}
           </div>
         </div>
+        {Object.values(filtros).some(Boolean) && (
+          <button type="button" className="btn btn-link btn-sm p-0 mt-2 text-decoration-none" onClick={() => setFiltros(FILTROS_VACIOS)}>
+            Quitar filtros
+          </button>
+        )}
       </div>
 
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
 
-      <div className="card border-0 shadow-sm rounded-4 overflow-hidden">
+      {vista === "registro" && modo === "calendario" ? (
+        <CalendarioNovedades
+          filtros={aplicados}
+          modulo={modulo}
+          recarga={datos}
+          onEditar={puedeGestionar ? (n) => (setErrorForm(""), setForm({ ...FORM_VACIO, ...n, colaboradorUuid: n.colaborador?.uuid, horas: n.horas ?? "", dias: n.diasCompensados ?? "", referencia: n.referencia || "", observaciones: n.observaciones || "" })) : null}
+        />
+      ) : (
+      <div className="bg-white rounded-4 overflow-hidden" style={{ border: "1px solid #e2e8f0" }}>
         <div className="table-responsive">
           {vista === "registro" ? (
-            <table className="table table-sm table-hover mb-0 align-middle" style={{ fontSize: "0.72rem" }}>
-              <thead className="table-light">
+            <table className={CLASE_TABLA} style={ESTILO_TABLA}>
+              <thead>
                 <tr>
-                  <th className="fw-medium">Colaborador</th>
-                  <th className="fw-medium">Tipo</th>
-                  <th className="fw-medium text-center">Desde</th>
-                  <th className="fw-medium text-center">Hasta</th>
-                  <th className="fw-medium text-center">Días / Horas</th>
-                  <th className="fw-medium">Referencia</th>
-                  <th className="fw-medium">Observaciones</th>
-                  {puedeGestionar && <th className="fw-medium text-end">Acciones</th>}
+                  <th className="ps-3">Colaborador</th>
+                  <th>Tipo</th>
+                  <th className="text-center">Desde</th>
+                  <th className="text-center">Hasta</th>
+                  <th className="text-center">Días / Horas</th>
+                  <th>Referencia</th>
+                  <th>Observaciones</th>
+                  {puedeGestionar && <th className="text-end">Acciones</th>}
                 </tr>
               </thead>
               <tbody>
@@ -296,16 +463,15 @@ export default function NovedadesAsistencia({ modulo = null, vistaFija = null })
                   </tr>
                 ) : items.length === 0 ? (
                   <tr>
-                    <td colSpan={8} className="text-center text-secondary py-4">
-                      No hay novedades para estos filtros.
+                    <td colSpan={8}>
+                      <Vacio icono={FiCoffee} texto="No hay novedades para estos filtros." />
                     </td>
                   </tr>
                 ) : (
                   items.map((n) => (
                     <tr key={n.uuid}>
-                      <td className="fw-medium text-nowrap">
-                        {n.colaborador?.nombre}
-                        {n.colaborador?.cargo && <div className="text-secondary fw-normal">{n.colaborador.cargo}</div>}
+                      <td className="ps-3" style={{ maxWidth: 260 }}>
+                        <Persona nombre={n.colaborador?.nombre} detalle={n.colaborador?.cargo} />
                       </td>
                       <td>
                         <EtiquetaNovedad tipo={n.tipo} />
@@ -346,22 +512,21 @@ export default function NovedadesAsistencia({ modulo = null, vistaFija = null })
               </tbody>
             </table>
           ) : (
-            <table className="table table-sm table-hover mb-0 align-middle" style={{ fontSize: "0.72rem" }}>
-              <thead className="table-light">
+            <table className={CLASE_TABLA} style={ESTILO_TABLA}>
+              <thead>
                 <tr>
-                  <th className="fw-medium" rowSpan={2}>Colaborador</th>
-                  <th className="fw-medium" rowSpan={2}>Cargo</th>
-                  <th className="fw-medium text-center border-start" colSpan={4}>Vacaciones (días hábiles)</th>
-                  <th className="fw-medium text-center border-start" colSpan={3}>Compensatorio (horas)</th>
+                  <th className="ps-3" rowSpan={2} colSpan={2}>Colaborador</th>
+                  <th className="text-center border-start" colSpan={4}>Vacaciones (días hábiles)</th>
+                  <th className="text-center border-start" colSpan={3}>Compensatorio (horas)</th>
                 </tr>
                 <tr>
-                  <th className="fw-medium text-center border-start">Ingreso</th>
-                  <th className="fw-medium text-center">Causadas</th>
-                  <th className="fw-medium text-center">Tomadas</th>
-                  <th className="fw-medium text-center">Disponibles</th>
-                  <th className="fw-medium text-center border-start">Ganadas</th>
-                  <th className="fw-medium text-center">Tomadas</th>
-                  <th className="fw-medium text-center">Saldo</th>
+                  <th className="text-center border-start">Ingreso</th>
+                  <th className="text-center">Causadas</th>
+                  <th className="text-center">Tomadas</th>
+                  <th className="text-center">Disponibles</th>
+                  <th className="text-center border-start">Ganadas</th>
+                  <th className="text-center">Tomadas</th>
+                  <th className="text-center">Saldo</th>
                 </tr>
               </thead>
               <tbody>
@@ -380,8 +545,9 @@ export default function NovedadesAsistencia({ modulo = null, vistaFija = null })
                 ) : (
                   saldos.map((s) => (
                     <tr key={s.colaborador.uuid}>
-                      <td className="fw-medium text-nowrap">{s.colaborador.nombre}</td>
-                      <td className="text-secondary">{s.colaborador.cargo || "—"}</td>
+                      <td className="ps-3" colSpan={2} style={{ maxWidth: 260 }}>
+                        <Persona nombre={s.colaborador.nombre} detalle={s.colaborador.cargo} />
+                      </td>
                       {s.vacaciones ? (
                         <>
                           <td className="text-center border-start text-nowrap">{fecha(s.vacaciones.ingreso)}</td>
@@ -414,20 +580,8 @@ export default function NovedadesAsistencia({ modulo = null, vistaFija = null })
             </table>
           )}
         </div>
+        {vista === "registro" && <Paginacion meta={meta} pagina={pagina} setPagina={setPagina} />}
       </div>
-
-      {vista === "registro" && meta && meta.totalPages > 1 && (
-        <div className="d-flex justify-content-center align-items-center gap-3 mt-3 small">
-          <button type="button" className="btn btn-sm btn-outline-secondary" disabled={pagina <= 1} onClick={() => setPagina((p) => p - 1)}>
-            Anterior
-          </button>
-          <span>
-            Página {meta.page} de {meta.totalPages}
-          </span>
-          <button type="button" className="btn btn-sm btn-outline-secondary" disabled={pagina >= meta.totalPages} onClick={() => setPagina((p) => p + 1)}>
-            Siguiente
-          </button>
-        </div>
       )}
 
       {form && (

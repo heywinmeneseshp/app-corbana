@@ -1,7 +1,8 @@
 "use client";
 
 import { useEffect, useState } from "react";
-import { FiCheckCircle, FiClock, FiUser } from "react-icons/fi";
+import { FiAlertCircle, FiCamera, FiCheckCircle, FiClock, FiCreditCard, FiEdit2, FiMapPin, FiUser, FiUserPlus } from "react-icons/fi";
+import { Avatar, Etiqueta } from "./ui";
 import ModalShell from "@/components/ModalShell";
 import CargoSelect from "@/components/CargoSelect";
 import { apiFetch } from "@/lib/api";
@@ -32,34 +33,44 @@ export default function MiRegistro({ fincas, lugares = [] }) {
   const solicitud = ficha?.solicitudRostro;
 
   return (
-    <div className="card border-0 shadow-sm rounded-4 p-3 mb-3">
+    <div className="bg-white rounded-4 p-3 mb-3" style={{ border: "1px solid #e2e8f0", borderLeft: "4px solid #16a34a" }}>
       <div className="d-flex flex-wrap align-items-center gap-3">
-        <div className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 40, height: 40, backgroundColor: "#e8f6ee", color: "#15803d" }}>
-          <FiUser size={18} />
-        </div>
-        <div className="flex-grow-1">
-          <div className="fw-semibold">Mi registro</div>
+        {ficha ? (
+          <Avatar nombre={`${ficha.nombre} ${ficha.apellido || ""}`} size={44} />
+        ) : (
+          <span className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0" style={{ width: 44, height: 44, backgroundColor: "#dcfce7", color: "#15803d" }}>
+            <FiUser size={20} />
+          </span>
+        )}
+        <div className="flex-grow-1" style={{ minWidth: 220 }}>
+          <div className="text-secondary" style={{ fontSize: "0.7rem", textTransform: "uppercase", letterSpacing: "0.03em" }}>
+            Mi registro
+          </div>
           {ficha ? (
-            <div className="small text-secondary">
-              {`${ficha.nombre} ${ficha.apellido || ""}`.trim()}
-              {ficha.documento ? ` · ${ficha.documento}` : ""}
-              {ficha.finca || ficha.lugar ? ` · ${(ficha.finca || ficha.lugar).nombre}` : ""} ·{" "}
-              {ficha.rostroEnrolado ? (
-                <span style={{ color: "#047857" }}>
-                  <FiCheckCircle className="me-1" />
-                  Rostro registrado ({ficha.rostroMuestras} capturas)
-                </span>
-              ) : (
-                <span style={{ color: "#b45309" }}>Rostro sin registrar</span>
-              )}
-              {solicitud?.estado === "PENDIENTE" && (
-                <span className="ms-2" style={{ color: "#b45309" }}>
-                  <FiClock className="me-1" />
-                  Nuevo registro pendiente de aprobación
-                </span>
-              )}
-              {solicitud?.estado === "RECHAZADA" && solicitud.nota && <span className="ms-2 text-danger">Último nuevo registro rechazado: {solicitud.nota}</span>}
-            </div>
+            <>
+              <div className="fw-bold" style={{ color: "#0f172a" }}>
+                {`${ficha.nombre} ${ficha.apellido || ""}`.trim()}
+              </div>
+              <div className="d-flex flex-wrap align-items-center gap-2 mt-1 small text-secondary">
+                {ficha.documento && (
+                  <span className="d-inline-flex align-items-center gap-1">
+                    <FiCreditCard size={12} /> {ficha.documento}
+                  </span>
+                )}
+                {(ficha.finca || ficha.lugar) && (
+                  <span className="d-inline-flex align-items-center gap-1">
+                    <FiMapPin size={12} /> {(ficha.finca || ficha.lugar).nombre}
+                  </span>
+                )}
+                {ficha.rostroEnrolado ? (
+                  <Etiqueta tono="verde" icono={FiCheckCircle}>Rostro registrado · {ficha.rostroMuestras} capturas</Etiqueta>
+                ) : (
+                  <Etiqueta tono="ambar" icono={FiAlertCircle}>Rostro sin registrar</Etiqueta>
+                )}
+                {solicitud?.estado === "PENDIENTE" && <Etiqueta tono="azul" icono={FiClock}>Nuevo registro pendiente de aprobación</Etiqueta>}
+                {solicitud?.estado === "RECHAZADA" && solicitud.nota && <Etiqueta tono="rojo" title={solicitud.nota}>Nuevo registro rechazado: {solicitud.nota}</Etiqueta>}
+              </div>
+            </>
           ) : (
             <div className="small text-secondary">Aún no tienes ficha de colaborador: créala para registrar tu rostro y marcar tu asistencia.</div>
           )}
@@ -67,16 +78,16 @@ export default function MiRegistro({ fincas, lugares = [] }) {
         </div>
         {ficha ? (
           <div className="d-flex gap-2">
-            <button type="button" className="btn btn-outline-secondary btn-sm rounded-3" onClick={() => setFormulario(true)}>
-              Editar mi ficha
+            <button type="button" className="btn btn-outline-secondary btn-sm rounded-1 d-flex align-items-center gap-2" onClick={() => setFormulario(true)}>
+              <FiEdit2 /> Editar mi ficha
             </button>
-            <button type="button" className="btn btn-outline-success btn-sm rounded-3" onClick={() => setEnrolar(true)}>
-              {ficha.rostroEnrolado ? "Reforzar o volver a registrar" : "Registrar mi rostro"}
+            <button type="button" className="btn btn-outline-success btn-sm rounded-1 d-flex align-items-center gap-2" onClick={() => setEnrolar(true)}>
+              <FiCamera /> {ficha.rostroEnrolado ? "Reforzar rostro" : "Registrar mi rostro"}
             </button>
           </div>
         ) : (
-          <button type="button" className="btn btn-brand btn-sm rounded-3" onClick={() => setFormulario(true)}>
-            Crear mi ficha
+          <button type="button" className="btn btn-brand btn-sm rounded-1 d-flex align-items-center gap-2" onClick={() => setFormulario(true)}>
+            <FiUserPlus /> Crear mi ficha
           </button>
         )}
       </div>
@@ -173,10 +184,10 @@ function FichaModal({ ficha, fincas, lugares, onClose, onGuardada }) {
         </div>
         {error && <div className="col-12 alert alert-danger py-2 small mb-0">{error}</div>}
         <div className="col-12 d-flex justify-content-end gap-2 mt-2">
-          <button type="button" className="btn btn-outline-secondary btn-sm rounded-3" onClick={onClose}>
+          <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" onClick={onClose}>
             Cancelar
           </button>
-          <button type="submit" className="btn btn-brand btn-sm rounded-3" disabled={guardando}>
+          <button type="submit" className="btn btn-brand btn-sm rounded-1" disabled={guardando}>
             {guardando ? "Guardando..." : editando ? "Guardar cambios" : "Crear mi ficha"}
           </button>
         </div>
