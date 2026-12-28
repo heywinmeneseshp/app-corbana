@@ -39,8 +39,9 @@ export function equiposParaApi(equipos, hectareasTotal) {
       return { error: `Equipo ${i + 1}: elige el piloto.` };
     if (!String(e.aeronave || "").trim())
       return { error: `Equipo ${i + 1}: elige el dron.` };
-    if (!(num(e.hectareas) > 0))
-      return { error: `Equipo ${i + 1}: escribe las hectáreas.` };
+    // Hectáreas opcionales: las de los equipos sin dato se reparten por igual (lo hace el servidor).
+    if (String(e.hectareas ?? "").trim() !== "" && !(num(e.hectareas) > 0))
+      return { error: `Equipo ${i + 1}: las hectáreas deben ser mayores a 0.` };
     const h = String(e.humedadRelativaFinal ?? "").trim();
     if (h !== "" && !(num(h) >= 0 && num(h) <= 100))
       return {
@@ -48,17 +49,23 @@ export function equiposParaApi(equipos, hectareasTotal) {
       };
   }
   const opc = (v) => (String(v ?? "").trim() === "" ? null : num(v));
+  const vacio = (e) => String(e.hectareas ?? "").trim() === "";
   const suma =
-    Math.round(equipos.reduce((s, e) => s + num(e.hectareas), 0) * 100) / 100;
-  if (Math.abs(suma - Number(hectareasTotal)) > 0.01)
+    Math.round(equipos.reduce((s, e) => s + (vacio(e) ? 0 : num(e.hectareas)), 0) * 100) / 100;
+  const hayVacios = equipos.some(vacio);
+  if (!hayVacios && Math.abs(suma - Number(hectareasTotal)) > 0.01)
     return {
-      error: `Las hectáreas de los equipos (${suma}) deben sumar las aplicadas (${Number(hectareasTotal)}).`,
+      error: `Las hectáreas de los equipos (${suma}) deben sumar las aplicadas (${Number(hectareasTotal)}), o deja vacías las que no sepas.`,
+    };
+  if (hayVacios && suma >= Number(hectareasTotal) - 0.01)
+    return {
+      error: `Las hectáreas escritas (${suma}) ya suman las aplicadas: deja vacío solo el equipo al que le falta repartir.`,
     };
   return {
     equipos: equipos.map((e) => ({
       pilotoColaboradorUuid: e.pilotoColaboradorUuid,
       aeronave: e.aeronave.trim(),
-      hectareas: num(e.hectareas),
+      hectareas: vacio(e) ? null : num(e.hectareas),
       asistentesUuids: e.asistentesUuids || [],
       temperaturaInicial: opc(e.temperaturaInicial),
       temperaturaFinal: opc(e.temperaturaFinal),
@@ -128,6 +135,7 @@ export default function EquiposAspersion({
       ) * 100,
     ) / 100;
   const falta = Math.round((Number(hectareasTotal) - suma) * 100) / 100;
+  const sinHa = equipos.filter((e) => String(e.hectareas ?? "").trim() === "").length;
 
   return (
     <div className="d-flex flex-column gap-2">
@@ -185,7 +193,7 @@ export default function EquiposAspersion({
                 </div>
                 <div className="col-5">
                   <label className="form-label small fw-medium mb-1">
-                    Hectáreas <span className="text-danger">*</span>
+                    Hectáreas <span className="text-secondary fw-normal">(opcional)</span>
                   </label>
                   <input
                     type="number"
@@ -193,6 +201,7 @@ export default function EquiposAspersion({
                     step="any"
                     className="form-control form-control-sm rounded-3"
                     value={e.hectareas}
+                    placeholder="Por igual"
                     onChange={(ev) => cambiarHectareas(e.key, ev.target.value)}
                   />
                 </div>
@@ -240,7 +249,7 @@ export default function EquiposAspersion({
           type="button"
           className="btn btn-sm btn-outline-success rounded-3 d-inline-flex align-items-center gap-1"
           // El equipo nuevo trae los asistentes del anterior (se quitan o agregan ahí).
-          // Las hectáreas que falten pasan al equipo nuevo.
+          // Las hectáreas quedan vacías: si no se escriben, se reparten por igual.
           onClick={() =>
             onChange([
               ...equipos,
@@ -248,13 +257,20 @@ export default function EquiposAspersion({
                 asistentesUuids: [
                   ...(equipos[equipos.length - 1]?.asistentesUuids || []),
                 ],
-                hectareas: falta > 0 ? String(falta) : "",
+                hectareas: "",
               }),
             ])
           }
         >
           <FiPlus /> Agregar equipo
         </button>
+        {sinHa > 0 ? (
+          <span className={`small ms-auto ${falta > 0.01 ? "text-secondary" : "text-danger"}`}>
+            {falta > 0.01
+              ? `${sinHa === equipos.length ? "Sin hectáreas por equipo" : `${sinHa} equipo(s) sin hectáreas`}: se reparten por igual ${falta} ha`
+              : `Las hectáreas escritas ya suman ${suma} de ${Number(hectareasTotal)}`}
+          </span>
+        ) : (
         <span
           className={`small ms-auto ${Math.abs(falta) > 0.01 ? "text-danger" : "text-success"}`}
         >
@@ -265,10 +281,11 @@ export default function EquiposAspersion({
               : ` · sobran ${-falta}`
             : ""}
         </span>
+        )}
       </div>
       <div className="form-text small mt-0">
         Cada piloto suma las hectáreas de su equipo; un asistente puede ir en
-        varios equipos y suma las de todos.
+        varios equipos y suma las de todos. Si no sabes cuántas hizo cada equipo, déjalas vacías y se reparten por igual.
       </div>
     </div>
   );

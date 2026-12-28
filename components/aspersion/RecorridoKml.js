@@ -36,7 +36,7 @@ export default function RecorridoKml({ comprobante: c, editable = false, onCambi
   const [error, setError] = useState("");
   const inputRef = useRef(null);
   const kmls = c?.kmls || [];
-  // Aspersión dividida entre equipos: cada recorrido es de un equipo (piloto y dron); se elige antes de subir.
+  // Aspersión dividida entre equipos: un KML general con todos, o el de cada equipo (piloto y dron) por separado.
   const equipos = c?.equipos || [];
   const etiquetaEquipo = (e) => `Equipo ${e.orden}: ${e.piloto?.nombre || "—"} · ${e.aeronave || "—"}`;
   // Equipo al que va el archivo que se está eligiendo (cada equipo tiene su propio contenedor y botón).
@@ -143,40 +143,42 @@ export default function RecorridoKml({ comprobante: c, editable = false, onCambi
   );
   const input = <input ref={inputRef} type="file" accept=".kml,.kmz" multiple className="d-none" onChange={(e) => subir(e.target.files)} />;
 
-  // Dividida entre equipos: un contenedor por equipo con sus recorridos y su botón de subir.
+  // Dividida entre equipos: basta un solo KML con todos los equipos (lo normal); si se tiene el recorrido de cada equipo por separado,
+  // también se puede subir en su contenedor (opcional).
   if (equipos.length > 0) {
     const sueltos = kmls.filter((k) => !k.equipoUuid || !equipos.some((e) => e.uuid === k.equipoUuid));
+    const ninguno = kmls.length === 0;
     return (
       <div className="border rounded-3 p-2" style={{ borderColor: "#e2e8f0" }}>
         <div className="mb-2">{titulo}</div>
         {input}
         {trabajando && <div className="small text-secondary">{trabajando}</div>}
         {error && <div className="small text-danger">{error}</div>}
+        <div className="border rounded-3 p-2 mb-2" style={{ borderColor: sueltos.length ? "#bbf7d0" : ninguno ? "#fde68a" : "#e2e8f0", backgroundColor: sueltos.length ? "#f8fffa" : ninguno ? "#fffdf5" : undefined }}>
+          <div className="d-flex align-items-center gap-2 mb-1">
+            <span className="small fw-semibold">Todos los equipos (un solo KML)</span>
+            {botonSubir("", sueltos.length > 0)}
+          </div>
+          {sueltos.length ? listaKml(sueltos) : <div className={`small ${ninguno ? "text-warning-emphasis" : "text-secondary"}`}>{ninguno ? "Falta el recorrido: sube el KML con todos los equipos." : "Los recorridos están por equipo."}</div>}
+        </div>
+        <div className="small text-secondary mb-1">Opcional: si tienes el recorrido de cada equipo por separado, súbelo en su equipo.</div>
         <div className="row g-2">
           {equipos.map((e) => {
             const propios = kmls.filter((k) => k.equipoUuid === e.uuid);
             return (
               <div key={e.uuid} className="col-md-6">
-                <div className="border rounded-3 p-2 h-100" style={{ borderColor: propios.length ? "#bbf7d0" : "#fde68a", backgroundColor: propios.length ? "#f8fffa" : "#fffdf5" }}>
+                <div className="border rounded-3 p-2 h-100" style={{ borderColor: propios.length ? "#bbf7d0" : "#e2e8f0", backgroundColor: propios.length ? "#f8fffa" : undefined }}>
                   <div className="d-flex align-items-center gap-2 mb-1">
                     <span className="small fw-semibold text-truncate" title={etiquetaEquipo(e)}>
                       {etiquetaEquipo(e)}
                     </span>
                     {botonSubir(e.uuid, propios.length > 0)}
                   </div>
-                  {propios.length ? listaKml(propios) : <div className="small text-warning-emphasis">Falta el recorrido de este equipo.</div>}
+                  {propios.length ? listaKml(propios) : <div className="small text-secondary">Sin recorrido propio.</div>}
                 </div>
               </div>
             );
           })}
-          {sueltos.length > 0 && (
-            <div className="col-12">
-              <div className="border rounded-3 p-2" style={{ borderColor: "#e2e8f0" }}>
-                <div className="small fw-semibold mb-1">Sin equipo asignado</div>
-                {listaKml(sueltos)}
-              </div>
-            </div>
-          )}
         </div>
       </div>
     );
