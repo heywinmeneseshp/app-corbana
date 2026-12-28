@@ -317,6 +317,7 @@ export default function ProductividadSanidad({
   vista = "evaluaciones",
   anio: anioProp,
   hastaSemana,
+  mes,
   fincaUuid,
   usuarioUuid,
 }) {
@@ -330,6 +331,7 @@ export default function ProductividadSanidad({
     const qs = new URLSearchParams({
       anio: String(anio),
       ...(hastaSemana ? { hastaSemana: String(hastaSemana) } : {}),
+      ...(mes ? { mes: String(mes) } : {}),
       ...(fincaUuid ? { fincaUuid } : {}),
       ...(usuarioUuid ? { usuarioUuid } : {}),
     });
@@ -341,7 +343,7 @@ export default function ProductividadSanidad({
     return () => {
       vivo = false;
     };
-  }, [vista, anio, hastaSemana, fincaUuid, usuarioUuid]);
+  }, [vista, anio, hastaSemana, mes, fincaUuid, usuarioUuid]);
 
   const g = d?.gestion;
   const [historico, setHistorico] = useState(null); // { titulo, series }
@@ -581,7 +583,7 @@ export default function ProductividadSanidad({
               </div>
               <div className="col-lg-7">
                 <Tabla
-                  titulo="Cumplimiento de objetivos de evaluación (últimas 8 semanas)"
+                  titulo={mes ? "Cumplimiento de objetivos de evaluación (semanas del mes)" : "Cumplimiento de objetivos de evaluación (últimas 8 semanas)"}
                   ayuda="Objetivos cumplidos sobre los objetivos activos de cada finca en la semana. Clic en el título o en una semana: histórico del año (total y por finca)."
                   onFila={() => verCumplimiento()}
                   onTitulo={() => verCumplimiento()}

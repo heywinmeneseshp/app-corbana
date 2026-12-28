@@ -681,7 +681,7 @@ export default function IndicadoresEvaluaciones() {
           <FincasEvaluadasSemana anio={anio} hastaSemana={semanaSeleccionada?.numeroSemana} fincaUuid={fincaUuid} usuarioUuid={usuarioUuid} />
         </div>
         <div className="col-12">
-          <ProductividadSanidad vista="evaluaciones" anio={anio} hastaSemana={semanaSeleccionada?.numeroSemana} fincaUuid={fincaUuid} usuarioUuid={usuarioUuid} />
+          <ProductividadSanidad vista="evaluaciones" anio={anio} hastaSemana={semanaSeleccionada?.numeroSemana} mes={esMes ? mes : undefined} fincaUuid={fincaUuid} usuarioUuid={usuarioUuid} />
         </div>
       </div>
     </div>
