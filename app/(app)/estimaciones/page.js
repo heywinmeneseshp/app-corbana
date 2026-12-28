@@ -2,7 +2,7 @@
 
 import { Fragment, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import ExcelJS from "exceljs";
-import { FiTarget, FiSave, FiEye, FiList, FiAlertTriangle, FiBarChart2, FiDownload, FiChevronDown, FiChevronUp, FiMaximize2, FiX, FiSettings, FiCheckCircle } from "react-icons/fi";
+import { FiTarget, FiSave, FiEye, FiList, FiAlertTriangle, FiBarChart2, FiDownload, FiChevronDown, FiChevronUp, FiMaximize2, FiX, FiSettings, FiCheckCircle, FiClock } from "react-icons/fi";
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer, ReferenceLine, LabelList } from "recharts";
 import { apiFetch, apiFetchBlob } from "@/lib/api";
 import { hasPermission } from "@/lib/auth";
@@ -12,6 +12,7 @@ import InfoTooltip from "@/components/reportes/InfoTooltip";
 import ModalShell from "@/components/ModalShell";
 import ConfigEstimacionModal from "@/components/estimaciones/ConfigEstimacionModal";
 import CambiosPendientes from "@/components/estimaciones/CambiosPendientes";
+import HistorialEstimaciones from "@/components/estimaciones/HistorialEstimaciones";
 import { esAdministrador } from "@/lib/laborEstados";
 import SemanaAutocomplete from "@/components/SemanaAutocomplete";
 import useLeyendaSolo from "@/lib/useLeyendaSolo";
@@ -1159,6 +1160,15 @@ export default function EstimacionesPage() {
               {pendientesN > 0 && <span className="badge rounded-pill text-bg-warning ms-1">{pendientesN}</span>}
             </button>
           </li>
+          <li className="nav-item">
+            <button
+              type="button"
+              className={`nav-link rounded-3 ${vista === "historial" ? "active" : ""}`}
+              onClick={() => setVista("historial")}
+            >
+              <FiClock className="me-1" /> Historial
+            </button>
+          </li>
           {esAdministrador() && (
             <li className="nav-item ms-auto">
               <button
@@ -1175,6 +1185,7 @@ export default function EstimacionesPage() {
         </ul>
 
         {vista === "pendientes" && <CambiosPendientes alCambiar={contarPendientes} />}
+        {vista === "historial" && <HistorialEstimaciones fincas={fincas} />}
         {configAbierta && <ConfigEstimacionModal onClose={() => setConfigAbierta(false)} />}
 
         {vista === "cargar" && (
