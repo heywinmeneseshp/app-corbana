@@ -12,6 +12,7 @@ import {
   FiFileText,
   FiLogIn,
   FiLogOut,
+  FiMoreHorizontal,
   FiMapPin,
   FiSearch,
   FiSettings,
@@ -83,7 +84,8 @@ export default function AsistenciaVista({ modulo = null }) {
   // «Registrar asistencia» sin «Ver asistencia» ni marcar lo propio: solo la pantalla para marcar y para colaboradores nuevos.
   const soloRegistra = hasPermission("asistencia.registrar") && !veTodo && !hasPermission("asistencia.marcar") && !hasPermission("asistencia.marcar_cuadrilla");
   const puedeAprobar = hasPermission("asistencia.aprobar_rostro");
-  const [tab, setTab] = useState("marcaciones"); // "marcaciones" | "jornadas"
+  const [tab, setTab] = useState("jornadas"); // jornadas | informes | horas (sin ver todo) | marcaciones (auditoría)
+  const [menuMas, setMenuMas] = useState(false);
   // Indicadores del día (quien ve todo): en sitio ahora, incompletas de ayer, fuera del perímetro y novedades de hoy.
   const [resumenHoy, setResumenHoy] = useState(null);
   useEffect(() => {
@@ -189,12 +191,23 @@ export default function AsistenciaVista({ modulo = null }) {
 
   const hoy = hoyBogota();
   const filtrosActivos = Object.values(filtros).some(Boolean);
+  // Marcaciones sueltas: solo auditoría (administradores o quien puede eliminar marcaciones). El promedio semanal de horas vive en
+  // Informes; quien solo ve lo suyo lo tiene como «Mis horas».
+  const auditor = esAdministrador() || hasPermission("asistencia.eliminar");
   const pestanas = [
-    { id: "marcaciones", texto: "Marcaciones", icono: FiClock },
     { id: "jornadas", texto: "Jornadas", icono: FiCalendar, contador: resumenHoy?.incompletasAyer, tonoContador: "ambar" },
-    { id: "horas", texto: "Promedio de horas", icono: FiBarChart2 },
-    ...(veTodo ? [{ id: "informes", texto: "Informes", icono: FiFileText }] : []),
+    ...(veTodo ? [{ id: "informes", texto: "Informes", icono: FiFileText }] : [{ id: "horas", texto: "Mis horas", icono: FiBarChart2 }]),
+    ...(auditor ? [{ id: "marcaciones", texto: "Marcaciones (auditoría)", icono: FiClock }] : []),
   ];
+  // Acciones secundarias del encabezado, agrupadas en el menú «Más».
+  const accionesMas = [
+    hasPermission("asistencia.registrar") && { id: "nuevoColaborador", texto: "Nuevo colaborador", icono: FiUserPlus },
+    hasPermission("asistencia.registrar") && { id: "rostroNuevo", texto: "Registrar rostro", icono: FiCamera },
+    hasPermission("asistencia.marcar_cuadrilla") && { id: "probar", texto: "Probar rostro", icono: FiUserCheck },
+    hasPermission("asistencia.lugares") && { id: "lugares", texto: "Lugares (oficinas y otros sitios)", icono: FiMapPin },
+    puedeAprobar && { id: "solicitudes", texto: "Solicitudes de rostro", icono: FiShield },
+    esAdministrador() && { id: "alertas", texto: "Alertas e informes por correo", icono: FiSettings },
+  ].filter(Boolean);
 
   return (
     <div>
@@ -210,41 +223,44 @@ export default function AsistenciaVista({ modulo = null }) {
               : "Solo ves tus entradas y salidas."
         }
       >
-        {puedeAprobar && (
-          <button type="button" className="btn btn-outline-secondary btn-sm rounded-1 d-flex align-items-center gap-2" onClick={() => setModal("solicitudes")} title="Nuevos registros de rostro por aprobar">
+        {puedeAprobar && solicitudesN > 0 && (
+          <button type="button" className="btn btn-outline-warning btn-sm rounded-1 d-flex align-items-center gap-2" onClick={() => setModal("solicitudes")} title="Nuevos registros de rostro por aprobar">
             <FiShield /> Solicitudes
-            {solicitudesN > 0 && <span className="badge rounded-pill text-bg-warning">{solicitudesN}</span>}
+            <span className="badge rounded-pill text-bg-warning">{solicitudesN}</span>
           </button>
-        )}
-        {hasPermission("asistencia.lugares") && (
-          <button type="button" className="btn btn-outline-secondary btn-sm rounded-1 d-flex align-items-center gap-2" onClick={() => setModal("lugares")} title="Oficinas y otros lugares donde se marca">
-            <FiMapPin /> Lugares
-          </button>
-        )}
-        {hasPermission("asistencia.marcar_cuadrilla") && (
-          <button type="button" className="btn btn-outline-secondary btn-sm rounded-1 d-flex align-items-center gap-2" onClick={() => setModal("probar")}>
-            <FiUserCheck /> Probar rostro
-          </button>
-        )}
-        {hasPermission("asistencia.registrar") && (
-          <>
-            <button type="button" className="btn btn-outline-secondary btn-sm rounded-1 d-flex align-items-center gap-2" onClick={() => setModal("nuevoColaborador")}>
-              <FiUserPlus /> Nuevo colaborador
-            </button>
-            <button type="button" className="btn btn-outline-secondary btn-sm rounded-1 d-flex align-items-center gap-2" onClick={() => setModal("rostroNuevo")}>
-              <FiCamera /> Registrar rostro
-            </button>
-          </>
         )}
         {puedeMarcar && (
           <button type="button" className="btn btn-brand btn-sm rounded-1 d-flex align-items-center gap-2" onClick={() => setModal("marcar")}>
             <FiCamera /> Marcar asistencia
           </button>
         )}
-        {esAdministrador() && (
-          <button type="button" className="btn btn-link btn-sm text-secondary p-1 d-flex align-items-center border-0" title="Destinatarios de alertas e informes por correo" aria-label="Configurar alertas" onClick={() => setModal("alertas")}>
-            <FiSettings size={18} />
-          </button>
+        {accionesMas.length > 0 && (
+          <div className="position-relative">
+            <button type="button" className="btn btn-outline-secondary btn-sm rounded-1 d-flex align-items-center gap-1" aria-expanded={menuMas} onClick={() => setMenuMas((v) => !v)}>
+              <FiMoreHorizontal /> Más
+            </button>
+            {menuMas && (
+              <>
+                <div className="position-fixed top-0 start-0 w-100 h-100" style={{ zIndex: 1040 }} onClick={() => setMenuMas(false)} />
+                <div className="position-absolute end-0 mt-1 bg-white rounded-3 py-1 shadow" style={{ zIndex: 1041, minWidth: 250, border: "1px solid #e2e8f0" }}>
+                  {accionesMas.map(({ id, texto, icono: Icono }) => (
+                    <button
+                      key={id}
+                      type="button"
+                      className="dropdown-item d-flex align-items-center gap-2 small py-2"
+                      onClick={() => {
+                        setMenuMas(false);
+                        setModal(id);
+                      }}
+                    >
+                      <Icono className="text-secondary" /> {texto}
+                      {id === "solicitudes" && solicitudesN > 0 && <span className="badge rounded-pill text-bg-warning ms-auto">{solicitudesN}</span>}
+                    </button>
+                  ))}
+                </div>
+              </>
+            )}
+          </div>
         )}
       </Encabezado>
 
@@ -257,7 +273,7 @@ export default function AsistenciaVista({ modulo = null }) {
             <Indicador icono={FiAlertCircle} tono="ambar" titulo="Incompletas de ayer" valor={resumenHoy.incompletasAyer} detalle="Sin entrada o sin salida" onClick={() => setTab("jornadas")} />
           </div>
           <div className="col-6 col-lg-3">
-            <Indicador icono={FiAlertTriangle} tono="rojo" titulo="Fuera del perímetro hoy" valor={resumenHoy.fuera} detalle="Marcaron lejos del sitio" onClick={() => { cambiar("alerta", "FUERA"); cambiar("desde", hoy); cambiar("hasta", hoy); setTab("marcaciones"); }} />
+            <Indicador icono={FiAlertTriangle} tono="rojo" titulo="Fuera del perímetro hoy" valor={resumenHoy.fuera} detalle="Marcaron lejos del sitio" onClick={() => setTab("jornadas")} />
           </div>
           <div className="col-6 col-lg-3">
             <Indicador icono={FiCoffee} tono="violeta" titulo="Con novedad hoy" valor={resumenHoy.novedades} detalle="Vacaciones, incapacidad, permiso..." />

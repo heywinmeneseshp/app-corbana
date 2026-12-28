@@ -1,7 +1,8 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FiAlertCircle, FiAlertTriangle, FiCalendar, FiCheckCircle, FiClock, FiCoffee, FiDownload, FiMapPin, FiPieChart, FiSearch, FiSend, FiTrendingUp, FiUserX } from "react-icons/fi";
+import { FiAlertCircle, FiAlertTriangle, FiBarChart2, FiCalendar, FiCheckCircle, FiClock, FiCoffee, FiDownload, FiMapPin, FiPieChart, FiSearch, FiSend, FiTrendingUp, FiUserX } from "react-icons/fi";
+import HorasSemanales from "./HorasSemanales";
 import { CLASE_TABLA, Cargando, ESTILO_TABLA, Pestanas, PanelFiltros, Persona } from "./ui";
 import { esAdministrador } from "@/lib/laborEstados";
 import { apiFetch } from "@/lib/api";
@@ -268,6 +269,24 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
 
   return (
     <div>
+      <Pestanas
+        valor={seccion}
+        onChange={setSeccion}
+        items={[
+          { id: "Resumen", texto: "Resumen", icono: FiPieChart },
+          { id: "Horas", texto: "Horas", icono: FiClock },
+          { id: "Jornadas incompletas", texto: "Incompletas", icono: FiAlertCircle, contador: r?.incompletas, tonoContador: "ambar" },
+          { id: "Ausentismo", texto: "Ausentismo", icono: FiUserX, contador: r?.conAlerta, tonoContador: "rojo" },
+          { id: "Novedades", texto: "Novedades", icono: FiCoffee },
+          { id: "Calidad", texto: "Calidad", icono: FiMapPin },
+          { id: "Promedio semanal", texto: "Promedio semanal", icono: FiBarChart2 },
+        ]}
+      />
+
+      {seccion === "Promedio semanal" ? (
+        <HorasSemanales fincas={fincas} lugares={lugares} veTodo modulo={modulo} />
+      ) : (
+      <>
       <PanelFiltros>
           <div className="col-6 col-md-auto">
             <label className="form-label small fw-medium">Ver por</label>
@@ -339,18 +358,6 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
             {r.noMarcan > 0 && <span className="text-secondary small">· {r.noMarcan} colaborador(es) no marcan asistencia (no cuentan para el ausentismo)</span>}
           </div>
 
-          <Pestanas
-            valor={seccion}
-            onChange={setSeccion}
-            items={[
-              { id: "Resumen", texto: "Resumen", icono: FiPieChart },
-              { id: "Horas", texto: "Horas", icono: FiClock },
-              { id: "Jornadas incompletas", texto: "Incompletas", icono: FiAlertCircle, contador: r.incompletas, tonoContador: "ambar" },
-              { id: "Ausentismo", texto: "Ausentismo", icono: FiUserX, contador: r.conAlerta, tonoContador: "rojo" },
-              { id: "Novedades", texto: "Novedades", icono: FiCoffee },
-              { id: "Calidad", texto: "Calidad", icono: FiMapPin },
-            ]}
-          />
 
           <div className={seccion === "Resumen" ? "" : "bg-white rounded-4 overflow-hidden"} style={seccion === "Resumen" ? undefined : { border: "1px solid #e2e8f0" }}>
             {seccion === "Resumen" && (
@@ -475,6 +482,8 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
               )}
           </div>
         </>
+      )}
+      </>
       )}
 
       {detalle && (
