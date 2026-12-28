@@ -10,6 +10,7 @@ const TIPO = {
   INGRESO: { texto: "Ingreso", tono: "azul" },
   NUEVA_SEMANA: { texto: "Nueva semana de registro", tono: "gris" },
   REESTIMACION: { texto: "Re-estimación", tono: "violeta" },
+  FUERA_DE_PLAZO: { texto: "Fuera de plazo", tono: "ambar" },
 };
 const ESTADO = {
   PENDIENTE: { texto: "Pendiente", tono: "ambar" },
@@ -108,7 +109,7 @@ export default function HistorialEstimaciones({ fincas = [] }) {
           anterior: x.anterior,
           nueva: x.nueva,
           diferencia: x.diferencia,
-          estado: x.tipo === "REESTIMACION" ? ESTADO[x.estado]?.texto : "",
+          estado: x.tipo === "REESTIMACION" || x.tipo === "FUERA_DE_PLAZO" ? ESTADO[x.estado]?.texto : "",
           usuario: x.usuario || "",
           resuelto: x.resueltoPor || "",
           obs: [x.observaciones, x.motivoRechazo && `Rechazo: ${x.motivoRechazo}`].filter(Boolean).join(" · "),
@@ -175,7 +176,7 @@ export default function HistorialEstimaciones({ fincas = [] }) {
             <select className="form-select form-select-sm rounded-3" value={tipo} onChange={(e) => cambiar(setTipo)(e.target.value)}>
               <option value="">Todos los movimientos</option>
               <option value="CAMBIOS">Solo donde cambió la cantidad</option>
-              <option value="REESTIMACION">Solo re-estimaciones</option>
+              <option value="REESTIMACION">Solo re-estimaciones y fuera de plazo</option>
             </select>
           </div>
           <div className="col-12 col-md-auto ms-auto">
@@ -186,7 +187,7 @@ export default function HistorialEstimaciones({ fincas = [] }) {
         </div>
         <div className="small text-secondary mt-2">
           <strong>Ingreso</strong>: primera vez que se estimó esa semana. <strong>Nueva semana de registro</strong>: la estimación que se volvió a enviar en una semana posterior (anterior = la vigente hasta entonces).{" "}
-          <strong>Re-estimación</strong>: cambio dentro de la misma semana de registro, que pasa por aprobación.
+          <strong>Re-estimación</strong>: cambio dentro de la misma semana de registro, que pasa por aprobación. <strong>Fuera de plazo</strong>: enviada después del límite de envío; también pasa por aprobación.
         </div>
       </div>
 
@@ -228,7 +229,7 @@ export default function HistorialEstimaciones({ fincas = [] }) {
                       <td>
                         <div className="d-flex flex-wrap gap-1">
                           <Etiqueta tono={TIPO[x.tipo]?.tono}>{TIPO[x.tipo]?.texto}</Etiqueta>
-                          {x.tipo === "REESTIMACION" && <Etiqueta tono={ESTADO[x.estado]?.tono}>{ESTADO[x.estado]?.texto}</Etiqueta>}
+                          {(x.tipo === "REESTIMACION" || x.tipo === "FUERA_DE_PLAZO") && <Etiqueta tono={ESTADO[x.estado]?.tono}>{ESTADO[x.estado]?.texto}</Etiqueta>}
                         </div>
                       </td>
                       <td className="text-end text-secondary">{num(x.anterior)}</td>

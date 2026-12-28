@@ -1028,9 +1028,9 @@ export default function EstimacionesPage() {
         setGuardado(true);
         const avisos = [];
         if (res.pendientesAprobacion > 0) avisos.push(`${res.pendientesAprobacion} estimación(es) ya existían para esta semana: el cambio quedó pendiente de aprobación y sigue vigente la anterior. Te llegó un correo.`);
-        if (res.fueraDePlazo) avisos.push("Se envió después del límite de la semana: se avisó por correo.");
+        if (res.fueraDePlazo) avisos.push("Se envió después del límite de la semana: queda pendiente de aprobación y se avisó por correo.");
         setAvisoEnvio(avisos.join(" "));
-        if (res.pendientesAprobacion > 0) {
+        if (res.pendientesAprobacion > 0 || res.pendientesFueraDePlazo > 0) {
           contarPendientes();
           setVista("pendientes");
           return;

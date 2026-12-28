@@ -64,7 +64,7 @@ export default function CambiosPendientes({ alCambiar }) {
           ))}
         </div>
         <span className="small text-secondary">
-          {datos.puedeAprobar ? "Aprueba o rechaza las re-estimaciones." : "Estas son tus re-estimaciones; las aprueba un usuario con permiso."} Mientras esperan, sigue vigente la estimación anterior.
+          {datos.puedeAprobar ? "Aprueba o rechaza las re-estimaciones y las estimaciones enviadas fuera de plazo." : "Estas son tus re-estimaciones y envíos fuera de plazo; los aprueba un usuario con permiso."} Mientras esperan, sigue vigente la estimación anterior (si la hay).
         </span>
       </div>
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
@@ -99,11 +99,18 @@ export default function CambiosPendientes({ alCambiar }) {
                 datos.items.map((c) => (
                   <tr key={c.uuid}>
                     <td className="fw-medium">{c.finca?.nombre}</td>
-                    <td>{c.semana?.codigo}</td>
-                    <td className="text-end text-secondary">{num(c.cajasAnterior)}</td>
+                    <td>
+                      {c.semana?.codigo}
+                      {c.fueraDePlazo && (
+                        <span className="badge rounded-pill ms-1" style={{ background: "#fef3c7", color: "#b45309", fontSize: "0.66rem" }} title="Enviada después del límite de envío">
+                          Fuera de plazo
+                        </span>
+                      )}
+                    </td>
+                    <td className="text-end text-secondary">{c.cajasAnterior === null ? "Nueva" : num(c.cajasAnterior)}</td>
                     <td className="text-end fw-semibold">
                       {num(c.cajasNueva)}
-                      {c.cajasNueva !== c.cajasAnterior && (
+                      {c.cajasAnterior !== null && c.cajasNueva !== c.cajasAnterior && (
                         <span className="ms-1" style={{ fontSize: "0.7rem", color: c.cajasNueva > c.cajasAnterior ? "#166534" : "#b91c1c" }}>
                           ({c.cajasNueva > c.cajasAnterior ? "+" : ""}
                           {num(Math.round((c.cajasNueva - c.cajasAnterior) * 100) / 100)})

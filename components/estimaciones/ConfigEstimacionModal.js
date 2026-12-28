@@ -61,8 +61,8 @@ export default function ConfigEstimacionModal({ onClose }) {
         <>
           <div className="fw-semibold small mb-1">Límite de envío</div>
           <p className="small text-secondary mb-2">
-            Para la semana actual, las estimaciones deben enviarse a más tardar el día y la hora elegidos (hora de Bogotá). Si se envían después, se guardan igual,
-            pero le llega una alerta por correo a quien estimó y a quienes están en copia.
+            Para la semana actual, las estimaciones deben enviarse a más tardar el día y la hora elegidos (hora de Bogotá). Si se envían después, quedan
+            pendientes de aprobación (en la pestaña Aprobaciones) y le llega una alerta por correo a quien estimó y a quienes están en copia.
           </p>
           <div className="form-check form-switch mb-2">
             <input className="form-check-input" type="checkbox" id="limite-activo" checked={limite.activo} onChange={(e) => setLimite((l) => ({ ...l, activo: e.target.checked }))} />
