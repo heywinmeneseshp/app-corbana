@@ -27,7 +27,6 @@ export default function MarcarAsistenciaModal({ onClose, onCambio }) {
   const [fincas, setFincas] = useState([]);
   const [lugares, setLugares] = useState([]);
   const [sitio, setSitio] = useState(""); // finca u oficina donde se marca
-  const [tipo, setTipo] = useState("ENTRADA");
   const [procesando, setProcesando] = useState(false);
   const [mensaje, setMensaje] = useState(null);
   const [recientes, setRecientes] = useState([]);
@@ -88,7 +87,8 @@ export default function MarcarAsistenciaModal({ onClose, onCambio }) {
     );
   }
 
-  const etiqueta = tipo === "ENTRADA" ? "Entrada" : "Salida";
+  // El servidor decide si es entrada o salida según la última marcación de la persona (tipo AUTO).
+  const etiquetaDe = (t) => (t === "SALIDA" ? "Salida" : "Entrada");
   const agregarReciente = (texto, ok) => setRecientes((r) => [{ id: `${Date.now()}`, texto, ok }, ...r].slice(0, 8));
 
   async function marcar() {
@@ -100,7 +100,7 @@ export default function MarcarAsistenciaModal({ onClose, onCambio }) {
       const marcacion = {
         uuid: crypto.randomUUID(),
         ...aParametros(sitio),
-        tipo,
+        tipo: "AUTO",
         fechaHora: new Date().toISOString(),
         lat: ubicacion.current?.lat ?? null,
         lng: ubicacion.current?.lng ?? null,
@@ -116,20 +116,9 @@ export default function MarcarAsistenciaModal({ onClose, onCambio }) {
       } catch {
         /* sin almacenamiento local: solo no se recuerda la finca */
       }
-      // Salida sin entrada previa: no se registra a menos que la persona confirme.
-      if (r?.estado === "SIN_ENTRADA_PREVIA") {
-        const nombre = r.colaborador?.nombre ?? "Esta persona";
-        if (window.confirm(`${nombre} no tiene una entrada registrada hoy. ¿Estás seguro de que quieres registrar la salida?`)) {
-          r = await enviar({ ...marcacion, confirmarSinEntrada: true });
-        } else {
-          setMensaje({ texto: `Salida de ${nombre} no registrada: primero marca la entrada.`, ok: false });
-          agregarReciente(`Salida · ${nombre} · cancelada (sin entrada)`, false);
-          return;
-        }
-      }
       if (r?.estado === "CREADA" && r.colaborador) {
-        setMensaje({ texto: `${etiqueta} registrada: ${r.colaborador.nombre}`, ok: true });
-        agregarReciente(`${etiqueta} · ${r.colaborador.nombre}`, true);
+        setMensaje({ texto: `${etiquetaDe(r.tipo)} registrada: ${r.colaborador.nombre}`, ok: true });
+        agregarReciente(`${etiquetaDe(r.tipo)} · ${r.colaborador.nombre}`, true);
         onCambio?.();
         if (r.fueraDelPerimetro) window.alert(`${r.colaborador.nombre}, esta marcación quedó registrada fuera del perímetro del sitio.`);
       } else if (r?.estado === "DUPLICADA") {
@@ -142,7 +131,7 @@ export default function MarcarAsistenciaModal({ onClose, onCambio }) {
               ? "El rostro se parece a más de una persona. Intenta de nuevo."
               : r?.mensaje || "No se pudo registrar.";
         setMensaje({ texto, ok: false });
-        agregarReciente(`${etiqueta} · no registrada`, false);
+        agregarReciente("Marcación no registrada", false);
       }
     } catch (err) {
       setMensaje({ texto: err.message || "No se pudo procesar el rostro.", ok: false });
@@ -163,22 +152,13 @@ export default function MarcarAsistenciaModal({ onClose, onCambio }) {
       </div>
 
       <div className="row g-2 mb-3">
-        <div className="col-7">
+        <div className="col-12">
           <label className="form-label small fw-medium">Dónde</label>
           <SelectorUbicacion fincas={fincas} lugares={lugares} value={sitio} onChange={setSitio} vacio="Selecciona finca u oficina" />
         </div>
-        <div className="col-5">
-          <label className="form-label small fw-medium">Tipo</label>
-          <div className="btn-group btn-group-sm w-100" role="group">
-            {["ENTRADA", "SALIDA"].map((t) => (
-              <button key={t} type="button" className={`btn ${tipo === t ? "btn-brand" : "btn-outline-secondary"}`} onClick={() => setTipo(t)}>
-                {t === "ENTRADA" ? "Entrada" : "Salida"}
-              </button>
-            ))}
-          </div>
-        </div>
       </div>
 
+      <div className="small text-secondary mb-2">La entrada o la salida se registra sola según la última marcación de la persona.</div>
       <VistaCamara videoRef={videoRef} listo={listo} errorCamara={errorCamara} />
       <div className="fw-medium mb-2">Mira de frente a la cámara</div>
 
@@ -195,7 +175,7 @@ export default function MarcarAsistenciaModal({ onClose, onCambio }) {
           </button>
         )}
         <button type="button" className="btn btn-brand btn-sm rounded-3 d-flex align-items-center gap-2" disabled={!listo || !sitio || procesando || (gps !== "ok" && !sinGpsPermitido)} title={gps !== "ok" && !sinGpsPermitido ? "Activa la ubicación del navegador para marcar" : undefined} onClick={marcar}>
-          <FiCamera /> {procesando ? "Verificando..." : `Marcar ${etiqueta.toLowerCase()}`}
+          <FiCamera /> {procesando ? "Verificando..." : "Marcar"}
         </button>
       </div>
       {!sitio && fincas.length + lugares.length > 0 && <p className="small text-secondary text-end mb-0 mt-2">Elige dónde se marca para empezar.</p>}
