@@ -16,6 +16,7 @@ import { hasPermission } from "@/lib/auth";
 import { esAdministrador } from "@/lib/laborEstados";
 import AlertasConfigModal from "@/components/asistencia/AlertasConfigModal";
 import HorasSemanales from "@/components/asistencia/HorasSemanales";
+import InformesAsistencia from "@/components/asistencia/InformesAsistencia";
 import RegistrarColaboradorModal from "@/components/asistencia/RegistrarColaboradorModal";
 import InfoTooltip from "@/components/reportes/InfoTooltip";
 import MarcarAsistenciaModal from "@/components/asistencia/MarcarAsistenciaModal";
@@ -282,9 +283,22 @@ export default function AsistenciaVista({ modulo = null }) {
             Promedio de horas
           </button>
         </li>
+        {veTodo && (
+          <li className="nav-item">
+            <button
+              type="button"
+              className={`nav-link btn-sm py-1 ${tab === "informes" ? "active" : ""}`}
+              onClick={() => setTab("informes")}
+            >
+              Informes
+            </button>
+          </li>
+        )}
       </ul>
 
-      {tab === "horas" ? (
+      {tab === "informes" ? (
+        <InformesAsistencia fincas={fincas} lugares={lugares} modulo={modulo} />
+      ) : tab === "horas" ? (
         <HorasSemanales fincas={fincas} lugares={lugares} veTodo={veTodo} modulo={modulo} />
       ) : tab === "jornadas" ? (
         <JornadasAsistencia

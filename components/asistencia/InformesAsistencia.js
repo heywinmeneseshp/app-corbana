@@ -1,0 +1,481 @@
+"use client";
+
+import { useCallback, useEffect, useMemo, useState } from "react";
+import { FiAlertTriangle, FiCalendar, FiDownload } from "react-icons/fi";
+import { apiFetch } from "@/lib/api";
+import { hasPermission } from "@/lib/auth";
+import ModalShell from "@/components/ModalShell";
+import SemanaAutocomplete from "@/components/SemanaAutocomplete";
+import { SelectorUbicacion, aParametros } from "./ubicaciones";
+import DiasLaboralesModal from "./DiasLaboralesModal";
+
+// Informe semanal o mensual de asistencia: horas laboradas, jornadas incompletas, ausentismo injustificado (debía trabajar, no
+// marcó y no tiene novedad), novedades y calidad de las marcaciones. Los días a trabajar de cada colaborador se configuran en
+// «Días laborales» (por defecto lunes a sábado; los festivos no cuentan).
+
+const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
+const NOVEDAD = {
+  VACACIONES: "Vacaciones",
+  COMPENSATORIO_TOMADO: "Compensatorio",
+  INCAPACIDAD: "Incapacidad",
+  PERMISO_REMUNERADO: "Permiso remunerado",
+  PERMISO_NO_REMUNERADO: "Permiso no remunerado",
+  LICENCIA: "Licencia",
+  CALAMIDAD: "Calamidad",
+};
+const SECCIONES = ["Resumen", "Horas", "Jornadas incompletas", "Ausentismo", "Novedades", "Calidad"];
+const num = (n, d = 1) => (n === null || n === undefined ? "—" : Number(n).toLocaleString("es-CO", { maximumFractionDigits: d }));
+const fechaCorta = (f) => `${f.slice(8, 10)}/${f.slice(5, 7)}`;
+const DIA_SEMANA = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"];
+const diaDe = (f) => DIA_SEMANA[(new Date(`${f}T12:00:00Z`).getUTCDay() + 6) % 7];
+
+function Variacion({ actual, anterior, inverso, sufijo = "" }) {
+  if (actual === null || actual === undefined || anterior === null || anterior === undefined) return null;
+  const d = Math.round((actual - anterior) * 10) / 10;
+  if (!d) return <span className="text-secondary small"> = periodo anterior</span>;
+  const bueno = inverso ? d < 0 : d > 0;
+  return (
+    <span className={`small ${bueno ? "text-success" : "text-danger"}`}>
+      {" "}
+      {d > 0 ? "+" : ""}
+      {num(d)}
+      {sufijo} vs. anterior
+    </span>
+  );
+}
+
+function Tarjeta({ titulo, valor, detalle, color = "#0f172a", children }) {
+  return (
+    <div className="col-6 col-md-4 col-xl">
+      <div className="border rounded-3 p-2 h-100 bg-white">
+        <div className="text-secondary small">{titulo}</div>
+        <div className="fw-bold fs-5" style={{ color }}>
+          {valor}
+        </div>
+        {detalle && <div className="text-secondary" style={{ fontSize: "0.75rem" }}>{detalle}</div>}
+        {children}
+      </div>
+    </div>
+  );
+}
+
+export default function InformesAsistencia({ fincas, lugares, modulo }) {
+  const [periodo, setPeriodo] = useState("semana");
+  const [anio, setAnio] = useState(() => new Date(Date.now() - 5 * 3600000).getUTCFullYear());
+  const [mes, setMes] = useState(() => new Date(Date.now() - 5 * 3600000).getUTCMonth() + 1);
+  const [semanas, setSemanas] = useState([]);
+  const [semanaUuid, setSemanaUuid] = useState("");
+  const [ubicacion, setUbicacion] = useState("");
+  const [search, setSearch] = useState("");
+  const [buscar, setBuscar] = useState("");
+  const [seccion, setSeccion] = useState("Resumen");
+  const [data, setData] = useState(null);
+  const [cargando, setCargando] = useState(false);
+  const [error, setError] = useState("");
+  const [detalle, setDetalle] = useState(null);
+  const [configurar, setConfigurar] = useState(false);
+  const puedeConfigurar =
+    hasPermission("colaborador.editar") || hasPermission("sanidad_vegetal.colaboradores.editar") || hasPermission("asistencia.novedades.gestionar");
+
+  useEffect(() => {
+    apiFetch(`/semanas?anio=${anio}&limit=100`)
+      .then((r) => {
+        const lista = (r.items || []).sort((a, b) => a.numeroSemana - b.numeroSemana);
+        setSemanas(lista);
+        // Por defecto la última semana cerrada (la anterior a la actual).
+        const hoyTxt = new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
+        const i = lista.findIndex((s) => hoyTxt >= s.fechaInicio && hoyTxt <= s.fechaFin);
+        const def = i > 0 ? lista[i - 1] : i === 0 ? lista[0] : lista[lista.length - 1];
+        if (def) setSemanaUuid((prev) => (prev && lista.some((s) => s.uuid === prev) ? prev : def.uuid));
+      })
+      .catch(() => {});
+  }, [anio]);
+
+  useEffect(() => {
+    const t = setTimeout(() => setBuscar(search.trim()), 400);
+    return () => clearTimeout(t);
+  }, [search]);
+
+  const cargar = useCallback(async () => {
+    if (periodo === "semana" && !semanaUuid) return;
+    setCargando(true);
+    setError("");
+    try {
+      const qs = new URLSearchParams({ periodo, ...(periodo === "mes" ? { anio: String(anio), mes: String(mes) } : { semanaUuid }), ...aParametros(ubicacion) });
+      if (buscar) qs.set("search", buscar);
+      if (modulo) qs.set("modulo", modulo);
+      setData(await apiFetch(`/asistencia/informe?${qs}`));
+    } catch (err) {
+      setError(err.message);
+    } finally {
+      setCargando(false);
+    }
+  }, [periodo, anio, mes, semanaUuid, ubicacion, buscar, modulo]);
+
+  useEffect(() => {
+    Promise.resolve().then(cargar);
+  }, [cargar]);
+
+  const items = useMemo(() => data?.items || [], [data]);
+  const r = data?.resumen;
+  const ra = data?.anterior?.resumen;
+
+  async function exportar() {
+    if (!data) return;
+    const ExcelJS = (await import("exceljs")).default;
+    const libro = new ExcelJS.Workbook();
+    const hoja = (nombre, columnas, filas) => {
+      const h = libro.addWorksheet(nombre);
+      h.columns = columnas.map(([header, key, width = 16]) => ({ header, key, width }));
+      h.getRow(1).font = { bold: true, color: { argb: "FFFFFFFF" } };
+      h.getRow(1).fill = { type: "pattern", pattern: "solid", fgColor: { argb: "FF166534" } };
+      filas.forEach((f) => h.addRow(f));
+      h.views = [{ state: "frozen", ySplit: 1 }];
+    };
+    const base = (i) => ({ nombre: i.colaborador.nombre, documento: i.colaborador.documento || "", cargo: i.colaborador.cargo || "", sitio: i.sitio || "" });
+    const col = [["Colaborador", "nombre", 32], ["Identificación", "documento"], ["Cargo", "cargo", 22], ["Sitio habitual", "sitio", 20]];
+    hoja("Resumen", [["Indicador", "k", 34], ["Valor", "v", 18], [`Periodo anterior (${data.anterior?.etiqueta || "—"})`, "a", 26]], [
+      { k: "Periodo", v: `${data.periodo.etiqueta} (${data.periodo.desde} a ${data.periodo.hasta})` },
+      { k: "Colaboradores", v: r.colaboradores, a: ra?.colaboradores },
+      { k: "Asistieron al menos un día", v: r.asistieron, a: ra?.asistieron },
+      { k: "% de asistencia", v: r.pctAsistencia, a: ra?.pctAsistencia },
+      { k: "% de ausentismo injustificado", v: r.pctAusentismo, a: ra?.pctAusentismo },
+      { k: "Días de ausencia injustificada", v: r.injustificados, a: ra?.injustificados },
+      { k: "Horas laboradas", v: r.horas, a: ra?.horas },
+      { k: "Horas extra estimadas (> 8 h/día)", v: r.horasExtra, a: ra?.horasExtra },
+      { k: "Jornadas", v: r.jornadas, a: ra?.jornadas },
+      { k: "Jornadas incompletas", v: r.incompletas, a: ra?.incompletas },
+      { k: "Días con novedad", v: r.diasNovedad, a: ra?.diasNovedad },
+      { k: "Marcaciones fuera del perímetro", v: r.fueraPerimetro, a: ra?.fueraPerimetro },
+      { k: "Marcaciones sin GPS", v: r.sinGps, a: ra?.sinGps },
+    ]);
+    hoja("Por sitio", [["Sitio", "sitio", 26], ["Colaboradores", "colaboradores"], ["Horas", "horas"], ["% asistencia", "pctAsistencia"], ["Ausencias injustificadas", "injustificados", 22], ["% ausentismo", "pctAusentismo"], ["Incompletas", "incompletas"], ["Días con novedad", "diasNovedad"]], data.sitios.map((x) => ({ ...x })));
+    hoja(
+      "Horas",
+      [...col, ["Días trabajados", "dt"], ["Horas", "h"], ["Horas/día", "hd"], ["Horas extra est.", "he"], ["Días > 8 h", "dl"], ["Domingos/festivos", "df"], ["Horas dom./fest.", "hdf"]],
+      items.map((i) => ({ ...base(i), dt: i.diasTrabajados, h: i.horas, hd: i.horasPorDia, he: i.horasExtra, dl: i.diasLargos, df: i.domingosFestivos, hdf: i.horasDomingosFestivos })),
+    );
+    hoja(
+      "Jornadas incompletas",
+      [...col, ["Incompletas", "n"], ["Fechas", "f", 50]],
+      items.filter((i) => i.incompletas).map((i) => ({ ...base(i), n: i.incompletas, f: i.fechasIncompletas.join(", ") })),
+    );
+    hoja(
+      "Ausentismo",
+      [...col, ["Días a trabajar", "p"], ["Días trabajados", "t"], ["Ausencias injustificadas", "a", 22], ["% ausentismo", "pa"], ["Días seguidos (máx.)", "r", 18], ["Fechas", "f", 60]],
+      items.filter((i) => i.marcaAsistencia).map((i) => ({ ...base(i), p: i.esperados, t: i.diasTrabajadosProgramados, a: i.injustificados, pa: i.pctAusentismo, r: i.rachaMaxima, f: i.fechasInjustificadas.join(", ") })),
+    );
+    hoja(
+      "Novedades",
+      [...col, ...Object.entries(NOVEDAD).map(([k, v]) => [v, k, 14]), ["Total días", "total"]],
+      items.filter((i) => i.diasNovedad).map((i) => ({ ...base(i), ...i.novedades, total: i.diasNovedad })),
+    );
+    hoja(
+      "Calidad",
+      [...col, ["Fuera del perímetro", "fp", 18], ["Sin GPS", "sg"]],
+      items.filter((i) => i.fueraPerimetro || i.sinGps).map((i) => ({ ...base(i), fp: i.fueraPerimetro, sg: i.sinGps })),
+    );
+    const buffer = await libro.xlsx.writeBuffer();
+    const url = URL.createObjectURL(new Blob([buffer], { type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" }));
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = `Informe asistencia ${data.periodo.etiqueta}.xlsx`;
+    a.click();
+    URL.revokeObjectURL(url);
+  }
+
+  const filaClic = (i) => ({ role: "button", style: { cursor: "pointer" }, onClick: () => setDetalle(i), title: "Ver el detalle día a día" });
+  const Colab = ({ i }) => (
+    <td>
+      <div className="fw-semibold">{i.colaborador.nombre}</div>
+      <div className="text-secondary" style={{ fontSize: "0.72rem" }}>
+        {[i.colaborador.cargo, i.sitio].filter(Boolean).join(" · ")}
+      </div>
+    </td>
+  );
+  const tabla = (cabeceras, filas, render, vacio = "Sin datos en el periodo.") => (
+    <div className="table-responsive">
+      <table className="table table-sm table-hover align-middle mb-0 small">
+        <thead className="table-light">
+          <tr>
+            {cabeceras.map((c, k) => (
+              <th key={c} className={k ? "text-center" : ""}>
+                {c}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {filas.length === 0 ? (
+            <tr>
+              <td colSpan={cabeceras.length} className="text-center text-secondary py-4">
+                {vacio}
+              </td>
+            </tr>
+          ) : (
+            filas.map(render)
+          )}
+        </tbody>
+      </table>
+    </div>
+  );
+
+  return (
+    <div>
+      <div className="card border-0 shadow-sm rounded-4 p-3 mb-3">
+        <div className="row g-2 align-items-end">
+          <div className="col-6 col-md-auto">
+            <label className="form-label small fw-medium">Ver por</label>
+            <select className="form-select form-select-sm rounded-3" value={periodo} onChange={(e) => setPeriodo(e.target.value)}>
+              <option value="semana">Semana</option>
+              <option value="mes">Mes</option>
+            </select>
+          </div>
+          <div className="col-6 col-md-auto">
+            <label className="form-label small fw-medium">Año</label>
+            <input type="number" className="form-control form-control-sm rounded-3" style={{ width: 90 }} value={anio} onChange={(e) => setAnio(Number(e.target.value))} />
+          </div>
+          <div className="col-6 col-md-auto">
+            <label className="form-label small fw-medium">{periodo === "mes" ? "Mes" : "Semana"}</label>
+            {periodo === "mes" ? (
+              <select className="form-select form-select-sm rounded-3" value={mes} onChange={(e) => setMes(Number(e.target.value))}>
+                {MESES.map((m, i) => (
+                  <option key={m} value={i + 1}>
+                    {m}
+                  </option>
+                ))}
+              </select>
+            ) : (
+              <SemanaAutocomplete semanas={semanas} value={semanaUuid} onChange={setSemanaUuid} placeholder="Busca una semana" width={140} limit={60} />
+            )}
+          </div>
+          <div className="col-6 col-md">
+            <label className="form-label small fw-medium">Finca u oficina</label>
+            <SelectorUbicacion fincas={fincas} lugares={lugares} value={ubicacion} onChange={setUbicacion} />
+          </div>
+          <div className="col-12 col-md">
+            <label className="form-label small fw-medium">Colaborador</label>
+            <input type="search" className="form-control form-control-sm rounded-3" placeholder="Nombre o identificación" value={search} onChange={(e) => setSearch(e.target.value)} />
+          </div>
+          <div className="col-12 col-md-auto d-flex gap-2">
+            {puedeConfigurar && (
+              <button type="button" className="btn btn-sm btn-outline-secondary rounded-1" onClick={() => setConfigurar(true)}>
+                <FiCalendar className="me-1" />
+                Días laborales
+              </button>
+            )}
+            <button type="button" className="btn btn-sm btn-outline-success rounded-1" onClick={exportar} disabled={!data || cargando}>
+              <FiDownload className="me-1" />
+              Excel
+            </button>
+          </div>
+        </div>
+      </div>
+
+      {error && <div className="alert alert-danger py-2 small">{error}</div>}
+      {cargando && <div className="text-secondary small py-3">Cargando informe...</div>}
+
+      {data && !cargando && (
+        <>
+          <div className="d-flex flex-wrap align-items-center gap-2 mb-2">
+            <span className="badge rounded-pill border bg-light text-dark px-3 py-2 fw-medium">
+              {data.periodo.tipo === "mes" ? data.periodo.etiqueta : `Semana ${data.periodo.etiqueta}`} · {data.periodo.desde} a {data.periodo.hasta}
+            </span>
+            {data.anterior && <span className="text-secondary small">Comparado con {data.anterior.etiqueta}</span>}
+            {r.noMarcan > 0 && <span className="text-secondary small">· {r.noMarcan} colaborador(es) no marcan asistencia (no cuentan para el ausentismo)</span>}
+          </div>
+
+          <ul className="nav nav-pills mb-3 small">
+            {SECCIONES.map((s) => (
+              <li key={s} className="nav-item">
+                <button type="button" className={`nav-link py-1 px-3 ${seccion === s ? "active text-white btn-brand" : ""}`} onClick={() => setSeccion(s)}>
+                  {s}
+                  {s === "Ausentismo" && r.conAlerta > 0 && <span className="badge bg-danger ms-1">{r.conAlerta}</span>}
+                  {s === "Jornadas incompletas" && r.incompletas > 0 && <span className="badge bg-warning text-dark ms-1">{r.incompletas}</span>}
+                </button>
+              </li>
+            ))}
+          </ul>
+
+          <div className="card border-0 shadow-sm rounded-4 p-3">
+            {seccion === "Resumen" && (
+              <>
+                <div className="row g-2 mb-3">
+                  <Tarjeta titulo="% de asistencia" valor={`${num(r.pctAsistencia)} %`} color="#166534" detalle={`${r.asistieron} de ${r.colaboradores} asistieron`}>
+                    <Variacion actual={r.pctAsistencia} anterior={ra?.pctAsistencia} sufijo=" pts" />
+                  </Tarjeta>
+                  <Tarjeta titulo="% de ausentismo injustificado" valor={`${num(r.pctAusentismo)} %`} color={r.pctAusentismo > 5 ? "#b91c1c" : "#0f172a"} detalle={`${r.injustificados} día(s) sin justificar`}>
+                    <Variacion actual={r.pctAusentismo} anterior={ra?.pctAusentismo} inverso sufijo=" pts" />
+                  </Tarjeta>
+                  <Tarjeta titulo="Horas laboradas" valor={num(r.horas, 0)} detalle={`${num(r.horasPorColaborador)} h por colaborador`}>
+                    <Variacion actual={r.horas} anterior={ra?.horas} sufijo=" h" />
+                  </Tarjeta>
+                  <Tarjeta titulo="Horas extra estimadas" valor={num(r.horasExtra, 0)} detalle={`Más de ${data.horasJornada} h en el día`} />
+                  <Tarjeta titulo="Jornadas incompletas" valor={r.incompletas} color={r.incompletas ? "#b45309" : "#0f172a"} detalle={`de ${r.jornadas} jornadas`}>
+                    <Variacion actual={r.incompletas} anterior={ra?.incompletas} inverso />
+                  </Tarjeta>
+                  <Tarjeta titulo="Días con novedad" valor={r.diasNovedad} detalle={Object.entries(r.novedades).map(([k, v]) => `${NOVEDAD[k] || k}: ${v}`).join(" · ") || "Ninguna"} />
+                </div>
+                {r.conAlerta > 0 && (
+                  <div className="alert alert-warning py-2 small d-flex align-items-center gap-2">
+                    <FiAlertTriangle />
+                    {r.conAlerta} colaborador(es) con 2 o más días seguidos o 3 o más días sin justificar. Revísalos en «Ausentismo».
+                  </div>
+                )}
+                <h3 className="h6 fw-semibold mt-2">Por finca u oficina (sitio habitual)</h3>
+                {tabla(["Sitio", "Colaboradores", "Horas", "% asistencia", "Ausencias injust.", "% ausentismo", "Incompletas", "Días novedad"], data.sitios, (s) => (
+                  <tr key={s.sitio}>
+                    <td className="fw-semibold">{s.sitio}</td>
+                    <td className="text-center">{s.colaboradores}</td>
+                    <td className="text-center">{num(s.horas, 0)}</td>
+                    <td className="text-center">{num(s.pctAsistencia)} %</td>
+                    <td className="text-center">{s.injustificados}</td>
+                    <td className={`text-center ${s.pctAusentismo > 5 ? "text-danger fw-semibold" : ""}`}>{num(s.pctAusentismo)} %</td>
+                    <td className="text-center">{s.incompletas}</td>
+                    <td className="text-center">{s.diasNovedad}</td>
+                  </tr>
+                ))}
+              </>
+            )}
+
+            {seccion === "Horas" &&
+              tabla(["Colaborador", "Días trabajados", "Horas", "Horas/día", "Horas extra est.", "Días > 8 h", "Dom./festivos", "Horas dom./fest."], items.filter((i) => i.diasTrabajados), (i) => (
+                <tr key={i.colaborador.uuid} {...filaClic(i)}>
+                  <Colab i={i} />
+                  <td className="text-center">{i.diasTrabajados}</td>
+                  <td className="text-center fw-semibold">{num(i.horas)}</td>
+                  <td className="text-center">{num(i.horasPorDia)}</td>
+                  <td className="text-center">{num(i.horasExtra)}</td>
+                  <td className="text-center">{i.diasLargos}</td>
+                  <td className="text-center">{i.domingosFestivos}</td>
+                  <td className="text-center">{num(i.horasDomingosFestivos)}</td>
+                </tr>
+              ))}
+
+            {seccion === "Jornadas incompletas" &&
+              tabla(
+                ["Colaborador", "Incompletas", "Fechas"],
+                items.filter((i) => i.incompletas).sort((a, b) => b.incompletas - a.incompletas),
+                (i) => (
+                  <tr key={i.colaborador.uuid} {...filaClic(i)}>
+                    <Colab i={i} />
+                    <td className="text-center fw-semibold text-warning">{i.incompletas}</td>
+                    <td className="text-center">{i.fechasIncompletas.map(fechaCorta).join(", ")}</td>
+                  </tr>
+                ),
+                "Ninguna jornada incompleta en el periodo.",
+              )}
+
+            {seccion === "Ausentismo" &&
+              tabla(
+                ["Colaborador", "Días a trabajar", "Trabajados", "Sin justificar", "% ausentismo", "Días seguidos", "Fechas"],
+                items.filter((i) => i.marcaAsistencia && i.esperados > 0).sort((a, b) => b.injustificados - a.injustificados || a.colaborador.nombre.localeCompare(b.colaborador.nombre)),
+                (i) => (
+                  <tr key={i.colaborador.uuid} {...filaClic(i)} className={i.alerta ? "table-danger" : ""}>
+                    <Colab i={i} />
+                    <td className="text-center">{i.esperados}</td>
+                    <td className="text-center">{i.diasTrabajadosProgramados}</td>
+                    <td className={`text-center fw-semibold ${i.injustificados ? "text-danger" : "text-success"}`}>{i.injustificados}</td>
+                    <td className="text-center">{num(i.pctAusentismo)} %</td>
+                    <td className="text-center">{i.rachaMaxima || "—"}</td>
+                    <td className="text-center" style={{ maxWidth: 280 }}>
+                      {i.fechasInjustificadas.map(fechaCorta).join(", ")}
+                    </td>
+                  </tr>
+                ),
+              )}
+
+            {seccion === "Novedades" &&
+              tabla(
+                ["Colaborador", ...Object.values(NOVEDAD), "Total"],
+                items.filter((i) => i.diasNovedad),
+                (i) => (
+                  <tr key={i.colaborador.uuid} {...filaClic(i)}>
+                    <Colab i={i} />
+                    {Object.keys(NOVEDAD).map((k) => (
+                      <td key={k} className="text-center">
+                        {i.novedades[k] || <span className="text-secondary">·</span>}
+                      </td>
+                    ))}
+                    <td className="text-center fw-semibold">{i.diasNovedad}</td>
+                  </tr>
+                ),
+                "Ninguna novedad en días a trabajar del periodo.",
+              )}
+
+            {seccion === "Calidad" &&
+              tabla(
+                ["Colaborador", "Fuera del perímetro", "Sin GPS"],
+                items.filter((i) => i.fueraPerimetro || i.sinGps).sort((a, b) => b.fueraPerimetro + b.sinGps - a.fueraPerimetro - a.sinGps),
+                (i) => (
+                  <tr key={i.colaborador.uuid} {...filaClic(i)}>
+                    <Colab i={i} />
+                    <td className="text-center">{i.fueraPerimetro || "—"}</td>
+                    <td className="text-center">{i.sinGps || "—"}</td>
+                  </tr>
+                ),
+                "Todas las marcaciones del periodo tienen GPS y están dentro del perímetro.",
+              )}
+          </div>
+        </>
+      )}
+
+      {detalle && (
+        <ModalShell title={`${detalle.colaborador.nombre} — ${data?.periodo.etiqueta}`} onClose={() => setDetalle(null)} size="lg">
+          <div className="small text-secondary mb-2">
+            Días laborales: {detalle.diasLaborales.split("").map((d, k) => (d === "1" ? DIA_SEMANA[k] : null)).filter(Boolean).join(", ")}
+            {!detalle.marcaAsistencia && " · No marca asistencia"}
+          </div>
+          <table className="table table-sm small align-middle mb-0">
+            <thead className="table-light">
+              <tr>
+                <th>Fecha</th>
+                <th className="text-center">Horas</th>
+                <th>Estado</th>
+              </tr>
+            </thead>
+            <tbody>
+              {detalle.dias.map((d) => (
+                <tr key={d.fecha} className={d.injustificado ? "table-danger" : ""}>
+                  <td>
+                    {diaDe(d.fecha)} {fechaCorta(d.fecha)}
+                  </td>
+                  <td className="text-center">{d.horas ?? "—"}</td>
+                  <td>
+                    {d.injustificado
+                      ? "Ausencia sin justificar"
+                      : d.novedad
+                        ? NOVEDAD[d.novedad] || d.novedad
+                        : d.incompleta
+                          ? "Jornada incompleta"
+                          : d.horas !== null
+                            ? d.programado
+                              ? "Trabajó"
+                              : d.festivo
+                                ? "Trabajó (festivo)"
+                                : "Trabajó (día no laboral)"
+                            : d.festivo
+                              ? "Festivo"
+                              : d.programado
+                                ? <span className="text-secondary">Pendiente</span>
+                                : <span className="text-secondary">No laboral</span>}
+                  </td>
+                </tr>
+              ))}
+            </tbody>
+          </table>
+        </ModalShell>
+      )}
+
+      {configurar && (
+        <DiasLaboralesModal
+          modulo={modulo}
+          onClose={(cambio) => {
+            setConfigurar(false);
+            if (cambio) cargar();
+          }}
+        />
+      )}
+    </div>
+  );
+}
