@@ -12,6 +12,7 @@ import SemanaAutocomplete from "@/components/SemanaAutocomplete";
 import { SelectorUbicacion, aParametros } from "./ubicaciones";
 import DiasLaboralesModal from "./DiasLaboralesModal";
 import { TIPOS_NOVEDAD } from "./NovedadesAsistencia";
+import { ElegirSoportes, subirSoportes } from "./SoportesNovedad";
 
 // Informe semanal o mensual de asistencia: horas laboradas, jornadas incompletas, ausentismo injustificado (debía trabajar, no
 // marcó y no tiene novedad), novedades y calidad de las marcaciones. Los días a trabajar de cada colaborador se configuran en
@@ -578,6 +579,8 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
 const TIPOS_JUSTIFICACION = ["INCAPACIDAD", "PERMISO_REMUNERADO", "PERMISO_NO_REMUNERADO", "VACACIONES", "LICENCIA", "CALAMIDAD", "COMPENSATORIO_TOMADO"];
 function JustificarAusencia({ colaborador, fecha, horasDia, onClose }) {
   const [f, setF] = useState({ tipo: "INCAPACIDAD", fechaDesde: fecha, fechaHasta: fecha, horas: String(horasDia), referencia: "", observaciones: "" });
+  const [archivos, setArchivos] = useState([]);
+  const [creada, setCreada] = useState(null); // novedad ya guardada (si falló solo el soporte, no se vuelve a crear)
   const [guardando, setGuardando] = useState(false);
   const [error, setError] = useState("");
   const campo = (k, v) => setF((x) => ({ ...x, [k]: v }));
@@ -588,7 +591,9 @@ function JustificarAusencia({ colaborador, fecha, horasDia, onClose }) {
     setGuardando(true);
     setError("");
     try {
-      await apiFetch("/asistencia/novedades", {
+      const n =
+        creada ||
+        (await apiFetch("/asistencia/novedades", {
         method: "POST",
         body: JSON.stringify({
           colaboradorUuid: colaborador.uuid,
@@ -600,7 +605,16 @@ function JustificarAusencia({ colaborador, fecha, horasDia, onClose }) {
           referencia: f.referencia || null,
           observaciones: f.observaciones || null,
         }),
-      });
+      }));
+      setCreada(n);
+      if (archivos.length) {
+        try {
+          await subirSoportes(n.uuid, archivos);
+        } catch (err) {
+          setError(`La justificación se guardó, pero el soporte no se pudo subir: ${err.message}. Toca «Guardar» para reintentar el soporte.`);
+          return;
+        }
+      }
       onClose(true);
     } catch (err) {
       setError(err.message);
@@ -610,7 +624,7 @@ function JustificarAusencia({ colaborador, fecha, horasDia, onClose }) {
   }
 
   return (
-    <ModalShell title={`Justificar ausencia — ${colaborador.nombre}`} onClose={() => !guardando && onClose(false)} width="34rem" height="auto">
+    <ModalShell title={`Justificar ausencia — ${colaborador.nombre}`} onClose={() => !guardando && onClose(Boolean(creada))} width="34rem" height="auto">
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
       <form onSubmit={guardar} className="row g-2 small">
         <div className="col-12">
@@ -645,8 +659,12 @@ function JustificarAusencia({ colaborador, fecha, horasDia, onClose }) {
           <label className="form-label small fw-medium mb-1">Observaciones (opcional)</label>
           <textarea className="form-control form-control-sm" rows={2} value={f.observaciones} onChange={(e) => campo("observaciones", e.target.value)} />
         </div>
+        <div className="col-12">
+          <label className="form-label small fw-medium mb-1">Soporte (opcional)</label>
+          <ElegirSoportes archivos={archivos} onChange={setArchivos} />
+        </div>
         <div className="col-12 d-flex justify-content-end gap-2 mt-2">
-          <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" onClick={() => onClose(false)} disabled={guardando}>
+          <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" onClick={() => onClose(Boolean(creada))} disabled={guardando}>
             Cancelar
           </button>
           <button type="submit" className="btn btn-brand btn-sm rounded-1" disabled={guardando}>

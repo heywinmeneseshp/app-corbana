@@ -1,11 +1,12 @@
 "use client";
 
 import { useCallback, useEffect, useState } from "react";
-import { FiCalendar, FiChevronLeft, FiChevronRight, FiCoffee, FiDownload, FiEdit2, FiList, FiPlus, FiSave, FiSearch, FiTrash2, FiX } from "react-icons/fi";
+import { FiCalendar, FiChevronLeft, FiChevronRight, FiCoffee, FiDownload, FiEdit2, FiList, FiPaperclip, FiPlus, FiSave, FiSearch, FiTrash2, FiX } from "react-icons/fi";
 import { CLASE_TABLA, ESTILO_TABLA, Paginacion, Persona, Vacio } from "./ui";
 import ModalShell from "@/components/ModalShell";
 import { apiFetch } from "@/lib/api";
 import { hasPermission } from "@/lib/auth";
+import { ElegirSoportes, ListaSoportes, subirSoportes, verSoporte } from "./SoportesNovedad";
 
 export const TIPOS_NOVEDAD = {
   VACACIONES: { nombre: "Vacaciones", estilo: { backgroundColor: "#dbeafe", color: "#1d4ed8" } },
@@ -194,6 +195,7 @@ export default function NovedadesAsistencia({ modulo = null, vistaFija = null })
   const [saldoActual, setSaldoActual] = useState(null);
   const [guardando, setGuardando] = useState(false);
   const [errorForm, setErrorForm] = useState("");
+  const [archivos, setArchivos] = useState([]); // soportes nuevos por subir al guardar
   const [modo, setModo] = useState("lista"); // lista | calendario (en el registro)
 
   // Filtra a medida que se escribe.
@@ -285,8 +287,21 @@ export default function NovedadesAsistencia({ modulo = null, vistaFija = null })
         referencia: form.referencia || null,
         observaciones: form.observaciones || null,
       };
-      if (form.uuid) await apiFetch(`/asistencia/novedades/${form.uuid}`, { method: "PUT", body: JSON.stringify(body) });
-      else await apiFetch("/asistencia/novedades", { method: "POST", body: JSON.stringify({ ...body, colaboradorUuid: form.colaboradorUuid }) });
+      const guardada = form.uuid
+        ? await apiFetch(`/asistencia/novedades/${form.uuid}`, { method: "PUT", body: JSON.stringify(body) })
+        : await apiFetch("/asistencia/novedades", { method: "POST", body: JSON.stringify({ ...body, colaboradorUuid: form.colaboradorUuid }) });
+      if (archivos.length) {
+        try {
+          await subirSoportes(guardada?.uuid || form.uuid, archivos);
+        } catch (err) {
+          // La novedad ya quedó guardada: se avisa y se deja el formulario abierto para reintentar el soporte.
+          setForm({ ...form, uuid: guardada?.uuid || form.uuid, soportes: guardada?.soportes || form.soportes });
+          setErrorForm(`La novedad se guardó, pero el soporte no se pudo subir: ${err.message}`);
+          cargar();
+          return;
+        }
+      }
+      setArchivos([]);
       setForm(null);
       cargar();
     } catch (err) {
@@ -490,6 +505,15 @@ export default function NovedadesAsistencia({ modulo = null, vistaFija = null })
                       <td className="text-secondary">{n.referencia || "—"}</td>
                       <td className="text-secondary" style={{ maxWidth: 260 }}>
                         {n.observaciones || "—"}
+                        {n.soportes?.length > 0 && (
+                          <div>
+                            {n.soportes.map((s) => (
+                              <button key={s.uuid} type="button" className="btn btn-link btn-sm p-0 me-2 d-inline-flex align-items-center gap-1" title={s.nombre || "Soporte"} onClick={() => verSoporte(s).catch((e) => setError(e.message))}>
+                                <FiPaperclip /> Soporte
+                              </button>
+                            ))}
+                          </div>
+                        )}
                       </td>
                       {puedeGestionar && (
                         <td className="text-end text-nowrap">
@@ -694,8 +718,13 @@ export default function NovedadesAsistencia({ modulo = null, vistaFija = null })
               <label className="form-label small fw-medium">Observaciones (opcional)</label>
               <textarea className="form-control form-control-sm rounded-3" rows={2} maxLength={1000} value={form.observaciones} onChange={(e) => campo("observaciones", e.target.value)} />
             </div>
+            <div className="col-12">
+              <label className="form-label small fw-medium">Soportes (opcional)</label>
+              <ListaSoportes soportes={form.soportes} puedeQuitar onCambio={(n) => (setForm((f) => ({ ...f, soportes: n?.soportes || [] })), cargar())} />
+              <ElegirSoportes archivos={archivos} onChange={setArchivos} />
+            </div>
             <div className="col-12 d-flex justify-content-end gap-2 mt-2">
-              <button type="button" className="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-1" onClick={() => setForm(null)}>
+              <button type="button" className="btn btn-outline-secondary btn-sm rounded-3 d-flex align-items-center gap-1" onClick={() => (setArchivos([]), setForm(null))}>
                 <FiX /> Cancelar
               </button>
               <button type="submit" className="btn btn-brand btn-sm rounded-3 d-flex align-items-center gap-1" disabled={guardando || (!form.uuid && !form.colaboradorUuid)}>
