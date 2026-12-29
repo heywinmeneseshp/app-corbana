@@ -513,11 +513,11 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
               <div className="text-secondary text-uppercase fw-semibold" style={{ fontSize: "0.62rem", letterSpacing: ".04em" }}>
                 Horario {detalleVivo.horasSemana != null && `· ${num(detalleVivo.horasSemana)} h/sem`}
               </div>
-              <div className="d-flex gap-1 mt-1">
+              <div className="d-flex gap-1 mt-1 w-100">
                 {DIA_SEMANA.map((dn, k) => {
                   const h = (detalleVivo.horario || [])[k] || 0;
                   return (
-                    <div key={dn} className="text-center rounded-1" style={{ width: 34, background: h > 0 ? "#dcfce7" : "#f1f5f9", color: h > 0 ? "#166534" : "#94a3b8" }}>
+                    <div key={dn} className="text-center rounded-1 flex-fill" style={{ flex: "1 1 0", background: h > 0 ? "#dcfce7" : "#f1f5f9", color: h > 0 ? "#166534" : "#94a3b8" }}>
                       <div style={{ fontSize: "0.6rem" }}>{dn}</div>
                       <div className="fw-semibold" style={{ fontSize: "0.72rem" }}>{h > 0 ? num(h) : "—"}</div>
                     </div>
