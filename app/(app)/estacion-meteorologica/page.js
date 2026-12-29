@@ -11,6 +11,7 @@ import ClimaGraficas from "@/components/ClimaGraficas";
 import dynamic from "next/dynamic";
 
 const MapaCoberturaEstaciones = dynamic(() => import("@/components/reportes/MapaCoberturaEstaciones"), { ssr: false });
+const MapaCalorClima = dynamic(() => import("@/components/clima/MapaCalorClima"), { ssr: false });
 import { esAdministrador } from "@/lib/laborEstados";
 
 // Estación meteorológica WeatherLink ("Pantoja 01 Norte") — módulo aparte,
@@ -193,7 +194,12 @@ export default function EstacionMeteorologicaPage() {
 
         {tab === "graficas" && <ClimaGraficas ucBases={ucBases} />}
 
-        {tab === "cobertura" && <MapaCoberturaEstaciones className="mt-0" />}
+        {tab === "cobertura" && (
+          <>
+            <MapaCoberturaEstaciones className="mt-0" />
+            <MapaCalorClima />
+          </>
+        )}
 
         {tab === "estacion" && (
           <>

@@ -1,0 +1,407 @@
+"use client";
+
+// Mapa de calor de temperatura (Estación meteorológica → Cobertura): interpola la temperatura entre fincas (Open-Meteo) o
+// estaciones, por semana o por rango de fechas, en promedio, máximas o mínimas. Arriba, la línea de tiempo del mismo periodo
+// coloreada con la misma escala, con el día más caliente y el más frío.
+import { useEffect, useMemo, useState } from "react";
+import { CircleMarker, ImageOverlay, MapContainer, TileLayer, Tooltip, useMap } from "react-leaflet";
+import { FiThermometer, FiTrendingDown, FiTrendingUp } from "react-icons/fi";
+import { apiFetch } from "@/lib/api";
+
+const METRICAS = { prom: "Promedio", max: "Máxima", min: "Mínima" };
+const PALETAS = {
+  termica: ["#1e3a8a", "#2563eb", "#06b6d4", "#22c55e", "#facc15", "#f97316", "#dc2626", "#7f1d1d"],
+  suave: ["#3b82f6", "#93c5fd", "#fef9c3", "#fdba74", "#ef4444"],
+  verde: ["#14532d", "#16a34a", "#bef264", "#fde047", "#ea580c"],
+};
+const hoy = () => new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
+const restar = (f, n) => new Date(new Date(`${f}T12:00:00Z`).getTime() - n * 86400000).toISOString().slice(0, 10);
+const fmt = (v) => (v === null || v === undefined ? "" : `${Number(v).toLocaleString("es-CO", { maximumFractionDigits: 1 })} °C`);
+const fechaCorta = (f) => new Date(`${f}T12:00:00Z`).toLocaleDateString("es-CO", { day: "2-digit", month: "short", timeZone: "UTC" });
+
+function hexARgb(h) {
+  const n = parseInt(h.slice(1), 16);
+  return [(n >> 16) & 255, (n >> 8) & 255, n & 255];
+}
+// Color de un valor en la escala [lo, hi] de la paleta.
+function colorDe(v, lo, hi, paleta) {
+  const t = hi > lo ? Math.min(1, Math.max(0, (v - lo) / (hi - lo))) : 0.5;
+  const x = t * (paleta.length - 1);
+  const i = Math.min(paleta.length - 2, Math.floor(x));
+  const a = hexARgb(paleta[i]);
+  const b = hexARgb(paleta[i + 1]);
+  const f = x - i;
+  return a.map((c, k) => Math.round(c + (b[k] - c) * f));
+}
+const rgb = (c) => `rgb(${c[0]},${c[1]},${c[2]})`;
+
+// Interpolación por distancia inversa (IDW) en una malla, dibujada en un canvas para superponer en el mapa.
+function pintarCalor(puntos, metrica, lo, hi, paleta, limites) {
+  const [[s, w], [n, e]] = limites;
+  const ancho = 220;
+  const alto = Math.max(60, Math.round((ancho * (n - s)) / ((e - w) * Math.cos((((n + s) / 2) * Math.PI) / 180))));
+  const canvas = document.createElement("canvas");
+  canvas.width = ancho;
+  canvas.height = alto;
+  const ctx = canvas.getContext("2d");
+  const img = ctx.createImageData(ancho, alto);
+  const validos = puntos.filter((p) => p[metrica] !== null);
+  for (let y = 0; y < alto; y += 1) {
+    const lat = n - ((n - s) * (y + 0.5)) / alto;
+    for (let x = 0; x < ancho; x += 1) {
+      const lng = w + ((e - w) * (x + 0.5)) / ancho;
+      let sw = 0;
+      let sv = 0;
+      let cerca = Infinity;
+      for (const p of validos) {
+        const d2 = (p.lat - lat) ** 2 + ((p.lng - lng) * Math.cos((lat * Math.PI) / 180)) ** 2;
+        cerca = Math.min(cerca, d2);
+        const wgt = 1 / Math.max(d2, 1e-10) ** 1.5;
+        sw += wgt;
+        sv += wgt * p[metrica];
+      }
+      const c = colorDe(sv / sw, lo, hi, paleta);
+      const k = (y * ancho + x) * 4;
+      // Se desvanece lejos de los puntos (más de ~4 km del más cercano).
+      const km = Math.sqrt(cerca) * 111;
+      img.data[k] = c[0];
+      img.data[k + 1] = c[1];
+      img.data[k + 2] = c[2];
+      img.data[k + 3] = Math.round(255 * Math.max(0, Math.min(1, 1 - (km - 4) / 6)));
+    }
+  }
+  ctx.putImageData(img, 0, 0);
+  return canvas.toDataURL();
+}
+
+function Ajustar({ limites }) {
+  const map = useMap();
+  useEffect(() => {
+    if (limites) map.fitBounds(limites, { padding: [10, 10] });
+  }, [map, limites]);
+  return null;
+}
+
+// Línea de tiempo con la línea coloreada por temperatura (degradado vertical con la misma escala del mapa).
+function LineaTiempo({ serie, metrica, lo, hi, paleta }) {
+  const [hover, setHover] = useState(null);
+  const datos = serie.filter((d) => d[metrica] !== null);
+  if (datos.length < 2) return <div className="small text-secondary py-3 text-center">No hay suficientes días con datos para la línea de tiempo.</div>;
+  const W = 900;
+  const H = 170;
+  const m = { l: 40, r: 12, t: 14, b: 26 };
+  const vals = datos.map((d) => d[metrica]);
+  const yMin = Math.floor(Math.min(...vals) - 0.5);
+  const yMax = Math.ceil(Math.max(...vals) + 0.5);
+  const X = (i) => m.l + ((W - m.l - m.r) * i) / (datos.length - 1);
+  const Y = (v) => m.t + ((H - m.t - m.b) * (yMax - v)) / (yMax - yMin || 1);
+  const caliente = datos.reduce((a, d, i) => (d[metrica] > datos[a][metrica] ? i : a), 0);
+  const frio = datos.reduce((a, d, i) => (d[metrica] < datos[a][metrica] ? i : a), 0);
+  const camino = datos.map((d, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(d[metrica]).toFixed(1)}`).join(" ");
+  const area = `${camino} L${X(datos.length - 1)},${H - m.b} L${X(0)},${H - m.b} Z`;
+  const stops = [];
+  for (let k = 0; k <= 10; k += 1) {
+    const v = yMax - ((yMax - yMin) * k) / 10;
+    stops.push(<stop key={k} offset={`${k * 10}%`} stopColor={rgb(colorDe(v, lo, hi, paleta))} />);
+  }
+  const ticks = [];
+  for (let v = yMin; v <= yMax; v += Math.max(1, Math.round((yMax - yMin) / 4))) ticks.push(v);
+  const cadaX = Math.max(1, Math.ceil(datos.length / 10));
+  const marca = (i, txt, color) => (
+    <g>
+      <circle cx={X(i)} cy={Y(datos[i][metrica])} r={5} fill={color} stroke="#fff" strokeWidth={2} />
+      <text x={Math.min(W - 70, Math.max(m.l + 30, X(i)))} y={Y(datos[i][metrica]) + (txt === "frio" ? 16 : -9)} textAnchor="middle" fontSize="10.5" fontWeight="600" fill={color}>
+        {fechaCorta(datos[i].fecha)} · {fmt(datos[i][metrica])}
+      </text>
+    </g>
+  );
+  return (
+    <div className="position-relative">
+      <svg viewBox={`0 0 ${W} ${H}`} className="w-100" style={{ height: 190 }} preserveAspectRatio="none" onMouseLeave={() => setHover(null)}>
+        <defs>
+          <linearGradient id="gradLinea" gradientUnits="userSpaceOnUse" x1="0" y1={Y(yMax)} x2="0" y2={Y(yMin)}>
+            {stops}
+          </linearGradient>
+          <linearGradient id="gradArea" gradientUnits="userSpaceOnUse" x1="0" y1={Y(yMax)} x2="0" y2={H - m.b}>
+            {stops.map((s) => (
+              <stop key={s.key} offset={s.props.offset} stopColor={s.props.stopColor} stopOpacity={0.18} />
+            ))}
+          </linearGradient>
+        </defs>
+        {ticks.map((v) => (
+          <g key={v}>
+            <line x1={m.l} x2={W - m.r} y1={Y(v)} y2={Y(v)} stroke="#e5e7eb" />
+            <text x={m.l - 6} y={Y(v) + 3} textAnchor="end" fontSize="10" fill="#64748b">
+              {v}°
+            </text>
+          </g>
+        ))}
+        {datos.map((d, i) =>
+          i % cadaX === 0 ? (
+            <text key={d.fecha} x={X(i)} y={H - 8} textAnchor="middle" fontSize="10" fill="#64748b">
+              {fechaCorta(d.fecha)}
+            </text>
+          ) : null,
+        )}
+        <path d={area} fill="url(#gradArea)" />
+        <path d={camino} fill="none" stroke="url(#gradLinea)" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
+        {marca(caliente, "caliente", "#b91c1c")}
+        {marca(frio, "frio", "#1d4ed8")}
+        {datos.map((d, i) => (
+          <rect key={d.fecha} x={X(i) - (W - m.l - m.r) / datos.length / 2} y={m.t} width={(W - m.l - m.r) / datos.length} height={H - m.t - m.b} fill="transparent" onMouseEnter={() => setHover(i)} />
+        ))}
+        {hover !== null && (
+          <g pointerEvents="none">
+            <line x1={X(hover)} x2={X(hover)} y1={m.t} y2={H - m.b} stroke="#94a3b8" strokeDasharray="3 3" />
+            <circle cx={X(hover)} cy={Y(datos[hover][metrica])} r={4} fill={rgb(colorDe(datos[hover][metrica], lo, hi, paleta))} stroke="#fff" strokeWidth={2} />
+          </g>
+        )}
+      </svg>
+      {hover !== null && (
+        <div className="position-absolute bg-white border rounded-2 shadow-sm px-2 py-1 small" style={{ top: 0, left: `${(X(hover) / W) * 100}%`, transform: "translateX(-50%)", pointerEvents: "none", whiteSpace: "nowrap" }}>
+          <b>{fechaCorta(datos[hover].fecha)}</b> · Prom {fmt(datos[hover].prom)} · Máx {fmt(datos[hover].max)} · Mín {fmt(datos[hover].min)}
+        </div>
+      )}
+    </div>
+  );
+}
+
+export default function MapaCalorClima() {
+  const [fuente, setFuente] = useState("openmeteo");
+  const [modo, setModo] = useState("semana"); // semana | fechas
+  const [anio, setAnio] = useState(Number(hoy().slice(0, 4)));
+  const [semanas, setSemanas] = useState([]);
+  const [semanaUuid, setSemanaUuid] = useState("");
+  const [rango, setRango] = useState({ desde: restar(hoy(), 29), hasta: restar(hoy(), 1) });
+  const [metrica, setMetrica] = useState("prom");
+  const [paleta, setPaleta] = useState("termica");
+  const [opacidad, setOpacidad] = useState(0.7);
+  const [verPuntos, setVerPuntos] = useState(true);
+  const [escala, setEscala] = useState("periodo"); // periodo: escala del dato mostrado; fija: 22–38 °C
+  const [data, setData] = useState(null);
+  const [cargando, setCargando] = useState(false);
+  const [error, setError] = useState("");
+
+  useEffect(() => {
+    apiFetch(`/semanas?anio=${anio}&limit=100`)
+      .then((r) => {
+        const lista = (r.items || []).sort((a, b) => a.numeroSemana - b.numeroSemana);
+        setSemanas(lista);
+        const h = hoy();
+        const i = lista.findIndex((s) => h >= s.fechaInicio && h <= s.fechaFin);
+        const def = i > 0 ? lista[i - 1] : lista[lista.length - 1];
+        if (def) setSemanaUuid((prev) => (prev && lista.some((s) => s.uuid === prev) ? prev : def.uuid));
+      })
+      .catch(() => setSemanas([]));
+  }, [anio]);
+
+  const periodo = useMemo(() => {
+    if (modo === "semana") {
+      const s = semanas.find((x) => x.uuid === semanaUuid);
+      return s ? { desde: String(s.fechaInicio).slice(0, 10), hasta: String(s.fechaFin).slice(0, 10) } : null;
+    }
+    return rango.desde && rango.hasta && rango.desde <= rango.hasta ? rango : null;
+  }, [modo, semanas, semanaUuid, rango]);
+
+  useEffect(() => {
+    if (!periodo) return;
+    let activo = true;
+    const p = new URLSearchParams({ ...periodo, fuente });
+    Promise.resolve()
+      .then(() => activo && (setCargando(true), setError("")))
+      .then(() => apiFetch(`/estacion-meteorologica/mapa-calor?${p}`))
+      .then((r) => activo && setData(r))
+      .catch((e) => activo && setError(e.message))
+      .finally(() => activo && setCargando(false));
+    return () => {
+      activo = false;
+    };
+  }, [periodo, fuente]);
+
+  const puntos = useMemo(() => (data?.puntos || []).filter((p) => p[metrica] !== null && Number.isFinite(p.lat) && Number.isFinite(p.lng)), [data, metrica]);
+  const valores = puntos.map((p) => p[metrica]).concat((data?.serie || []).map((d) => d[metrica]).filter((v) => v !== null));
+  const lo = escala === "fija" ? 22 : valores.length ? Math.min(...valores) : 0;
+  const hi = escala === "fija" ? 38 : valores.length ? Math.max(...valores) : 1;
+  const colores = PALETAS[paleta];
+
+  const limites = useMemo(() => {
+    if (puntos.length === 0) return null;
+    const lats = puntos.map((p) => p.lat);
+    const lngs = puntos.map((p) => p.lng);
+    const pad = 0.04;
+    return [
+      [Math.min(...lats) - pad, Math.min(...lngs) - pad],
+      [Math.max(...lats) + pad, Math.max(...lngs) + pad],
+    ];
+  }, [puntos]);
+  const imagen = useMemo(() => (limites && puntos.length ? pintarCalor(puntos, metrica, lo, hi, colores, limites) : null), [puntos, metrica, lo, hi, colores, limites]);
+  const ordenados = [...puntos].sort((a, b) => b[metrica] - a[metrica]);
+  const top = Math.min(3, Math.floor(ordenados.length / 2) || 1);
+
+  return (
+    <div className="card border-0 shadow-sm rounded-3 mt-3">
+      <div className="card-body">
+        <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
+          <h6 className="fw-bold mb-0 d-flex align-items-center gap-2 me-auto">
+            <FiThermometer /> Mapa de calor de temperatura
+          </h6>
+          <select className="form-select form-select-sm" style={{ width: "auto" }} value={fuente} onChange={(e) => setFuente(e.target.value)} title="Fuente de los datos">
+            <option value="openmeteo">Open-Meteo (por finca)</option>
+            <option value="estaciones">Estaciones</option>
+          </select>
+          <div className="btn-group btn-group-sm" role="group">
+            {Object.entries(METRICAS).map(([k, t]) => (
+              <button key={k} type="button" className={`btn btn-sm rounded-1 ${metrica === k ? "btn-brand" : "btn-outline-secondary"}`} onClick={() => setMetrica(k)}>
+                {t}
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="d-flex flex-wrap align-items-end gap-2 mb-3">
+          <div className="btn-group btn-group-sm">
+            <button type="button" className={`btn btn-sm rounded-1 ${modo === "semana" ? "btn-secondary" : "btn-outline-secondary"}`} onClick={() => setModo("semana")}>
+              Semana
+            </button>
+            <button type="button" className={`btn btn-sm rounded-1 ${modo === "fechas" ? "btn-secondary" : "btn-outline-secondary"}`} onClick={() => setModo("fechas")}>
+              Fechas
+            </button>
+          </div>
+          {modo === "semana" ? (
+            <>
+              <select className="form-select form-select-sm" style={{ width: "auto" }} value={anio} onChange={(e) => setAnio(Number(e.target.value))}>
+                {[0, 1, 2, 3].map((k) => {
+                  const a = Number(hoy().slice(0, 4)) - k;
+                  return (
+                    <option key={a} value={a}>
+                      {a}
+                    </option>
+                  );
+                })}
+              </select>
+              <select className="form-select form-select-sm" style={{ width: "auto" }} value={semanaUuid} onChange={(e) => setSemanaUuid(e.target.value)}>
+                {semanas.map((s) => (
+                  <option key={s.uuid} value={s.uuid}>
+                    S{String(s.numeroSemana).padStart(2, "0")} · {fechaCorta(String(s.fechaInicio).slice(0, 10))} – {fechaCorta(String(s.fechaFin).slice(0, 10))}
+                  </option>
+                ))}
+              </select>
+            </>
+          ) : (
+            <>
+              <input type="date" className="form-control form-control-sm" style={{ width: "auto" }} value={rango.desde} max={rango.hasta} onChange={(e) => setRango((r) => ({ ...r, desde: e.target.value }))} />
+              <input type="date" className="form-control form-control-sm" style={{ width: "auto" }} value={rango.hasta} min={rango.desde} max={hoy()} onChange={(e) => setRango((r) => ({ ...r, hasta: e.target.value }))} />
+              {[
+                ["7 días", 7],
+                ["30 días", 30],
+                ["90 días", 90],
+                ["1 año", 365],
+              ].map(([t, n]) => (
+                <button key={n} type="button" className="btn btn-sm btn-outline-secondary rounded-1" onClick={() => setRango({ desde: restar(hoy(), n), hasta: restar(hoy(), 1) })}>
+                  {t}
+                </button>
+              ))}
+            </>
+          )}
+          <div className="ms-auto d-flex flex-wrap align-items-center gap-2 small">
+            <select className="form-select form-select-sm" style={{ width: "auto" }} value={paleta} onChange={(e) => setPaleta(e.target.value)} title="Colores">
+              <option value="termica">Térmica</option>
+              <option value="suave">Suave</option>
+              <option value="verde">Verde a rojo</option>
+            </select>
+            <select className="form-select form-select-sm" style={{ width: "auto" }} value={escala} onChange={(e) => setEscala(e.target.value)} title="Escala de colores">
+              <option value="periodo">Escala del periodo</option>
+              <option value="fija">Escala fija 22–38 °C</option>
+            </select>
+            <label className="d-flex align-items-center gap-1 text-secondary">
+              Opacidad
+              <input type="range" min={0.2} max={1} step={0.1} value={opacidad} onChange={(e) => setOpacidad(Number(e.target.value))} style={{ width: 80 }} />
+            </label>
+            <label className="d-flex align-items-center gap-1 text-secondary">
+              <input type="checkbox" className="form-check-input m-0" checked={verPuntos} onChange={(e) => setVerPuntos(e.target.checked)} /> Puntos
+            </label>
+          </div>
+        </div>
+
+        {error && <div className="alert alert-danger py-2 small">{error}</div>}
+        {cargando && <div className="small text-secondary mb-2">Cargando…</div>}
+
+        {data && (
+          <>
+            <div className="small fw-semibold text-secondary mb-1">
+              Línea de tiempo · temperatura {METRICAS[metrica].toLowerCase()} {fuente === "openmeteo" ? "de las fincas" : "de las estaciones"} (promedio diario)
+            </div>
+            <LineaTiempo serie={data.serie} metrica={metrica} lo={lo} hi={hi} paleta={colores} />
+
+            <div className="row g-3 mt-1">
+              <div className="col-lg-9">
+                <div className="position-relative rounded-3 overflow-hidden border" style={{ height: 460 }}>
+                  {puntos.length === 0 ? (
+                    <div className="h-100 d-flex align-items-center justify-content-center text-secondary small">No hay datos de temperatura en este periodo.</div>
+                  ) : (
+                    <MapContainer center={[puntos[0].lat, puntos[0].lng]} zoom={11} style={{ height: "100%", width: "100%" }} scrollWheelZoom>
+                      <TileLayer url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png" attribution="&copy; OpenStreetMap &copy; CARTO" />
+                      {imagen && <ImageOverlay url={imagen} bounds={limites} opacity={opacidad} />}
+                      <Ajustar limites={limites} />
+                      {verPuntos &&
+                        puntos.map((p) => (
+                          <CircleMarker key={`${p.nombre}-${p.lat}`} center={[p.lat, p.lng]} radius={6} pathOptions={{ color: "#fff", weight: 2, fillColor: rgb(colorDe(p[metrica], lo, hi, colores)), fillOpacity: 1 }}>
+                            <Tooltip direction="top">
+                              <b>{p.nombre}</b>
+                              <br />
+                              Prom {fmt(p.prom)} · Máx {fmt(p.max)} · Mín {fmt(p.min)}
+                              <br />
+                              Extremos: {fmt(p.maxAbs)} / {fmt(p.minAbs)} · {p.dias} días
+                            </Tooltip>
+                          </CircleMarker>
+                        ))}
+                    </MapContainer>
+                  )}
+                  {/* Leyenda */}
+                  <div className="position-absolute bg-white rounded-2 shadow-sm px-2 py-1 small" style={{ right: 10, bottom: 10, zIndex: 500 }}>
+                    <div className="fw-semibold mb-1" style={{ fontSize: "0.7rem" }}>
+                      {METRICAS[metrica]} (°C)
+                    </div>
+                    <div style={{ width: 160, height: 10, borderRadius: 4, background: `linear-gradient(90deg, ${colores.join(",")})` }} />
+                    <div className="d-flex justify-content-between" style={{ fontSize: "0.68rem" }}>
+                      <span>{fmt(lo)}</span>
+                      <span>{fmt(hi)}</span>
+                    </div>
+                  </div>
+                </div>
+              </div>
+              <div className="col-lg-3">
+                <div className="small fw-semibold d-flex align-items-center gap-1 mb-1" style={{ color: "#b91c1c" }}>
+                  <FiTrendingUp /> Sectores más calientes
+                </div>
+                {ordenados.slice(0, top).map((p) => (
+                  <div key={`c-${p.nombre}`} className="d-flex justify-content-between align-items-center rounded-2 px-2 py-1 mb-1 small" style={{ background: "#fef2f2" }}>
+                    <span className="text-truncate me-2">{p.nombre}</span>
+                    <b style={{ color: rgb(colorDe(p[metrica], lo, hi, colores)) }}>{fmt(p[metrica])}</b>
+                  </div>
+                ))}
+                <div className="small fw-semibold d-flex align-items-center gap-1 mb-1 mt-3" style={{ color: "#1d4ed8" }}>
+                  <FiTrendingDown /> Sectores más fríos
+                </div>
+                {ordenados
+                  .slice(-top)
+                  .reverse()
+                  .map((p) => (
+                    <div key={`f-${p.nombre}`} className="d-flex justify-content-between align-items-center rounded-2 px-2 py-1 mb-1 small" style={{ background: "#eff6ff" }}>
+                      <span className="text-truncate me-2">{p.nombre}</span>
+                      <b style={{ color: rgb(colorDe(p[metrica], lo, hi, colores)) }}>{fmt(p[metrica])}</b>
+                    </div>
+                  ))}
+                {ordenados.length > 1 && (
+                  <div className="small text-secondary mt-3">
+                    Diferencia entre el sector más caliente y el más frío: <b>{fmt(ordenados[0][metrica] - ordenados[ordenados.length - 1][metrica])}</b>
+                  </div>
+                )}
+              </div>
+            </div>
+          </>
+        )}
+      </div>
+    </div>
+  );
+}
