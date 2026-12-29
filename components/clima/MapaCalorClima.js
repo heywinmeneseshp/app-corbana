@@ -279,9 +279,19 @@ export default function MapaCalorClima() {
 
   const sel = (x) => String(x.id) === String(punto);
   const nombrePunto = punto ? (data?.puntos || []).find((x) => String(x.id) === String(punto))?.nombre || "" : "";
-  const serieVal = (data?.serie || []).filter((d) => d[metricaSerie] != null);
   const volatil = VOLATIL.has(metrica);
   const top = Math.min(3, Math.floor(ordenados.length / 2) || 1);
+  const serieVal = (data?.serie || []).filter((d) => d[metricaSerie] != null);
+  const diaAlto = serieVal.reduce((x, d) => (!x || d[metricaSerie] > x[metricaSerie] ? d : x), null);
+  const diaBajo = serieVal.reduce((x, d) => (!x || d[metricaSerie] < x[metricaSerie] ? d : x), null);
+  const mediaPeriodo = serieVal.length ? serieVal.reduce((x, d) => x + d[metricaSerie], 0) / serieVal.length : null;
+  const cifras = [
+    { t: `${ETIQUETAS[metricaSerie]} del periodo`, v: fmt(mediaPeriodo), d: nombrePunto || `${puntos.length} ${fuente === "openmeteo" ? "fincas" : "estaciones"}`, c: "#0f172a" },
+    { t: "Día más alto", v: diaAlto ? fmt(diaAlto[metricaSerie]) : "", d: diaAlto ? fechaCorta(diaAlto.fecha) : "", c: "#b91c1c", i: FiTrendingUp },
+    { t: "Día más bajo", v: diaBajo ? fmt(diaBajo[metricaSerie]) : "", d: diaBajo ? fechaCorta(diaBajo.fecha) : "", c: "#1d4ed8", i: FiTrendingDown },
+    { t: volatil ? "Más variable" : "Sector más caliente", v: ordenados[0] ? fmt(ordenados[0][metrica]) : "", d: ordenados[0]?.nombre || "", c: "#b91c1c" },
+    { t: volatil ? "Más estable" : "Sector más frío", v: ordenados.length ? fmt(ordenados[ordenados.length - 1][metrica]) : "", d: ordenados[ordenados.length - 1]?.nombre || "", c: "#1d4ed8" },
+  ];
 
   return (
     <div className="card border-0 shadow-sm rounded-4 mt-3">
@@ -420,6 +430,22 @@ export default function MapaCalorClima() {
 
         {data && (
           <div style={{ opacity: cargando ? 0.6 : 1, transition: "opacity .2s" }}>
+            {/* Cifras clave: franja sin tarjetas, separadas por líneas finas */}
+            <div className="d-flex flex-wrap mb-3 pb-3" style={{ borderBottom: "1px solid #eef2f7" }}>
+              {cifras.map((x, k) => (
+                <div key={x.t} className="flex-fill px-3 py-1" style={{ minWidth: 150, borderLeft: k ? "1px solid #eef2f7" : "none", paddingLeft: k ? undefined : 0 }}>
+                  <div className="d-flex align-items-center gap-2 fw-bold" style={{ fontSize: "1.6rem", lineHeight: 1.1, color: x.c }}>
+                    {x.i && <x.i size={18} />}
+                    {x.v}
+                  </div>
+                  <div className="text-secondary text-uppercase fw-semibold mt-1" style={{ fontSize: "0.62rem", letterSpacing: ".05em" }}>
+                    {x.t}
+                  </div>
+                  <div className="small text-secondary text-truncate">{x.d}</div>
+                </div>
+              ))}
+            </div>
+
             {/* Línea de tiempo */}
             <div className="mb-3">
               <div className="d-flex flex-wrap align-items-center gap-2 mb-1">

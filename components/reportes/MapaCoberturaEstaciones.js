@@ -108,10 +108,15 @@ export default function MapaCoberturaEstaciones({ className = "", fincaUuid: fin
   );
 
   return (
-    <div className={`card border-0 shadow-sm rounded-4 p-3 mt-3 d-flex flex-column ${className}`}>
-      <div className="d-flex align-items-center gap-2 mb-2">
-        <FiMapPin className="text-danger" />
-        <span className="fw-semibold">Cobertura de {fuente === "openmeteo" ? "Open-Meteo" : "estaciones"}</span>
+    <div className={`card border-0 shadow-sm rounded-4 p-3 p-md-4 mt-3 d-flex flex-column ${className}`}>
+      <div className="d-flex flex-wrap align-items-center gap-2 mb-3">
+        <div className="rounded-circle d-flex align-items-center justify-content-center flex-shrink-0 me-1" style={{ width: 40, height: 40, background: "#ecfdf5", color: "#047857" }}>
+          <FiMapPin size={20} />
+        </div>
+        <div className="me-1">
+          <div className="fw-bold">Cobertura de {fuente === "openmeteo" ? "Open-Meteo" : "estaciones"}</div>
+          <div className="small text-secondary">Qué estación (o celda del modelo) entrega el dato de clima de cada finca.</div>
+        </div>
         <FiInfo
           className="text-secondary"
           style={{ cursor: "help" }}
@@ -148,8 +153,17 @@ export default function MapaCoberturaEstaciones({ className = "", fincaUuid: fin
       {!data && !error && <div className="small text-secondary">Cargando mapa...</div>}
       {data && (
         <>
-          <div style={{ height: 380, borderRadius: 12, overflow: "hidden" }}>
+          <div style={{ height: 420, borderRadius: 12, overflow: "hidden" }}>
             {dibujarMapa(false)}
+          </div>
+          <div className="d-flex flex-wrap gap-4 mt-3">
+            {cobertura.map((e) => (
+              <div key={`l-${e.uuid}`} className="d-flex align-items-center gap-2 small">
+                <span className="rounded-circle" style={{ width: 10, height: 10, background: e.color }} />
+                <span className="fw-semibold">{e.nombre}</span>
+                <span className="text-secondary">{e.fincas.length} fincas</span>
+              </div>
+            ))}
           </div>
         </>
       )}
