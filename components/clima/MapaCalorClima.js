@@ -260,14 +260,10 @@ export default function MapaCalorClima() {
         </div>
 
         <div className="d-flex flex-wrap align-items-end gap-2 mb-3">
-          <div className="btn-group btn-group-sm">
-            <button type="button" className={`btn btn-sm rounded-1 ${modo === "semana" ? "btn-secondary" : "btn-outline-secondary"}`} onClick={() => setModo("semana")}>
-              Semana
-            </button>
-            <button type="button" className={`btn btn-sm rounded-1 ${modo === "fechas" ? "btn-secondary" : "btn-outline-secondary"}`} onClick={() => setModo("fechas")}>
-              Fechas
-            </button>
-          </div>
+          <select className="form-select form-select-sm" style={{ width: "auto" }} value={modo} onChange={(e) => setModo(e.target.value)} title="Periodo">
+            <option value="semana">Por semana</option>
+            <option value="fechas">Por fechas</option>
+          </select>
           {modo === "semana" ? (
             <>
               <select className="form-select form-select-sm" style={{ width: "auto" }} value={anio} onChange={(e) => setAnio(Number(e.target.value))}>
