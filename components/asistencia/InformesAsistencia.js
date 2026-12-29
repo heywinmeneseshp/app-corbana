@@ -544,15 +544,15 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
             <div className="small text-secondary mb-2">Toca «Justificar» en un día rojo para registrar su novedad y su soporte.</div>
           )}
 
-          <table className="table table-sm align-middle mb-0" style={{ fontSize: "0.8rem" }}>
+          <table className="table table-sm align-middle text-center mb-0" style={{ fontSize: "0.8rem" }}>
             <thead className="table-light">
               <tr>
-                <th style={{ width: 46 }}>Día</th>
-                <th style={{ width: 60 }}>Fecha</th>
-                <th className="text-end" style={{ width: 60 }}>Horas</th>
-                <th>Novedad</th>
-                <th>Soporte</th>
-                <th className="text-end" style={{ width: 90 }}></th>
+                <th className="text-center" style={{ width: 46 }}>Día</th>
+                <th className="text-center" style={{ width: 60 }}>Fecha</th>
+                <th className="text-center" style={{ width: 60 }}>Horas</th>
+                <th className="text-center">Novedad</th>
+                <th className="text-center" style={{ width: 70 }}>Soporte</th>
+                <th className="text-center" style={{ width: 90 }}></th>
               </tr>
             </thead>
             <tbody>
@@ -576,31 +576,26 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
                   <tr key={d.fecha} className={d.injustificado ? "table-danger" : ""} style={{ opacity: apagado ? 0.55 : 1 }}>
                     <td className="text-secondary">{diaDe(d.fecha)}</td>
                     <td className="fw-semibold">{fechaCorta(d.fecha)}</td>
-                    <td className="text-end">{d.horas != null ? `${num(d.horas)} h` : <span className="text-secondary">—</span>}</td>
+                    <td>{d.horas != null ? `${num(d.horas)} h` : ""}</td>
                     <td>
                       <Etiqueta tono={est[0]} icono={est[2] || undefined}>
                         {est[1]}
                       </Etiqueta>
                     </td>
                     <td>
-                      {(nov?.soportes || []).length ? (
-                        nov.soportes.map((sp) => (
+                      {(nov?.soportes || []).map((sp) => (
                           <button
                             key={sp.uuid}
                             type="button"
-                            className="btn btn-link btn-sm p-0 me-2 d-inline-flex align-items-center gap-1"
-                            style={{ fontSize: "0.75rem" }}
-                            title={sp.nombre || "Ver soporte"}
+                            className="btn btn-link btn-sm p-0 mx-1 d-inline-flex align-items-center"
+                            title={sp.nombre ? `Ver soporte: ${sp.nombre}` : "Ver soporte"}
                             onClick={() => verSoporte(sp).catch((err) => alert(err.message))}
                           >
-                            <FiPaperclip /> Ver
+                            <FiPaperclip size={15} />
                           </button>
-                        ))
-                      ) : (
-                        <span className="text-secondary">—</span>
-                      )}
+                        ))}
                     </td>
-                    <td className="text-end text-nowrap">
+                    <td className="text-nowrap">
                       {d.injustificado && puedeJustificar && (
                         <button type="button" className="btn btn-sm btn-outline-danger rounded-1 py-0 px-2" style={{ fontSize: "0.72rem" }} onClick={() => setJustificar({ fecha: d.fecha })}>
                           Justificar
