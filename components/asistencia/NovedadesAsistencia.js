@@ -332,7 +332,6 @@ export default function NovedadesAsistencia({ modulo = null, vistaFija = null })
       { header: "Fecha de ingreso", key: "ingreso", width: 16 },
       { header: "Vacaciones causadas (días)", key: "vCausadas", width: 22 },
       { header: "Vacaciones tomadas (días)", key: "vTomadas", width: 22 },
-      { header: "Vacaciones disponibles (días)", key: "vDisponibles", width: 24 },
       { header: "Vacaciones vencidas (días)", key: "vVencidas", width: 22 },
       { header: "Vacaciones en curso (días)", key: "vEnCurso", width: 22 },
       { header: "Horas ganadas", key: "ganadas", width: 14 },
@@ -350,7 +349,6 @@ export default function NovedadesAsistencia({ modulo = null, vistaFija = null })
         ingreso: s.vacaciones?.ingreso || "",
         vCausadas: s.vacaciones?.causadas ?? "",
         vTomadas: s.vacaciones?.tomadas ?? "",
-        vDisponibles: s.vacaciones?.disponibles ?? "",
         vVencidas: s.vacaciones?.vencidas ?? "",
         vEnCurso: s.vacaciones?.enCurso ?? "",
       });
@@ -544,14 +542,13 @@ export default function NovedadesAsistencia({ modulo = null, vistaFija = null })
               <thead>
                 <tr>
                   <th className="ps-3" rowSpan={2} colSpan={2}>Colaborador</th>
-                  <th className="text-center border-start" colSpan={6}>Vacaciones (días hábiles)</th>
+                  <th className="text-center border-start" colSpan={5}>Vacaciones (días hábiles)</th>
                   <th className="text-center border-start" colSpan={3}>Compensatorio (horas)</th>
                 </tr>
                 <tr>
                   <th className="text-center border-start">Ingreso</th>
                   <th className="text-center">Causadas</th>
                   <th className="text-center">Tomadas</th>
-                  <th className="text-center">Disponibles</th>
                   <th className="text-center" title="De años ya cumplidos desde el ingreso">Vencidas</th>
                   <th className="text-center" title="Del año en curso; se vencen al cumplir el siguiente año">En curso</th>
                   <th className="text-center border-start">Ganadas</th>
@@ -562,13 +559,13 @@ export default function NovedadesAsistencia({ modulo = null, vistaFija = null })
               <tbody>
                 {cargando ? (
                   <tr>
-                    <td colSpan={11} className="text-center text-secondary py-4">
+                    <td colSpan={10} className="text-center text-secondary py-4">
                       Cargando...
                     </td>
                   </tr>
                 ) : saldos.length === 0 ? (
                   <tr>
-                    <td colSpan={11} className="text-center text-secondary py-4">
+                    <td colSpan={10} className="text-center text-secondary py-4">
                       No hay colaboradores para estos filtros.
                     </td>
                   </tr>
@@ -583,16 +580,13 @@ export default function NovedadesAsistencia({ modulo = null, vistaFija = null })
                           <td className="text-center border-start text-nowrap">{fecha(s.vacaciones.ingreso)}</td>
                           <td className="text-center">{s.vacaciones.causadas}</td>
                           <td className="text-center">{s.vacaciones.tomadas}</td>
-                          <td className="text-center fw-semibold" style={{ color: s.vacaciones.disponibles < 0 ? "#b91c1c" : "#166534" }}>
-                            {s.vacaciones.disponibles}
-                          </td>
                           <td className="text-center fw-semibold" style={{ color: s.vacaciones.vencidas > 0 ? "#b91c1c" : undefined }}>
                             {s.vacaciones.vencidas || ""}
                           </td>
                           <td className="text-center">{s.vacaciones.enCurso || ""}</td>
                         </>
                       ) : (
-                        <td colSpan={6} className="text-center text-secondary border-start">
+                        <td colSpan={5} className="text-center text-secondary border-start">
                           Sin fecha de ingreso
                         </td>
                       )}
