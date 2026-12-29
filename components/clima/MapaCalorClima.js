@@ -172,6 +172,7 @@ export default function MapaCalorClima() {
   const [anio, setAnio] = useState(Number(hoy().slice(0, 4)));
   const [semanas, setSemanas] = useState([]);
   const [semanaUuid, setSemanaUuid] = useState("");
+  const [semanaHasta, setSemanaHasta] = useState(""); // vacío = solo la semana elegida
   const [rango, setRango] = useState({ desde: restar(hoy(), 29), hasta: restar(hoy(), 1) });
   const [metrica, setMetrica] = useState("prom");
   const [paleta, setPaleta] = useState("termica");
@@ -192,6 +193,7 @@ export default function MapaCalorClima() {
         const i = lista.findIndex((s) => h >= s.fechaInicio && h <= s.fechaFin);
         const def = i > 0 ? lista[i - 1] : lista[lista.length - 1];
         if (def) setSemanaUuid((prev) => (prev && lista.some((s) => s.uuid === prev) ? prev : def.uuid));
+        setSemanaHasta((prev) => (prev && lista.some((s) => s.uuid === prev) ? prev : ""));
       })
       .catch(() => setSemanas([]));
   }, [anio]);
@@ -199,10 +201,13 @@ export default function MapaCalorClima() {
   const periodo = useMemo(() => {
     if (modo === "semana") {
       const s = semanas.find((x) => x.uuid === semanaUuid);
-      return s ? { desde: String(s.fechaInicio).slice(0, 10), hasta: String(s.fechaFin).slice(0, 10) } : null;
+      const h = semanas.find((x) => x.uuid === semanaHasta) || s;
+      if (!s) return null;
+      const [a, b] = h.numeroSemana < s.numeroSemana ? [h, s] : [s, h];
+      return { desde: String(a.fechaInicio).slice(0, 10), hasta: String(b.fechaFin).slice(0, 10) };
     }
     return rango.desde && rango.hasta && rango.desde <= rango.hasta ? rango : null;
-  }, [modo, semanas, semanaUuid, rango]);
+  }, [modo, semanas, semanaUuid, semanaHasta, rango]);
 
   useEffect(() => {
     if (!periodo) return;
@@ -277,6 +282,15 @@ export default function MapaCalorClima() {
                 })}
               </select>
               <select className="form-select form-select-sm" style={{ width: "auto" }} value={semanaUuid} onChange={(e) => setSemanaUuid(e.target.value)}>
+                {semanas.map((s) => (
+                  <option key={s.uuid} value={s.uuid}>
+                    S{String(s.numeroSemana).padStart(2, "0")} · {fechaCorta(String(s.fechaInicio).slice(0, 10))} – {fechaCorta(String(s.fechaFin).slice(0, 10))}
+                  </option>
+                ))}
+              </select>
+              <span className="small text-secondary">hasta</span>
+              <select className="form-select form-select-sm" style={{ width: "auto" }} value={semanaHasta} onChange={(e) => setSemanaHasta(e.target.value)} title="Hasta la semana (opcional)">
+                <option value="">Solo esa semana</option>
                 {semanas.map((s) => (
                   <option key={s.uuid} value={s.uuid}>
                     S{String(s.numeroSemana).padStart(2, "0")} · {fechaCorta(String(s.fechaInicio).slice(0, 10))} – {fechaCorta(String(s.fechaFin).slice(0, 10))}
