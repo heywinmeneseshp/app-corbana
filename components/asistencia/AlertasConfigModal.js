@@ -136,7 +136,7 @@ export default function AlertasConfigModal({ onClose }) {
   );
 
   return (
-    <ModalShell title="Configuración de asistencia" onClose={onClose}>
+    <ModalShell title="Configuración de asistencia" onClose={onClose} width="56rem">
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
       <ul className="nav nav-pills nav-fill small mb-3 gap-1 flex-wrap">
         {SECCIONES.map((s) => (
