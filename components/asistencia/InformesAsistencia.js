@@ -544,8 +544,9 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
             <div className="small text-secondary mb-2">Toca «Justificar» en un día rojo para registrar su novedad y su soporte.</div>
           )}
 
+          <div style={{ maxHeight: "55vh", overflowY: "auto" }}>
           <table className="table table-sm align-middle text-center mb-0" style={{ fontSize: "0.8rem" }}>
-            <thead className="table-light">
+            <thead className="table-light" style={{ position: "sticky", top: 0, zIndex: 1 }}>
               <tr>
                 <th className="text-center" style={{ width: 46 }}>Día</th>
                 <th className="text-center" style={{ width: 60 }}>Fecha</th>
@@ -612,6 +613,7 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
               })}
             </tbody>
           </table>
+          </div>
         </ModalShell>
       )}
 
