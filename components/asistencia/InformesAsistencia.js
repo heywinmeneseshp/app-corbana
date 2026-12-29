@@ -1,9 +1,9 @@
 "use client";
 
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { FiAlertCircle, FiAlertTriangle, FiBarChart2, FiCalendar, FiCheckCircle, FiClock, FiCoffee, FiDownload, FiMapPin, FiPieChart, FiSearch, FiSend, FiTrendingUp, FiUserX } from "react-icons/fi";
+import { FiAlertCircle, FiAlertTriangle, FiBarChart2, FiCalendar, FiCheckCircle, FiClock, FiCoffee, FiDownload, FiMapPin, FiPaperclip, FiPieChart, FiSearch, FiSend, FiTrendingUp, FiUserX } from "react-icons/fi";
 import HorasSemanales from "./HorasSemanales";
-import { CLASE_TABLA, Cargando, ESTILO_TABLA, Pestanas, PanelFiltros, Persona } from "./ui";
+import { CLASE_TABLA, Cargando, Etiqueta, ESTILO_TABLA, Pestanas, PanelFiltros, Persona } from "./ui";
 import { esAdministrador } from "@/lib/laborEstados";
 import { apiFetch } from "@/lib/api";
 import { hasPermission } from "@/lib/auth";
@@ -12,7 +12,7 @@ import SemanaAutocomplete from "@/components/SemanaAutocomplete";
 import { SelectorUbicacion, aParametros } from "./ubicaciones";
 import DiasLaboralesModal from "./DiasLaboralesModal";
 import { TIPOS_NOVEDAD } from "./NovedadesAsistencia";
-import { ElegirSoportes, subirSoportes } from "./SoportesNovedad";
+import { ElegirSoportes, ListaSoportes, subirSoportes, verSoporte } from "./SoportesNovedad";
 
 // Informe semanal o mensual de asistencia: horas laboradas, jornadas incompletas, ausentismo injustificado (debía trabajar, no
 // marcó y no tiene novedad), novedades y calidad de las marcaciones. Los días a trabajar de cada colaborador se configuran en
@@ -101,6 +101,19 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
   const [detalle, setDetalle] = useState(null);
   const [justificar, setJustificar] = useState(null); // { fecha } del día sin justificar que se va a justificar
   const puedeJustificar = hasPermission("asistencia.novedades.gestionar");
+  const [novDetalle, setNovDetalle] = useState({ uuid: null, items: [] }); // novedades (con soportes) del colaborador abierto en el periodo
+
+  // Novedades del colaborador abierto, para mostrar sus soportes en el detalle día a día.
+  const detalleUuid = detalle?.colaborador?.uuid;
+  const detalleDoc = detalle?.colaborador?.documento || detalle?.colaborador?.nombre || "";
+  useEffect(() => {
+    if (!detalleUuid || !data?.periodo) return;
+    const p = new URLSearchParams({ search: detalleDoc, desde: data.periodo.desde, hasta: data.periodo.hasta, limit: "100" });
+    apiFetch(`/asistencia/novedades?${p}`)
+      .then((r) => setNovDetalle({ uuid: detalleUuid, items: (r?.items || []).filter((n) => n.colaborador?.uuid === detalleUuid) }))
+      .catch(() => setNovDetalle({ uuid: detalleUuid, items: [] }));
+  }, [detalleUuid, detalleDoc, data]);
+  const novedadDelDia = (fecha) => (novDetalle.uuid === detalleUuid ? novDetalle.items.find((n) => n.fechaDesde <= fecha && n.fechaHasta >= fecha) || null : null);
   const [configurar, setConfigurar] = useState(false);
   const [enviando, setEnviando] = useState(false);
   const [aviso, setAviso] = useState("");
@@ -493,58 +506,115 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
       )}
 
       {detalle && (
-        <ModalShell title={`${detalle.colaborador.nombre} — ${data?.periodo.etiqueta}`} onClose={() => setDetalle(null)} size="lg">
-          {puedeJustificar && detalleVivo.dias.some((d) => d.injustificado) && (
-            <div className="small text-secondary mb-2">Toca un día de «Ausencia sin justificar» para registrar su justificación (novedad).</div>
-          )}
-          <div className="small text-secondary mb-2">
-            Horario: {(detalleVivo.horario || []).map((h, k) => (h > 0 ? `${DIA_SEMANA[k]} ${num(h)} h` : null)).filter(Boolean).join(", ") || "sin días"}
-            {detalleVivo.horasSemana != null && ` (${num(detalleVivo.horasSemana)} h/sem)`}
-            {detalleVivo.horasProgramadas > 0 && ` · debía ${num(detalleVivo.horasProgramadas)} h, hizo ${num(detalleVivo.horas)} h`}
-            {!detalleVivo.marcaAsistencia && " · No marca asistencia"}
+        <ModalShell title={`${detalleVivo.colaborador.nombre} — ${data?.periodo.etiqueta}`} onClose={() => setDetalle(null)} width="40rem" height="auto">
+          {/* Resumen: horario de la semana y horas que debía contra las que hizo */}
+          <div className="d-flex flex-wrap align-items-stretch gap-2 mb-3">
+            <div className="border rounded-2 px-2 py-1 flex-grow-1">
+              <div className="text-secondary text-uppercase fw-semibold" style={{ fontSize: "0.62rem", letterSpacing: ".04em" }}>
+                Horario {detalleVivo.horasSemana != null && `· ${num(detalleVivo.horasSemana)} h/sem`}
+              </div>
+              <div className="d-flex gap-1 mt-1">
+                {DIA_SEMANA.map((dn, k) => {
+                  const h = (detalleVivo.horario || [])[k] || 0;
+                  return (
+                    <div key={dn} className="text-center rounded-1" style={{ width: 34, background: h > 0 ? "#dcfce7" : "#f1f5f9", color: h > 0 ? "#166534" : "#94a3b8" }}>
+                      <div style={{ fontSize: "0.6rem" }}>{dn}</div>
+                      <div className="fw-semibold" style={{ fontSize: "0.72rem" }}>{h > 0 ? num(h) : "—"}</div>
+                    </div>
+                  );
+                })}
+              </div>
+            </div>
+            {detalleVivo.horasProgramadas > 0 && (
+              <div className="border rounded-2 px-3 py-1 text-center">
+                <div className="text-secondary text-uppercase fw-semibold" style={{ fontSize: "0.62rem", letterSpacing: ".04em" }}>
+                  Horas
+                </div>
+                <div className="fw-bold" style={{ fontSize: "1.05rem", color: detalleVivo.horas >= detalleVivo.horasProgramadas ? "#166534" : "#b91c1c" }}>
+                  {num(detalleVivo.horas)} <span className="text-secondary fw-normal" style={{ fontSize: "0.75rem" }}>de {num(detalleVivo.horasProgramadas)}</span>
+                </div>
+              </div>
+            )}
+            {!detalleVivo.marcaAsistencia && (
+              <div className="border rounded-2 px-3 py-1 d-flex align-items-center small text-secondary">No marca asistencia</div>
+            )}
           </div>
-          <table className="table table-sm small align-middle mb-0">
+
+          {puedeJustificar && detalleVivo.dias.some((d) => d.injustificado) && (
+            <div className="small text-secondary mb-2">Toca «Justificar» en un día rojo para registrar su novedad y su soporte.</div>
+          )}
+
+          <table className="table table-sm align-middle mb-0" style={{ fontSize: "0.8rem" }}>
             <thead className="table-light">
               <tr>
-                <th>Fecha</th>
-                <th className="text-center">Horas</th>
-                <th>Estado</th>
+                <th style={{ width: 46 }}>Día</th>
+                <th style={{ width: 60 }}>Fecha</th>
+                <th className="text-end" style={{ width: 60 }}>Horas</th>
+                <th>Novedad</th>
+                <th>Soporte</th>
+                <th className="text-end" style={{ width: 90 }}></th>
               </tr>
             </thead>
             <tbody>
-              {detalleVivo.dias.map((d) => (
-                <tr
-                  key={d.fecha}
-                  className={d.injustificado ? "table-danger" : ""}
-                  {...(d.injustificado && puedeJustificar ? { role: "button", style: { cursor: "pointer" }, title: "Registrar la justificación", onClick: () => setJustificar({ fecha: d.fecha }) } : {})}
-                >
-                  <td>
-                    {diaDe(d.fecha)} {fechaCorta(d.fecha)}
-                  </td>
-                  <td className="text-center">{d.horas ?? "—"}</td>
-                  <td>
-                    {d.injustificado
-                      ? puedeJustificar
-                        ? <span>Ausencia sin justificar <span className="text-primary text-decoration-underline ms-1">Justificar</span></span>
-                        : "Ausencia sin justificar"
-                      : d.novedad
-                        ? NOVEDAD[d.novedad] || d.novedad
-                        : d.incompleta
-                          ? "Jornada incompleta"
-                          : d.horas !== null
-                            ? d.programado
-                              ? "Trabajó"
-                              : d.festivo
-                                ? "Trabajó (festivo)"
-                                : "Trabajó (día no laboral)"
-                            : d.festivo
-                              ? "Festivo"
-                              : d.programado
-                                ? <span className="text-secondary">Pendiente</span>
-                                : <span className="text-secondary">No laboral</span>}
-                  </td>
-                </tr>
-              ))}
+              {detalleVivo.dias.map((d) => {
+                const est = d.injustificado
+                  ? ["rojo", "Ausencia sin justificar", FiUserX]
+                  : d.novedad
+                    ? ["azul", NOVEDAD[d.novedad] || d.novedad, FiCoffee]
+                    : d.incompleta
+                      ? ["ambar", "Jornada incompleta", FiAlertTriangle]
+                      : d.horas !== null
+                        ? ["verde", d.programado ? "Trabajó" : d.festivo ? "Trabajó (festivo)" : "Trabajó (día no laboral)", FiCheckCircle]
+                        : d.festivo
+                          ? ["violeta", "Festivo", FiCalendar]
+                          : d.programado
+                            ? ["gris", "Pendiente", FiClock]
+                            : ["gris", "No laboral", null];
+                const nov = d.novedad ? novedadDelDia(d.fecha) : null;
+                const apagado = !d.programado && d.horas === null && !d.festivo;
+                return (
+                  <tr key={d.fecha} className={d.injustificado ? "table-danger" : ""} style={{ opacity: apagado ? 0.55 : 1 }}>
+                    <td className="text-secondary">{diaDe(d.fecha)}</td>
+                    <td className="fw-semibold">{fechaCorta(d.fecha)}</td>
+                    <td className="text-end">{d.horas != null ? `${num(d.horas)} h` : <span className="text-secondary">—</span>}</td>
+                    <td>
+                      <Etiqueta tono={est[0]} icono={est[2] || undefined}>
+                        {est[1]}
+                      </Etiqueta>
+                    </td>
+                    <td>
+                      {(nov?.soportes || []).length ? (
+                        nov.soportes.map((sp) => (
+                          <button
+                            key={sp.uuid}
+                            type="button"
+                            className="btn btn-link btn-sm p-0 me-2 d-inline-flex align-items-center gap-1"
+                            style={{ fontSize: "0.75rem" }}
+                            title={sp.nombre || "Ver soporte"}
+                            onClick={() => verSoporte(sp).catch((err) => alert(err.message))}
+                          >
+                            <FiPaperclip /> Ver
+                          </button>
+                        ))
+                      ) : (
+                        <span className="text-secondary">—</span>
+                      )}
+                    </td>
+                    <td className="text-end text-nowrap">
+                      {d.injustificado && puedeJustificar && (
+                        <button type="button" className="btn btn-sm btn-outline-danger rounded-1 py-0 px-2" style={{ fontSize: "0.72rem" }} onClick={() => setJustificar({ fecha: d.fecha })}>
+                          Justificar
+                        </button>
+                      )}
+                      {nov && puedeJustificar && (
+                        <button type="button" className="btn btn-sm btn-outline-secondary rounded-1 py-0 px-2" style={{ fontSize: "0.72rem" }} onClick={() => setJustificar({ fecha: d.fecha, novedad: nov })}>
+                          Editar
+                        </button>
+                      )}
+                    </td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </ModalShell>
@@ -554,10 +624,14 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
         <JustificarAusencia
           colaborador={detalleVivo.colaborador}
           fecha={justificar.fecha}
+          novedad={justificar.novedad || null}
           horasDia={(detalleVivo.horario || [])[(new Date(`${justificar.fecha}T12:00:00Z`).getUTCDay() + 6) % 7] || 8}
           onClose={(guardado) => {
             setJustificar(null);
-            if (guardado) cargar();
+            if (guardado) {
+              cargar();
+              setNovDetalle({ uuid: null, items: [] });
+            }
           }}
         />
       )}
@@ -577,8 +651,13 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
 
 // Justificar un día de ausencia desde el detalle del informe: crea la novedad del colaborador para esa fecha (o un rango).
 const TIPOS_JUSTIFICACION = ["INCAPACIDAD", "PERMISO_REMUNERADO", "PERMISO_NO_REMUNERADO", "VACACIONES", "LICENCIA", "CALAMIDAD", "COMPENSATORIO_TOMADO"];
-function JustificarAusencia({ colaborador, fecha, horasDia, onClose }) {
-  const [f, setF] = useState({ tipo: "INCAPACIDAD", fechaDesde: fecha, fechaHasta: fecha, horas: String(horasDia), referencia: "", observaciones: "" });
+function JustificarAusencia({ colaborador, fecha, horasDia, novedad = null, onClose }) {
+  const [f, setF] = useState(
+    novedad
+      ? { tipo: novedad.tipo, fechaDesde: novedad.fechaDesde, fechaHasta: novedad.fechaHasta, horas: String(novedad.horas ?? horasDia), referencia: novedad.referencia || "", observaciones: novedad.observaciones || "" }
+      : { tipo: "INCAPACIDAD", fechaDesde: fecha, fechaHasta: fecha, horas: String(horasDia), referencia: "", observaciones: "" },
+  );
+  const [soportes, setSoportes] = useState(novedad?.soportes || []);
   const [archivos, setArchivos] = useState([]);
   const [creada, setCreada] = useState(null); // novedad ya guardada (si falló solo el soporte, no se vuelve a crear)
   const [guardando, setGuardando] = useState(false);
@@ -593,10 +672,10 @@ function JustificarAusencia({ colaborador, fecha, horasDia, onClose }) {
     try {
       const n =
         creada ||
-        (await apiFetch("/asistencia/novedades", {
-        method: "POST",
+        (await apiFetch(novedad ? `/asistencia/novedades/${novedad.uuid}` : "/asistencia/novedades", {
+        method: novedad ? "PUT" : "POST",
         body: JSON.stringify({
-          colaboradorUuid: colaborador.uuid,
+          ...(novedad ? {} : { colaboradorUuid: colaborador.uuid }),
           tipo: f.tipo,
           fechaDesde: f.fechaDesde,
           fechaHasta: f.fechaHasta || f.fechaDesde,
@@ -624,13 +703,13 @@ function JustificarAusencia({ colaborador, fecha, horasDia, onClose }) {
   }
 
   return (
-    <ModalShell title={`Justificar ausencia — ${colaborador.nombre}`} onClose={() => !guardando && onClose(Boolean(creada))} width="34rem" height="auto">
+    <ModalShell title={`${novedad ? "Editar novedad" : "Justificar ausencia"} — ${colaborador.nombre}`} onClose={() => !guardando && onClose(Boolean(creada))} width="34rem" height="auto">
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
       <form onSubmit={guardar} className="row g-2 small">
         <div className="col-12">
           <label className="form-label small fw-medium mb-1">Tipo de novedad</label>
           <select className="form-select form-select-sm" value={f.tipo} onChange={(e) => campo("tipo", e.target.value)}>
-            {TIPOS_JUSTIFICACION.map((t) => (
+            {(novedad && !TIPOS_JUSTIFICACION.includes(novedad.tipo) ? [novedad.tipo, ...TIPOS_JUSTIFICACION] : TIPOS_JUSTIFICACION).map((t) => (
               <option key={t} value={t}>
                 {TIPOS_NOVEDAD[t]?.nombre || t}
               </option>
@@ -661,6 +740,7 @@ function JustificarAusencia({ colaborador, fecha, horasDia, onClose }) {
         </div>
         <div className="col-12">
           <label className="form-label small fw-medium mb-1">Soporte (opcional)</label>
+          <ListaSoportes soportes={soportes} puedeQuitar onCambio={(n) => setSoportes(n?.soportes || [])} />
           <ElegirSoportes archivos={archivos} onChange={setArchivos} />
         </div>
         <div className="col-12 d-flex justify-content-end gap-2 mt-2">
@@ -668,7 +748,7 @@ function JustificarAusencia({ colaborador, fecha, horasDia, onClose }) {
             Cancelar
           </button>
           <button type="submit" className="btn btn-brand btn-sm rounded-1" disabled={guardando}>
-            {guardando ? "Guardando..." : "Guardar justificación"}
+            {guardando ? "Guardando..." : novedad ? "Guardar cambios" : "Guardar justificación"}
           </button>
         </div>
       </form>
