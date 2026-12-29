@@ -295,7 +295,7 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
           { id: "Resumen", texto: "Resumen", icono: FiPieChart },
           { id: "Horas", texto: "Horas", icono: FiClock },
           { id: "Jornadas incompletas", texto: "Incompletas", icono: FiAlertCircle, contador: r?.incompletas, tonoContador: "ambar" },
-          { id: "Ausentismo", texto: "Ausentismo", icono: FiUserX, contador: r?.conAlerta, tonoContador: "rojo" },
+          { id: "Ausentismo", texto: "Ausentismo", icono: FiUserX, contador: r?.injustificados, tonoContador: "rojo" },
           { id: "Novedades", texto: "Novedades", icono: FiCoffee },
           { id: "Calidad", texto: "Calidad", icono: FiMapPin },
           { id: "Promedio semanal", texto: "Promedio semanal", icono: FiBarChart2 },
