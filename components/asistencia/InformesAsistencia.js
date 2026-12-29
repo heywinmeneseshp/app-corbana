@@ -506,7 +506,7 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
       )}
 
       {detalle && (
-        <ModalShell title={`${detalleVivo.colaborador.nombre} — ${data?.periodo.etiqueta}`} onClose={() => setDetalle(null)} width="40rem" height="auto">
+        <ModalShell title={`${detalleVivo.colaborador.nombre} — ${data?.periodo.etiqueta}`} onClose={() => setDetalle(null)} width="40rem" height="90vh">
           {/* Resumen: horario de la semana y horas que debía contra las que hizo */}
           <div className="d-flex flex-wrap align-items-stretch gap-2 mb-3">
             <div className="border rounded-2 px-2 py-1 flex-grow-1">
@@ -544,7 +544,7 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
             <div className="small text-secondary mb-2">Toca «Justificar» en un día rojo para registrar su novedad y su soporte.</div>
           )}
 
-          <div style={{ maxHeight: "55vh", overflowY: "auto" }}>
+          <div style={{ maxHeight: "calc(90vh - 15rem)", overflowY: "auto" }}>
           <table className="table table-sm align-middle text-center mb-0" style={{ fontSize: "0.8rem" }}>
             <thead className="table-light" style={{ position: "sticky", top: 0, zIndex: 1 }}>
               <tr>
