@@ -177,6 +177,7 @@ export default function MapaCalorClima() {
   const [paleta, setPaleta] = useState("termica");
   const [opacidad, setOpacidad] = useState(0.7);
   const [verPuntos, setVerPuntos] = useState(true);
+  const [fondo, setFondo] = useState("satelite");
   const [escala, setEscala] = useState("periodo"); // periodo: escala del dato mostrado; fija: 22–38 °C
   const [data, setData] = useState(null);
   const [cargando, setCargando] = useState(false);
@@ -304,6 +305,10 @@ export default function MapaCalorClima() {
             </>
           )}
           <div className="ms-auto d-flex flex-wrap align-items-center gap-2 small">
+            <select className="form-select form-select-sm" style={{ width: "auto" }} value={fondo} onChange={(e) => setFondo(e.target.value)} title="Mapa de fondo">
+              <option value="satelite">Satélite</option>
+              <option value="mapa">Mapa</option>
+            </select>
             <select className="form-select form-select-sm" style={{ width: "auto" }} value={paleta} onChange={(e) => setPaleta(e.target.value)} title="Colores">
               <option value="termica">Térmica</option>
               <option value="suave">Suave</option>
@@ -340,7 +345,11 @@ export default function MapaCalorClima() {
                     <div className="h-100 d-flex align-items-center justify-content-center text-secondary small">No hay datos de temperatura en este periodo.</div>
                   ) : (
                     <MapContainer center={[puntos[0].lat, puntos[0].lng]} zoom={11} style={{ height: "100%", width: "100%" }} scrollWheelZoom>
-                      <TileLayer url="https://{s}.basemaps.cartocdn.com/light_all/{z}/{x}/{y}{r}.png" attribution="&copy; OpenStreetMap &copy; CARTO" />
+                      {fondo === "satelite" ? (
+                        <TileLayer url="https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}" attribution="Esri" />
+                      ) : (
+                        <TileLayer url="https://{s}.tile.openstreetmap.org/{z}/{x}/{y}.png" attribution="&copy; OpenStreetMap" />
+                      )}
                       {imagen && <ImageOverlay url={imagen} bounds={limites} opacity={opacidad} />}
                       <Ajustar limites={limites} />
                       {verPuntos &&
