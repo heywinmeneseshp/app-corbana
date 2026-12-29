@@ -7,6 +7,7 @@ import { apiFetch } from "@/lib/api";
 import { EtiquetaLugar, SelectorUbicacion, aParametros } from "./ubicaciones";
 import MapaUbicacionModal from "./MapaUbicacionModal";
 import { EtiquetaNovedad } from "./NovedadesAsistencia";
+import MarcacionManualModal, { MarcaManual, puedeMarcarManual } from "./MarcacionManualModal";
 
 const ZONA = "America/Bogota";
 const hoyBogota = () => new Date(Date.now() - 5 * 3600000).toISOString().slice(0, 10);
@@ -138,6 +139,9 @@ export default function JornadasAsistencia({ fincas, lugares = [], veTodo = true
   const [cargando, setCargando] = useState(true);
   const [exportando, setExportando] = useState(false);
   const [error, setError] = useState("");
+  const [manual, setManual] = useState(null); // { colaborador, fecha, conEntrada, conSalida }
+  const [recarga, setRecarga] = useState(0);
+  const puedeManual = puedeMarcarManual();
 
   const qsDe = useCallback((f, page, limit) => {
     const qs = new URLSearchParams({ page: String(page), limit: String(limit) });
@@ -156,7 +160,7 @@ export default function JornadasAsistencia({ fincas, lugares = [], veTodo = true
     return () => {
       activo = false;
     };
-  }, [aplicados, pagina, qsDe]);
+  }, [aplicados, pagina, qsDe, recarga]);
 
   const cambiar = (campo, valor) => setFiltros((f) => ({ ...f, [campo]: valor }));
   // Filtra a medida que se escribe: espera a que deje de teclear para no consultar por cada letra.
@@ -336,9 +340,16 @@ export default function JornadasAsistencia({ fincas, lugares = [], veTodo = true
                         <td className="text-nowrap text-capitalize">{fechaCorta(j.fecha)}</td>
                         <td className="text-nowrap">
                           <HoraMapa iso={j.primeraEntrada} gps={j.primeraEntradaGps} ubicacion={j.primeraEntradaLugar} titulo={`Entrada · ${j.primeraEntradaLugar?.nombre || ""}`} detalle={`${j.colaborador.nombre} · ${fechaCorta(j.fecha)} ${hora(j.primeraEntrada)}`} onMapa={setMapa} />
+                          <MarcaManual manual={j.primeraEntradaManual} />
                         </td>
                         <td className="text-nowrap">
                           <HoraMapa iso={j.ultimaSalida} gps={j.ultimaSalidaGps} ubicacion={j.ultimaSalidaLugar} titulo={`Salida · ${j.ultimaSalidaLugar?.nombre || ""}`} detalle={`${j.colaborador.nombre} · ${fechaCorta(j.fecha)} ${hora(j.ultimaSalida)}`} onMapa={setMapa} />
+                          <MarcaManual manual={j.ultimaSalidaManual} />
+                          {puedeManual && j.incompleta && !j.enCurso && (
+                            <button type="button" className="btn btn-sm btn-outline-secondary rounded-1 py-0 px-2 ms-2" style={{ fontSize: "0.7rem" }} title="Ingresar a mano la marcación que falta" onClick={() => setManual({ colaborador: j.colaborador, fecha: j.fecha, conEntrada: Boolean(j.primeraEntrada), conSalida: Boolean(j.ultimaSalida) })}>
+                              Completar
+                            </button>
+                          )}
                         </td>
                         <td>{j.tramos?.length ? <LineaDia jornada={j} /> : <span className="text-secondary">—</span>}</td>
                         <td className="text-end text-nowrap fw-semibold" style={{ color: "#0f172a" }}>{j.minutosEnFincas ? duracion(j.minutosEnFincas) : "—"}</td>
@@ -364,6 +375,15 @@ export default function JornadasAsistencia({ fincas, lugares = [], veTodo = true
         )}
         <Paginacion meta={meta} pagina={pagina} setPagina={(f) => (setCargando(true), setPagina(f))} />
       </Tarjeta>
+      {manual && (
+        <MarcacionManualModal
+          {...manual}
+          onClose={(ok) => {
+            setManual(null);
+            if (ok) setRecarga((n) => n + 1);
+          }}
+        />
+      )}
       {mapa && <MapaUbicacionModal punto={mapa} onClose={() => setMapa(null)} />}
     </>
   );

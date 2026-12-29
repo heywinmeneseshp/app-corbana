@@ -13,6 +13,7 @@ import { SelectorUbicacion, aParametros } from "./ubicaciones";
 import DiasLaboralesModal from "./DiasLaboralesModal";
 import { TIPOS_NOVEDAD } from "./NovedadesAsistencia";
 import { ElegirSoportes, ListaSoportes, subirSoportes, verSoporte } from "./SoportesNovedad";
+import MarcacionManualModal, { puedeMarcarManual } from "./MarcacionManualModal";
 
 // Informe semanal o mensual de asistencia: horas laboradas, jornadas incompletas, ausentismo injustificado (debía trabajar, no
 // marcó y no tiene novedad), novedades y calidad de las marcaciones. Los días a trabajar de cada colaborador se configuran en
@@ -101,6 +102,8 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
   const [detalle, setDetalle] = useState(null);
   const [justificar, setJustificar] = useState(null); // { fecha } del día sin justificar que se va a justificar
   const puedeJustificar = hasPermission("asistencia.novedades.gestionar");
+  const puedeManual = puedeMarcarManual();
+  const [manual, setManual] = useState(null);
   const [novDetalle, setNovDetalle] = useState({ uuid: null, items: [] }); // novedades (con soportes) del colaborador abierto en el periodo
 
   // Novedades del colaborador abierto, para mostrar sus soportes en el detalle día a día.
@@ -505,6 +508,15 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
       </>
       )}
 
+      {manual && (
+        <MarcacionManualModal
+          {...manual}
+          onClose={(ok) => {
+            setManual(null);
+            if (ok) cargar();
+          }}
+        />
+      )}
       {detalle && (
         <ModalShell title={`${detalleVivo.colaborador.nombre} — ${data?.periodo.etiqueta}`} onClose={() => setDetalle(null)} width="40rem" height="90vh">
           {/* Resumen: horario de la semana y horas que debía contra las que hizo */}
@@ -600,6 +612,11 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
                       {d.injustificado && puedeJustificar && (
                         <button type="button" className="btn btn-sm btn-outline-danger rounded-1 py-0 px-2" style={{ fontSize: "0.72rem" }} onClick={() => setJustificar({ fecha: d.fecha })}>
                           Justificar
+                        </button>
+                      )}
+                      {puedeManual && (d.injustificado || d.incompleta) && (
+                        <button type="button" className="btn btn-sm btn-outline-secondary rounded-1 py-0 px-2 ms-1" style={{ fontSize: "0.72rem" }} title="Ingresar a mano la entrada o salida que olvidó marcar" onClick={() => setManual({ colaborador: detalleVivo.colaborador, fecha: d.fecha, entradaSugerida: !d.incompleta })}>
+                          Marcar
                         </button>
                       )}
                       {nov && puedeJustificar && (
