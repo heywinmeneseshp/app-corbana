@@ -18,8 +18,20 @@ const resumen = (h) => {
 };
 const ORIGEN = { COLABORADOR: ["Propio", "bg-primary-subtle text-primary"], FINCA: ["De la finca", "bg-success-subtle text-success"], LUGAR: ["Del lugar", "bg-success-subtle text-success"], PREDETERMINADO: ["Predeterminado", "bg-secondary-subtle text-secondary"] };
 
-// 7 casillas de horas con el total de la semana.
+// Reparte un total semanal por igual entre los días que ya tienen horas (si ninguno, lunes a sábado); el último ajusta el redondeo.
+function repartir(valor, totalSemana) {
+  if (!Number.isFinite(totalSemana) || totalSemana < 0) return valor;
+  let dias = valor.map((x, k) => (Number(x) > 0 ? k : null)).filter((k) => k !== null);
+  if (!dias.length) dias = [0, 1, 2, 3, 4, 5];
+  const base = Math.floor((totalSemana / dias.length) * 100) / 100;
+  const out = valor.map(() => 0);
+  dias.forEach((k, i) => (out[k] = i === dias.length - 1 ? Math.round((totalSemana - base * (dias.length - 1)) * 100) / 100 : base));
+  return out;
+}
+
+// 7 casillas de horas y el total de la semana (editable: al escribirlo se reparte entre los días con horas).
 function EditorHoras({ valor, onChange, disabled }) {
+  const [totalEd, setTotalEd] = useState(null);
   return (
     <div className="d-flex flex-wrap align-items-end gap-1">
       {DIAS.map((d, k) => (
@@ -40,7 +52,29 @@ function EditorHoras({ valor, onChange, disabled }) {
           />
         </div>
       ))}
-      <div className="ms-1 small fw-semibold text-nowrap pb-1">= {fmt(total(valor))} h/sem</div>
+      <div className="ms-1 text-center">
+        <div className="text-secondary" style={{ fontSize: "0.7rem" }}>
+          Total semana
+        </div>
+        <input
+          type="number"
+          min="0"
+          max="168"
+          step="0.5"
+          disabled={disabled}
+          className="form-control form-control-sm text-center px-1 fw-semibold"
+          style={{ width: 70 }}
+          value={totalEd ?? total(valor)}
+          onFocus={() => setTotalEd(String(total(valor)))}
+          onChange={(e) => setTotalEd(e.target.value)}
+          onBlur={() => {
+            if (totalEd !== null && totalEd !== "") onChange(repartir(valor, Number(totalEd)));
+            setTotalEd(null);
+          }}
+          onKeyDown={(e) => e.key === "Enter" && e.currentTarget.blur()}
+          title="Escribe el total y se reparte por igual entre los días con horas"
+        />
+      </div>
     </div>
   );
 }
