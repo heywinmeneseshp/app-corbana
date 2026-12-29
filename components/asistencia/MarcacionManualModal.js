@@ -6,7 +6,7 @@ import ModalShell from "@/components/ModalShell";
 import { apiFetch } from "@/lib/api";
 import { hasPermission } from "@/lib/auth";
 
-export const puedeMarcarManual = () => hasPermission("asistencia.marcacion_manual");
+export const puedeMarcarManual = () => hasPermission("asistencia.novedades.gestionar") || hasPermission("asistencia.marcacion_manual");
 
 // Entrada y/o salida ingresadas a mano para quien olvidó marcar. Quedan identificadas como manuales, con el motivo y quién las ingresó.
 export default function MarcacionManualModal({ colaborador, fecha, conEntrada = false, conSalida = false, entradaSugerida = true, onClose }) {
