@@ -228,7 +228,7 @@ function LineaTiempo({ serie, metrica, lo, hi, paleta }) {
       {hover !== null && (
         <div
           className="position-absolute bg-white rounded-3 shadow px-3 py-2 small"
-          style={{ top: 4, left: Math.min(W - 200, Math.max(0, X(hover) + 12)), pointerEvents: "none", whiteSpace: "nowrap", border: "1px solid #eef2f7" }}
+          style={{ top: 4, left: Math.min(W - 300, Math.max(0, X(hover) + 12)), pointerEvents: "none", whiteSpace: "nowrap", border: "1px solid #eef2f7" }}
         >
           <div className="fw-semibold mb-1">{fechaCorta(datos[hover].fecha)}</div>
           <div className="d-flex gap-3">
@@ -241,6 +241,11 @@ function LineaTiempo({ serie, metrica, lo, hi, paleta }) {
             <span>
               <span className="text-secondary">Mín</span> <b style={{ color: "#2563eb" }}>{fmt(datos[hover].min)}</b>
             </span>
+            {datos[hover].amplitud != null && (
+              <span>
+                <span className="text-secondary">Amplitud</span> <b style={{ fontWeight: metrica === "amplitud" ? 800 : 700 }}>{fmt(datos[hover].amplitud)}</b>
+              </span>
+            )}
           </div>
         </div>
       )}
