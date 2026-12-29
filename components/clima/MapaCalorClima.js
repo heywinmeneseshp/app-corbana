@@ -196,6 +196,8 @@ function LineaTiempo({ serie, metrica, lo, hi, paleta }) {
           ) : null,
         )}
         {banda && <path d={banda} fill="#cbd5e1" fillOpacity={0.28} />}
+        {conBanda && <path d={curva(datos.map((d, i) => [X(i), Y(d.max ?? d[metrica])]))} fill="none" stroke="#dc2626" strokeOpacity={0.7} strokeWidth={1.5} strokeDasharray="5 4" />}
+        {conBanda && <path d={curva(datos.map((d, i) => [X(i), Y(d.min ?? d[metrica])]))} fill="none" stroke="#2563eb" strokeOpacity={0.7} strokeWidth={1.5} strokeDasharray="5 4" />}
         <path d={area} fill={`url(#a${id})`} />
         <path d={linea} fill="none" stroke={`url(#l${id})`} strokeWidth={3.5} strokeLinecap="round" />
         {hover !== null && <line x1={X(hover)} x2={X(hover)} y1={m.t - 6} y2={H - m.b} stroke="#cbd5e1" />}
@@ -231,7 +233,13 @@ function LineaTiempo({ serie, metrica, lo, hi, paleta }) {
             <span style={{ width: 18, height: 3, borderRadius: 2, background: `linear-gradient(90deg, ${paleta.join(",")})` }} /> Promedio
           </span>
           <span className="d-flex align-items-center gap-1">
-            <span style={{ width: 14, height: 10, borderRadius: 2, background: "#cbd5e1", opacity: 0.6 }} /> Rango mínima – máxima del día
+            <span style={{ width: 18, borderTop: "2px dashed #dc2626" }} /> Máxima
+          </span>
+          <span className="d-flex align-items-center gap-1">
+            <span style={{ width: 18, borderTop: "2px dashed #2563eb" }} /> Mínima
+          </span>
+          <span className="d-flex align-items-center gap-1">
+            <span style={{ width: 14, height: 10, borderRadius: 2, background: "#cbd5e1", opacity: 0.6 }} /> Rango del día
           </span>
         </div>
       )}
