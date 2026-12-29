@@ -154,7 +154,10 @@ function LineaTiempo({ serie, metrica, lo, hi, paleta }) {
       ).replace(/^M/, "L")} Z`
     : null;
   const stops = [];
-  for (let k = 0; k <= 10; k += 1) stops.push({ o: k * 10, c: rgb(colorDe(yMax - ((yMax - yMin) * k) / 10, lo, hi, paleta)) });
+  // Con la franja (de la mínima a la máxima) la gama cubre todo el alto del gráfico, para que se vea completa (azul → verde → rojo).
+  const gLo = conBanda ? yMin : lo;
+  const gHi = conBanda ? yMax : hi;
+  for (let k = 0; k <= 10; k += 1) stops.push({ o: k * 10, c: rgb(colorDe(yMax - ((yMax - yMin) * k) / 10, gLo, gHi, paleta)) });
   const paso = Math.max(1, Math.round((yMax - yMin) / 4));
   const ticks = [];
   for (let v = yMin; v <= yMax; v += paso) ticks.push(v);
@@ -186,7 +189,7 @@ function LineaTiempo({ serie, metrica, lo, hi, paleta }) {
           </linearGradient>
           <linearGradient id={`b${id}`} gradientUnits="userSpaceOnUse" x1="0" y1={Y(yMax)} x2="0" y2={Y(yMin)}>
             {stops.map((s) => (
-              <stop key={s.o} offset={`${s.o}%`} stopColor={s.c} stopOpacity={0.42} />
+              <stop key={s.o} offset={`${s.o}%`} stopColor={s.c} stopOpacity={0.28} />
             ))}
           </linearGradient>
           <linearGradient id={`a${id}`} x1="0" y1="0" x2="0" y2="1">
@@ -217,7 +220,7 @@ function LineaTiempo({ serie, metrica, lo, hi, paleta }) {
         {hover !== null && <line x1={X(hover)} x2={X(hover)} y1={m.t - 6} y2={H - m.b} stroke="#cbd5e1" />}
         {pastilla(alto, "#dc2626", true)}
         {pastilla(bajo, "#2563eb", false)}
-        {hover !== null && <circle cx={X(hover)} cy={Y(datos[hover][metrica])} r={5} fill={rgb(colorDe(datos[hover][metrica], lo, hi, paleta))} stroke="#fff" strokeWidth={2.5} />}
+        {hover !== null && <circle cx={X(hover)} cy={Y(datos[hover][metrica])} r={5} fill={rgb(colorDe(datos[hover][metrica], gLo, gHi, paleta))} stroke="#fff" strokeWidth={2.5} />}
         {datos.map((d, i) => (
           <rect key={d.fecha} x={X(i) - (W - m.l - m.r) / (datos.length - 1) / 2} y={0} width={(W - m.l - m.r) / (datos.length - 1)} height={H - m.b} fill="transparent" onMouseEnter={() => setHover(i)} />
         ))}
