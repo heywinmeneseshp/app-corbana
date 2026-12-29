@@ -138,15 +138,20 @@ export default function HorasSemanales({ fincas, lugares = [], veTodo = true, mo
       promSitio: prom("promSitio"),
       promTransito: prom("promTransito"),
       promTotal: prom("promTotal"),
-      cumplen: con.filter((f) => f.c.promTotal >= metaMin).length,
+      cumplen: con.filter((f) => f.c.promTotal >= metaDe(f.x)).length,
       conNovedad: filas.filter((f) => f.c.semanasNovedad > 0).length,
       semanasExcluidas: filas.reduce((t, f) => t + f.c.semanasNovedad, 0),
       diasNovedad,
       novedades,
     };
+    // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [filas, metaMin]);
 
-  const colorTotal = (min) => (min === null ? undefined : min >= metaMin ? COLOR_SITIO : min >= metaMin * 0.9 ? COLOR_NOVEDAD : "#b91c1c");
+  // Meta en minutos de cada colaborador: la de su horario si la trae; si no, la general.
+  function metaDe(x) {
+    return (x?.metaHoras ?? metaHoras) * 60;
+  }
+  const colorTotal = (min, meta = metaMin) => (min === null ? undefined : min >= meta ? COLOR_SITIO : min >= meta * 0.9 ? COLOR_NOVEDAD : "#b91c1c");
   const alternar = (uuid) =>
     setAbiertos((s) => {
       const n = new Set(s);
@@ -194,7 +199,7 @@ export default function HorasSemanales({ fincas, lugares = [], veTodo = true, mo
         sitio: c.promSitio === null ? "" : horasDecimal(c.promSitio),
         transito: c.promTransito === null ? "" : horasDecimal(c.promTransito),
         total: c.promTotal === null ? "" : horasDecimal(c.promTotal),
-        meta: c.promTotal === null ? "" : c.promTotal >= metaMin ? "Cumple" : "No cumple",
+        meta: c.promTotal === null ? "" : c.promTotal >= metaDe(x) ? `Cumple (${x.metaHoras ?? metaHoras} h)` : `No cumple (${x.metaHoras ?? metaHoras} h)`,
         n: c.n,
         excluidas: c.semanasNovedad,
         dias: x.novedades,
@@ -364,9 +369,9 @@ export default function HorasSemanales({ fincas, lugares = [], veTodo = true, mo
                             <span className="text-secondary" title="Sin semanas completas y sin novedades en el rango">—</span>
                           ) : (
                             <div className="d-flex align-items-center gap-2">
-                              <span className="fw-semibold text-nowrap" style={{ color: colorTotal(c.promTotal), minWidth: 42 }}>{hh(c.promTotal)}</span>
+                              <span className="fw-semibold text-nowrap" style={{ color: colorTotal(c.promTotal, metaDe(x)), minWidth: 42 }}>{hh(c.promTotal)}</span>
                               <div className="flex-grow-1">
-                                <BarraMeta sitio={c.promSitio} transito={c.promTransito} meta={metaHoras} />
+                                <BarraMeta sitio={c.promSitio} transito={c.promTransito} meta={x.metaHoras ?? metaHoras} />
                               </div>
                             </div>
                           )}

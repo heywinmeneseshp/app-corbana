@@ -2,35 +2,195 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { apiFetch } from "@/lib/api";
+import { esAdministrador } from "@/lib/laborEstados";
 import ModalShell from "@/components/ModalShell";
 
-// Días que debe trabajar cada colaborador (para el ausentismo de los informes) y si marca asistencia. Se puede cambiar a uno o a
-// varios a la vez: se marcan en la lista y se aplica el patrón elegido. Por defecto, lunes a sábado.
+// Horarios de trabajo (horas por día, lunes→domingo). Cada finca y lugar tiene el suyo; el colaborador usa el de su sitio habitual salvo
+// que tenga uno propio. De aquí salen los días que debe trabajar (ausencias), las horas extra (lo que pase de las horas del día) y las
+// horas que debía hacer en el periodo. Los festivos no cuentan. Por defecto: lunes a sábado, 8 h.
 const DIAS = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"];
-const PREDETERMINADO = "1111110";
-const texto = (p) => (p === PREDETERMINADO ? "Lunes a sábado" : p === "1111100" ? "Lunes a viernes" : p.split("").map((d, k) => (d === "1" ? DIAS[k] : null)).filter(Boolean).join(", ") || "Ninguno");
+const PREDETERMINADO = [8, 8, 8, 8, 8, 8, 0];
+const total = (h) => Math.round(h.reduce((t, x) => t + (Number(x) || 0), 0) * 100) / 100;
+const fmt = (x) => (Number(x) || 0).toLocaleString("es-CO", { maximumFractionDigits: 2 });
+const resumen = (h) => {
+  const dias = h.map((x, k) => (Number(x) > 0 ? `${DIAS[k]} ${fmt(x)}` : null)).filter(Boolean);
+  return dias.length ? dias.join(" · ") : "Sin días";
+};
+const ORIGEN = { COLABORADOR: ["Propio", "bg-primary-subtle text-primary"], FINCA: ["De la finca", "bg-success-subtle text-success"], LUGAR: ["Del lugar", "bg-success-subtle text-success"], PREDETERMINADO: ["Predeterminado", "bg-secondary-subtle text-secondary"] };
+
+// 7 casillas de horas con el total de la semana.
+function EditorHoras({ valor, onChange, disabled }) {
+  return (
+    <div className="d-flex flex-wrap align-items-end gap-1">
+      {DIAS.map((d, k) => (
+        <div key={d} className="text-center">
+          <div className="text-secondary" style={{ fontSize: "0.7rem" }}>
+            {d}
+          </div>
+          <input
+            type="number"
+            min="0"
+            max="24"
+            step="0.1"
+            disabled={disabled}
+            className="form-control form-control-sm text-center px-1"
+            style={{ width: 52 }}
+            value={valor[k]}
+            onChange={(e) => onChange(valor.map((x, i) => (i === k ? e.target.value : x)))}
+          />
+        </div>
+      ))}
+      <div className="ms-1 small fw-semibold text-nowrap pb-1">= {fmt(total(valor))} h/sem</div>
+    </div>
+  );
+}
 
 export default function DiasLaboralesModal({ modulo, onClose }) {
+  const admin = esAdministrador();
+  const [pestana, setPestana] = useState("sitios");
+  const [cambio, setCambio] = useState(false);
+
+  return (
+    <ModalShell title="Horarios de trabajo" onClose={() => onClose(cambio)} width="60rem">
+      <p className="small text-secondary">
+        Horas que se trabajan cada día. Cada colaborador usa el horario de su finca o lugar habitual, salvo que tenga uno propio. Con esto se calculan las ausencias (días con
+        horas que no marcó ni tiene novedad), las horas extra (lo que pase de las horas de ese día) y las horas que debía hacer. Los festivos no cuentan.
+      </p>
+      <ul className="nav nav-pills small mb-3 gap-1">
+        {[
+          ["sitios", "Por finca y lugar"],
+          ["colaboradores", "Por colaborador"],
+        ].map(([k, l]) => (
+          <li className="nav-item" key={k}>
+            <button type="button" className={`nav-link py-1 px-3 rounded-1 ${pestana === k ? "active" : "text-secondary"}`} onClick={() => setPestana(k)}>
+              {l}
+            </button>
+          </li>
+        ))}
+      </ul>
+      {pestana === "sitios" ? <HorariosSitios admin={admin} onCambio={() => setCambio(true)} /> : <HorariosColaboradores modulo={modulo} onCambio={() => setCambio(true)} />}
+    </ModalShell>
+  );
+}
+
+function HorariosSitios({ admin, onCambio }) {
+  const [sitios, setSitios] = useState([]);
+  const [edicion, setEdicion] = useState({}); // uuid → horas en edición
+  const [cargando, setCargando] = useState(true);
+  const [guardando, setGuardando] = useState("");
+  const [error, setError] = useState("");
+  const [buscar, setBuscar] = useState("");
+
+  useEffect(() => {
+    apiFetch("/asistencia/horarios-sitios")
+      .then((r) => setSitios(r || []))
+      .catch((e) => setError(e.message))
+      .finally(() => setCargando(false));
+  }, []);
+
+  async function guardar(s, horario) {
+    setGuardando(s.uuid);
+    setError("");
+    try {
+      const r = await apiFetch("/asistencia/horarios-sitios", { method: "PUT", body: JSON.stringify({ tipo: s.tipo, uuid: s.uuid, horario: horario ? horario.map((x) => Number(x) || 0) : null }) });
+      setSitios((l) => l.map((x) => (x.uuid === s.uuid ? { ...x, horario: r.horario, propio: r.propio, horasSemana: total(r.horario) } : x)));
+      setEdicion((e) => {
+        const n = { ...e };
+        delete n[s.uuid];
+        return n;
+      });
+      onCambio();
+    } catch (e) {
+      setError(e.message);
+    } finally {
+      setGuardando("");
+    }
+  }
+
+  const visibles = sitios.filter((s) => !buscar.trim() || s.nombre.toLowerCase().includes(buscar.trim().toLowerCase()));
+  if (cargando) return <div className="small text-secondary">Cargando...</div>;
+  return (
+    <>
+      {error && <div className="alert alert-danger py-2 small">{error}</div>}
+      {!admin && <div className="alert alert-light border py-2 small">Solo el Administrador puede cambiar el horario de una finca o lugar.</div>}
+      <input type="search" className="form-control form-control-sm mb-2" placeholder="Buscar finca o lugar" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
+      <div className="table-responsive" style={{ maxHeight: "50vh" }}>
+        <table className="table table-sm table-hover small align-middle mb-0">
+          <thead className="table-light" style={{ position: "sticky", top: 0, zIndex: 1 }}>
+            <tr>
+              <th>Sitio</th>
+              <th>Horario</th>
+              <th className="text-end">Horas/semana</th>
+              {admin && <th className="text-end">Acciones</th>}
+            </tr>
+          </thead>
+          <tbody>
+            {visibles.map((s) => {
+              const ed = edicion[s.uuid];
+              return (
+                <tr key={`${s.tipo}-${s.uuid}`}>
+                  <td>
+                    <div className="fw-semibold">{s.nombre}</div>
+                    <div className="text-secondary" style={{ fontSize: "0.7rem" }}>
+                      {s.tipo === "FINCA" ? "Finca" : "Lugar"}
+                      {!s.propio && " · predeterminado"}
+                    </div>
+                  </td>
+                  <td>{ed ? <EditorHoras valor={ed} onChange={(v) => setEdicion((e) => ({ ...e, [s.uuid]: v }))} /> : resumen(s.horario)}</td>
+                  <td className="text-end fw-semibold">{fmt(s.horasSemana)}</td>
+                  {admin && (
+                    <td className="text-end text-nowrap">
+                      {ed ? (
+                        <>
+                          <button type="button" className="btn btn-link btn-sm p-0 me-2" disabled={guardando === s.uuid} onClick={() => guardar(s, ed)}>
+                            Guardar
+                          </button>
+                          <button type="button" className="btn btn-link btn-sm p-0 text-secondary" onClick={() => setEdicion((e) => ({ ...e, [s.uuid]: undefined }))}>
+                            Cancelar
+                          </button>
+                        </>
+                      ) : (
+                        <>
+                          <button type="button" className="btn btn-link btn-sm p-0 me-2" onClick={() => setEdicion((e) => ({ ...e, [s.uuid]: [...s.horario] }))}>
+                            Editar
+                          </button>
+                          {s.propio && (
+                            <button type="button" className="btn btn-link btn-sm p-0 text-secondary" disabled={guardando === s.uuid} onClick={() => guardar(s, null)} title="Volver a lunes a sábado, 8 h">
+                              Predeterminado
+                            </button>
+                          )}
+                        </>
+                      )}
+                    </td>
+                  )}
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </>
+  );
+}
+
+function HorariosColaboradores({ modulo, onCambio }) {
   const [lista, setLista] = useState([]);
   const [cargando, setCargando] = useState(true);
   const [error, setError] = useState("");
   const [buscar, setBuscar] = useState("");
   const [sitio, setSitio] = useState("");
   const [seleccion, setSeleccion] = useState(new Set());
-  const [patron, setPatron] = useState(PREDETERMINADO);
+  const [horas, setHoras] = useState(PREDETERMINADO);
   const [guardando, setGuardando] = useState(false);
-  const [cambio, setCambio] = useState(false);
   const [aviso, setAviso] = useState("");
 
-  const cargar = () => {
-    setCargando(true);
+  const cargar = () =>
     apiFetch(`/asistencia/dias-laborales${modulo ? `?modulo=${modulo}` : ""}`)
       .then(setLista)
       .catch((e) => setError(e.message))
       .finally(() => setCargando(false));
-  };
   useEffect(() => {
-    Promise.resolve().then(cargar);
+    cargar();
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [modulo]);
 
@@ -62,7 +222,7 @@ export default function DiasLaboralesModal({ modulo, onClose }) {
     try {
       const r = await apiFetch("/asistencia/dias-laborales", { method: "PUT", body: JSON.stringify({ colaboradorUuids: [...seleccion], ...body }) });
       setAviso(`${mensaje}: ${r.actualizados} colaborador(es).`);
-      setCambio(true);
+      onCambio();
       setSeleccion(new Set());
       cargar();
     } catch (e) {
@@ -73,39 +233,22 @@ export default function DiasLaboralesModal({ modulo, onClose }) {
   }
 
   return (
-    <ModalShell title="Días laborales de los colaboradores" onClose={() => onClose(cambio)} width="52rem">
-      <p className="small text-secondary">
-        Los días marcados son los que cada colaborador debe trabajar; si no marca ni tiene novedad ese día, cuenta como ausencia sin justificar. Los festivos no cuentan. Quien
-        tiene «No marca asistencia» no aparece en el ausentismo.
-      </p>
+    <>
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
       {aviso && <div className="alert alert-success py-2 small">{aviso}</div>}
 
-      <div className="border rounded-3 p-2 mb-3 bg-light">
+      <div className="border rounded-1 p-2 mb-3 bg-light">
         <div className="small fw-semibold mb-1">Aplicar a los {seleccion.size} seleccionado(s)</div>
-        <div className="d-flex flex-wrap align-items-center gap-2">
-          <div className="btn-group btn-group-sm">
-            {DIAS.map((d, k) => (
-              <button
-                key={d}
-                type="button"
-                className={`btn btn-sm rounded-1 ${patron[k] === "1" ? "btn-success" : "btn-outline-secondary"}`}
-                onClick={() => setPatron((p) => p.slice(0, k) + (p[k] === "1" ? "0" : "1") + p.slice(k + 1))}
-              >
-                {d}
-              </button>
-            ))}
-          </div>
-          <button type="button" className="btn btn-sm btn-link" onClick={() => setPatron(PREDETERMINADO)}>
-            Lu–Sá
+        <div className="d-flex flex-wrap align-items-end gap-2">
+          <EditorHoras valor={horas} onChange={setHoras} />
+          <button type="button" className="btn btn-sm btn-success rounded-1" disabled={!seleccion.size || guardando} onClick={() => aplicar({ horario: horas.map((x) => Number(x) || 0) }, "Horario propio aplicado")}>
+            Aplicar horario propio
           </button>
-          <button type="button" className="btn btn-sm btn-link" onClick={() => setPatron("1111100")}>
-            Lu–Vi
+          <button type="button" className="btn btn-sm btn-outline-secondary rounded-1" disabled={!seleccion.size || guardando} onClick={() => aplicar({ horario: null }, "Ahora usan el horario de su finca o lugar")}>
+            Usar el de su sitio
           </button>
-          <button type="button" className="btn btn-sm btn-success rounded-1" disabled={!seleccion.size || guardando} onClick={() => aplicar({ diasLaborales: patron }, "Días laborales actualizados")}>
-            Aplicar días
-          </button>
-          <span className="vr" />
+        </div>
+        <div className="d-flex flex-wrap gap-2 mt-2">
           <button type="button" className="btn btn-sm btn-outline-secondary rounded-1" disabled={!seleccion.size || guardando} onClick={() => aplicar({ marcaAsistencia: false }, "Marcados como «No marca asistencia»")}>
             No marca asistencia
           </button>
@@ -132,7 +275,7 @@ export default function DiasLaboralesModal({ modulo, onClose }) {
       {cargando ? (
         <div className="small text-secondary">Cargando...</div>
       ) : (
-        <div className="table-responsive" style={{ maxHeight: "45vh" }}>
+        <div className="table-responsive" style={{ maxHeight: "42vh" }}>
           <table className="table table-sm table-hover small align-middle mb-0">
             <thead className="table-light" style={{ position: "sticky", top: 0 }}>
               <tr>
@@ -141,31 +284,41 @@ export default function DiasLaboralesModal({ modulo, onClose }) {
                 </th>
                 <th>Colaborador</th>
                 <th>Sitio</th>
-                <th>Días laborales</th>
-                <th className="text-center">Marca asistencia</th>
+                <th>Horario</th>
+                <th className="text-end">h/sem</th>
+                <th className="text-center">Marca</th>
               </tr>
             </thead>
             <tbody>
-              {visibles.map((c) => (
-                <tr key={c.uuid} role="button" onClick={() => alternar(c.uuid)} className={seleccion.has(c.uuid) ? "table-success" : ""}>
-                  <td>
-                    <input type="checkbox" className="form-check-input" checked={seleccion.has(c.uuid)} readOnly />
-                  </td>
-                  <td>
-                    <div className="fw-semibold">{c.nombre}</div>
-                    <div className="text-secondary" style={{ fontSize: "0.72rem" }}>
-                      {[c.documento, c.cargo].filter(Boolean).join(" · ")}
-                    </div>
-                  </td>
-                  <td>{c.sitio || "—"}</td>
-                  <td>{texto(c.diasLaborales)}</td>
-                  <td className="text-center">{c.marcaAsistencia ? "Sí" : <span className="text-secondary">No</span>}</td>
-                </tr>
-              ))}
+              {visibles.map((c) => {
+                const [etq, cls] = ORIGEN[c.origenHorario] || ORIGEN.PREDETERMINADO;
+                return (
+                  <tr key={c.uuid} role="button" onClick={() => alternar(c.uuid)} className={seleccion.has(c.uuid) ? "table-success" : ""}>
+                    <td>
+                      <input type="checkbox" className="form-check-input" checked={seleccion.has(c.uuid)} readOnly />
+                    </td>
+                    <td>
+                      <div className="fw-semibold">{c.nombre}</div>
+                      <div className="text-secondary" style={{ fontSize: "0.72rem" }}>
+                        {[c.documento, c.cargo].filter(Boolean).join(" · ")}
+                      </div>
+                    </td>
+                    <td>{c.sitio || "—"}</td>
+                    <td>
+                      <div>{resumen(c.horario || PREDETERMINADO)}</div>
+                      <span className={`badge rounded-pill ${cls}`} style={{ fontSize: "0.65rem" }}>
+                        {etq}
+                      </span>
+                    </td>
+                    <td className="text-end fw-semibold">{fmt(c.horasSemana)}</td>
+                    <td className="text-center">{c.marcaAsistencia ? "Sí" : <span className="text-secondary">No</span>}</td>
+                  </tr>
+                );
+              })}
             </tbody>
           </table>
         </div>
       )}
-    </ModalShell>
+    </>
   );
 }

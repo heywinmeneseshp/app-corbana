@@ -14,7 +14,7 @@ import DiasLaboralesModal from "./DiasLaboralesModal";
 
 // Informe semanal o mensual de asistencia: horas laboradas, jornadas incompletas, ausentismo injustificado (debía trabajar, no
 // marcó y no tiene novedad), novedades y calidad de las marcaciones. Los días a trabajar de cada colaborador se configuran en
-// «Días laborales» (por defecto lunes a sábado; los festivos no cuentan).
+// «Horarios» (horas por día de cada finca, lugar o colaborador; por defecto lunes a sábado, 8 h; los festivos no cuentan).
 
 const MESES = ["Enero", "Febrero", "Marzo", "Abril", "Mayo", "Junio", "Julio", "Agosto", "Septiembre", "Octubre", "Noviembre", "Diciembre"];
 const NOVEDAD = {
@@ -192,7 +192,7 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
       { k: "% de ausentismo injustificado", v: r.pctAusentismo, a: ra?.pctAusentismo },
       { k: "Días de ausencia injustificada", v: r.injustificados, a: ra?.injustificados },
       { k: "Horas laboradas", v: r.horas, a: ra?.horas },
-      { k: "Horas extra estimadas (> 8 h/día)", v: r.horasExtra, a: ra?.horasExtra },
+      { k: "Horas extra estimadas (más de las horas del día según su horario)", v: r.horasExtra, a: ra?.horasExtra },
       { k: "Jornadas", v: r.jornadas, a: ra?.jornadas },
       { k: "Jornadas incompletas", v: r.incompletas, a: ra?.incompletas },
       { k: "Días con novedad", v: r.diasNovedad, a: ra?.diasNovedad },
@@ -202,7 +202,7 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
     hoja("Por sitio", [["Sitio", "sitio", 26], ["Colaboradores", "colaboradores"], ["Horas", "horas"], ["% asistencia", "pctAsistencia"], ["Ausencias injustificadas", "injustificados", 22], ["% ausentismo", "pctAusentismo"], ["Incompletas", "incompletas"], ["Días con novedad", "diasNovedad"]], data.sitios.map((x) => ({ ...x })));
     hoja(
       "Horas",
-      [...col, ["Días trabajados", "dt"], ["Horas", "h"], ["Horas/día", "hd"], ["Horas extra est.", "he"], ["Días > 8 h", "dl"], ["Domingos/festivos", "df"], ["Horas dom./fest.", "hdf"]],
+      [...col, ["Días trabajados", "dt"], ["Horas", "h"], ["Horas/día", "hd"], ["Horas extra est.", "he"], ["Días con horas extra", "dl"], ["Domingos/festivos", "df"], ["Horas dom./fest.", "hdf"]],
       items.map((i) => ({ ...base(i), dt: i.diasTrabajados, h: i.horas, hd: i.horasPorDia, he: i.horasExtra, dl: i.diasLargos, df: i.domingosFestivos, hdf: i.horasDomingosFestivos })),
     );
     hoja(
@@ -328,7 +328,7 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
             {puedeConfigurar && (
               <button type="button" className="btn btn-sm btn-outline-secondary rounded-1" onClick={() => setConfigurar(true)}>
                 <FiCalendar className="me-1" />
-                Días laborales
+                Horarios
               </button>
             )}
             {esAdministrador() && (
@@ -372,7 +372,7 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
                   <Tarjeta icono={FiClock} color="#0f766e" titulo="Horas laboradas" valor={num(r.horas, 0)} detalle={`${num(r.horasPorColaborador)} h por colaborador`}>
                     <Variacion actual={r.horas} anterior={ra?.horas} sufijo=" h" />
                   </Tarjeta>
-                  <Tarjeta icono={FiTrendingUp} color="#1d4ed8" titulo="Horas extra estimadas" valor={num(r.horasExtra, 0)} detalle={`Más de ${data.horasJornada} h en el día`} />
+                  <Tarjeta icono={FiTrendingUp} color="#1d4ed8" titulo="Horas extra estimadas" valor={num(r.horasExtra, 0)} detalle="Más de las horas de su horario en el día" />
                   <Tarjeta icono={FiAlertCircle} titulo="Jornadas incompletas" valor={r.incompletas} color={r.incompletas ? "#b45309" : "#0f172a"} detalle={`de ${r.jornadas} jornadas`}>
                     <Variacion actual={r.incompletas} anterior={ra?.incompletas} inverso />
                   </Tarjeta>
@@ -403,7 +403,7 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
             )}
 
             {seccion === "Horas" &&
-              tabla(["Colaborador", "Días trabajados", "Horas", "Horas/día", "Horas extra est.", "Días > 8 h", "Dom./festivos", "Horas dom./fest."], items.filter((i) => i.diasTrabajados), (i) => (
+              tabla(["Colaborador", "Días trabajados", "Horas", "Horas/día", "Horas extra est.", "Días con extra", "Dom./festivos", "Horas dom./fest."], items.filter((i) => i.diasTrabajados), (i) => (
                 <tr key={i.colaborador.uuid} {...filaClic(i)}>
                   <Colab i={i} />
                   <td className="text-center">{i.diasTrabajados}</td>
@@ -489,7 +489,9 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
       {detalle && (
         <ModalShell title={`${detalle.colaborador.nombre} — ${data?.periodo.etiqueta}`} onClose={() => setDetalle(null)} size="lg">
           <div className="small text-secondary mb-2">
-            Días laborales: {detalle.diasLaborales.split("").map((d, k) => (d === "1" ? DIA_SEMANA[k] : null)).filter(Boolean).join(", ")}
+            Horario: {(detalle.horario || []).map((h, k) => (h > 0 ? `${DIA_SEMANA[k]} ${num(h)} h` : null)).filter(Boolean).join(", ") || "sin días"}
+            {detalle.horasSemana != null && ` (${num(detalle.horasSemana)} h/sem)`}
+            {detalle.horasProgramadas > 0 && ` · debía ${num(detalle.horasProgramadas)} h, hizo ${num(detalle.horas)} h`}
             {!detalle.marcaAsistencia && " · No marca asistencia"}
           </div>
           <table className="table table-sm small align-middle mb-0">
