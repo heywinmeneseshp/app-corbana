@@ -114,6 +114,9 @@ function HorariosSitios({ admin, onCambio }) {
   const [guardando, setGuardando] = useState("");
   const [error, setError] = useState("");
   const [buscar, setBuscar] = useState("");
+  const [seleccion, setSeleccion] = useState(new Set());
+  const [horasLote, setHorasLote] = useState(PREDETERMINADO);
+  const [aviso, setAviso] = useState("");
 
   useEffect(() => {
     apiFetch("/asistencia/horarios-sitios")
@@ -141,17 +144,76 @@ function HorariosSitios({ admin, onCambio }) {
     }
   }
 
+  // Aplica el mismo horario (o el predeterminado) a todas las fincas y lugares seleccionados.
+  async function aplicarLote(horario) {
+    const elegidos = sitios.filter((s) => seleccion.has(s.uuid));
+    if (!elegidos.length) return;
+    setGuardando("lote");
+    setError("");
+    setAviso("");
+    let ok = 0;
+    const fallos = [];
+    for (const s of elegidos) {
+      try {
+        const r = await apiFetch("/asistencia/horarios-sitios", { method: "PUT", body: JSON.stringify({ tipo: s.tipo, uuid: s.uuid, horario: horario ? horario.map((x) => Number(x) || 0) : null }) });
+        setSitios((l) => l.map((x) => (x.uuid === s.uuid ? { ...x, horario: r.horario, propio: r.propio, horasSemana: total(r.horario) } : x)));
+        ok += 1;
+      } catch (e) {
+        fallos.push(`${s.nombre}: ${e.message}`);
+      }
+    }
+    if (ok) onCambio();
+    setAviso(`Horario aplicado a ${ok} sitio(s).`);
+    if (fallos.length) setError(fallos.join(" · "));
+    setSeleccion(new Set());
+    setGuardando("");
+  }
+
   const visibles = sitios.filter((s) => !buscar.trim() || s.nombre.toLowerCase().includes(buscar.trim().toLowerCase()));
+  const todosVisibles = visibles.length > 0 && visibles.every((s) => seleccion.has(s.uuid));
+  const alternar = (uuid) =>
+    setSeleccion((x) => {
+      const n = new Set(x);
+      if (n.has(uuid)) n.delete(uuid);
+      else n.add(uuid);
+      return n;
+    });
+  const alternarVisibles = () =>
+    setSeleccion((x) => {
+      const n = new Set(x);
+      visibles.forEach((s) => (todosVisibles ? n.delete(s.uuid) : n.add(s.uuid)));
+      return n;
+    });
   if (cargando) return <div className="small text-secondary">Cargando...</div>;
   return (
     <>
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
       {!admin && <div className="alert alert-light border py-2 small">Solo el Administrador puede cambiar el horario de una finca o lugar.</div>}
+      {aviso && <div className="alert alert-success py-2 small">{aviso}</div>}
+      {admin && (
+        <div className="border rounded-1 p-2 mb-3 bg-light">
+          <div className="small fw-semibold mb-1">Aplicar a los {seleccion.size} seleccionado(s)</div>
+          <div className="d-flex flex-wrap align-items-end gap-2">
+            <EditorHoras valor={horasLote} onChange={setHorasLote} />
+            <button type="button" className="btn btn-sm btn-success rounded-1" disabled={!seleccion.size || guardando === "lote"} onClick={() => aplicarLote(horasLote)}>
+              {guardando === "lote" ? "Aplicando..." : "Aplicar horario"}
+            </button>
+            <button type="button" className="btn btn-sm btn-outline-secondary rounded-1" disabled={!seleccion.size || guardando === "lote"} onClick={() => aplicarLote(null)} title="Lunes a sábado, 8 h">
+              Volver al predeterminado
+            </button>
+          </div>
+        </div>
+      )}
       <input type="search" className="form-control form-control-sm mb-2" placeholder="Buscar finca o lugar" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
       <div className="table-responsive" style={{ maxHeight: "50vh" }}>
         <table className="table table-sm table-hover small align-middle mb-0">
           <thead className="table-light" style={{ position: "sticky", top: 0, zIndex: 1 }}>
             <tr>
+              {admin && (
+                <th style={{ width: 30 }}>
+                  <input type="checkbox" className="form-check-input" checked={todosVisibles} onChange={alternarVisibles} title="Seleccionar los de la lista" />
+                </th>
+              )}
               <th>Sitio</th>
               <th>Horario</th>
               <th className="text-end">Horas/semana</th>
@@ -162,7 +224,12 @@ function HorariosSitios({ admin, onCambio }) {
             {visibles.map((s) => {
               const ed = edicion[s.uuid];
               return (
-                <tr key={`${s.tipo}-${s.uuid}`}>
+                <tr key={`${s.tipo}-${s.uuid}`} className={seleccion.has(s.uuid) ? "table-success" : ""}>
+                  {admin && (
+                    <td>
+                      <input type="checkbox" className="form-check-input" checked={seleccion.has(s.uuid)} onChange={() => alternar(s.uuid)} />
+                    </td>
+                  )}
                   <td>
                     <div className="fw-semibold">{s.nombre}</div>
                     <div className="text-secondary" style={{ fontSize: "0.7rem" }}>
