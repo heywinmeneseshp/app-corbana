@@ -18,6 +18,15 @@ const ETIQUETAS = {
   desv: "Variabilidad (desviación de la media diaria)",
 };
 const VOLATIL = new Set(["amplitud", "desv"]);
+const COLUMNAS_TABLA = [
+  ["prom", "Promedio"],
+  ["max", "Máxima"],
+  ["min", "Mínima"],
+  ["amplitud", "Amplitud"],
+  ["desv", "Variabilidad"],
+  ["maxAbs", "Máx. absoluta"],
+  ["minAbs", "Mín. absoluta"],
+];
 const PALETAS = {
   termica: ["#1e3a8a", "#2563eb", "#06b6d4", "#22c55e", "#facc15", "#f97316", "#dc2626", "#7f1d1d"],
   suave: ["#3b82f6", "#93c5fd", "#fef9c3", "#fdba74", "#ef4444"],
@@ -283,7 +292,8 @@ export default function MapaCalorClima() {
   const [opacidad, setOpacidad] = useState(0.7);
   const [verPuntos, setVerPuntos] = useState(true);
   const [fondo, setFondo] = useState("satelite");
-  const [punto, setPunto] = useState(""); // finca o estación para ver solo su línea de tiempo
+  const [punto, setPunto] = useState("");
+  const [ordenTabla, setOrdenTabla] = useState({ k: "prom", asc: false }); // finca o estación para ver solo su línea de tiempo
   const [escala, setEscala] = useState("periodo"); // periodo: escala del dato mostrado; fija: 22–38 °C
   const [data, setData] = useState(null);
   const [cargando, setCargando] = useState(false);
@@ -355,6 +365,9 @@ export default function MapaCalorClima() {
   const ordenados = [...puntos].sort((a, b) => b[metrica] - a[metrica]);
 
   const sel = (x) => String(x.id) === String(punto);
+  // Escala de color de las temperaturas de la tabla (de la mínima absoluta a la máxima absoluta).
+  const tempsTabla = puntos.flatMap((p) => [p.minAbs, p.maxAbs, p.min, p.max]).filter((v) => v != null);
+  const rangoTabla = { lo: tempsTabla.length ? Math.min(...tempsTabla) : 0, hi: tempsTabla.length ? Math.max(...tempsTabla) : 1 };
   const nombrePunto = punto ? (data?.puntos || []).find((x) => String(x.id) === String(punto))?.nombre || "" : "";
   const volatil = VOLATIL.has(metrica);
   const serieVal = (data?.serie || []).filter((d) => d[metricaSerie] != null);
@@ -592,15 +605,14 @@ export default function MapaCalorClima() {
                   <FiTrendingUp style={{ color: "#b91c1c" }} /> {volatil ? "De la más variable a la más estable" : "De la más caliente a la más fría"}
                 </div>
                 <div className="overflow-auto flex-grow-1 pe-1">
-                  {ordenados.map((p, k) => {
-                    const caliente = k < ordenados.length / 2;
+                  {ordenados.map((p) => {
                     return (
                       <div
                         key={`r-${p.id}`}
                         role="button"
                         onClick={() => setPunto((x) => (String(x) === String(p.id) ? "" : String(p.id)))}
                         className="d-flex justify-content-between align-items-center rounded-2 px-2 py-1 mb-1 small"
-                        style={{ background: caliente ? "#fef2f2" : "#eff6ff", outline: sel(p) ? "2px solid #0f172a" : "none" }}
+                        style={{ background: `rgba(${colorDe(p[metrica], lo, hi, colores).join(",")},0.14)`, outline: sel(p) ? "2px solid #0f172a" : "none" }}
                       >
                         <span className="text-truncate me-2">{p.nombre}</span>
                         <b style={{ color: rgb(colorDe(p[metrica], lo, hi, colores)) }}>{fmt(p[metrica])}</b>
@@ -613,6 +625,42 @@ export default function MapaCalorClima() {
                     {volatil ? "Diferencia entre el más variable y el más estable:" : "Diferencia entre el sector más caliente y el más frío:"} <b>{fmt(ordenados[0][metrica] - ordenados[ordenados.length - 1][metrica])}</b>
                   </div>
                 )}
+              </div>
+            </div>
+            {/* Tabla con todos los datos, de la más caliente a la más fría (o por la columna elegida) */}
+            <div className="mt-4">
+              <div className="fw-semibold small mb-2">Detalle por {fuente === "openmeteo" ? "finca" : "estación"}</div>
+              <div className="table-responsive">
+                <table className="table table-sm table-hover align-middle mb-0 small">
+                  <thead>
+                    <tr className="text-secondary">
+                      <th style={{ width: 36 }}>#</th>
+                      <th>{fuente === "openmeteo" ? "Finca" : "Estación"}</th>
+                      {COLUMNAS_TABLA.map(([k, t]) => (
+                        <th key={k} className="text-end text-nowrap" role="button" onClick={() => setOrdenTabla((o) => (o.k === k ? { k, asc: !o.asc } : { k, asc: false }))}>
+                          {t} {ordenTabla.k === k ? (ordenTabla.asc ? "▲" : "▼") : ""}
+                        </th>
+                      ))}
+                      <th className="text-end">Días</th>
+                    </tr>
+                  </thead>
+                  <tbody>
+                    {[...puntos]
+                      .sort((a, b) => ((a[ordenTabla.k] ?? -999) - (b[ordenTabla.k] ?? -999)) * (ordenTabla.asc ? 1 : -1))
+                      .map((p, n) => (
+                        <tr key={`t-${p.id}`} role="button" className={sel(p) ? "table-active" : ""} onClick={() => setPunto((x) => (String(x) === String(p.id) ? "" : String(p.id)))}>
+                          <td className="text-secondary">{n + 1}</td>
+                          <td className="fw-semibold">{p.nombre}</td>
+                          {COLUMNAS_TABLA.map(([k]) => (
+                            <td key={k} className="text-end text-nowrap" style={["prom", "max", "min", "maxAbs", "minAbs"].includes(k) && p[k] != null ? { background: `rgba(${colorDe(p[k], rangoTabla.lo, rangoTabla.hi, colores).join(",")},0.16)`, color: rgb(colorDe(p[k], rangoTabla.lo, rangoTabla.hi, colores)), fontWeight: ordenTabla.k === k ? 700 : 600 } : { fontWeight: ordenTabla.k === k ? 700 : 500 }}>
+                              {k === "desv" ? (p[k] != null ? `±${fmt(p[k])}` : "") : fmt(p[k])}
+                            </td>
+                          ))}
+                          <td className="text-end text-secondary">{p.dias}</td>
+                        </tr>
+                      ))}
+                  </tbody>
+                </table>
               </div>
             </div>
           </div>
