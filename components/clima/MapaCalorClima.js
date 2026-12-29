@@ -91,84 +91,148 @@ function Ajustar({ limites }) {
   return null;
 }
 
-// Línea de tiempo con la línea coloreada por temperatura (degradado vertical con la misma escala del mapa).
+// Curva suave (Catmull-Rom → Bézier) por los puntos.
+function curva(pts) {
+  if (pts.length < 2) return "";
+  let d = `M${pts[0][0]},${pts[0][1]}`;
+  for (let i = 0; i < pts.length - 1; i += 1) {
+    const p0 = pts[i - 1] || pts[i];
+    const p1 = pts[i];
+    const p2 = pts[i + 1];
+    const p3 = pts[i + 2] || p2;
+    const t = 0.18;
+    d += ` C${p1[0] + (p2[0] - p0[0]) * t},${p1[1] + (p2[1] - p0[1]) * t} ${p2[0] - (p3[0] - p1[0]) * t},${p2[1] - (p3[1] - p1[1]) * t} ${p2[0]},${p2[1]}`;
+  }
+  return d;
+}
+
+// Ancho real del contenedor, para dibujar sin deformar textos ni puntos.
+function useAncho() {
+  const [nodo, setNodo] = useState(null);
+  const [ancho, setAncho] = useState(900);
+  useEffect(() => {
+    if (!nodo) return;
+    const ro = new ResizeObserver(([e]) => setAncho(Math.max(320, Math.round(e.contentRect.width))));
+    ro.observe(nodo);
+    return () => ro.disconnect();
+  }, [nodo]);
+  return [setNodo, ancho];
+}
+
+// Línea de tiempo: curva coloreada con la escala del mapa, franja entre mínima y máxima del día (cuando se ve el promedio)
+// y marcas del día más alto y más bajo.
 function LineaTiempo({ serie, metrica, lo, hi, paleta }) {
+  const [ref, W] = useAncho();
   const [hover, setHover] = useState(null);
-  const datos = serie.filter((d) => d[metrica] !== null);
-  if (datos.length < 2) return <div className="small text-secondary py-3 text-center">No hay suficientes días con datos para la línea de tiempo.</div>;
-  const W = 900;
-  const H = 170;
-  const m = { l: 40, r: 12, t: 14, b: 26 };
-  const vals = datos.map((d) => d[metrica]);
+  const datos = serie.filter((d) => d[metrica] !== null && d[metrica] !== undefined);
+  if (datos.length < 2) return <div ref={ref} className="small text-secondary py-3 text-center">No hay suficientes días con datos para la línea de tiempo.</div>;
+  const H = 220;
+  const m = { l: 38, r: 16, t: 26, b: 28 };
+  const conBanda = metrica === "prom" && datos.some((d) => d.max != null && d.min != null);
+  const vals = datos.flatMap((d) => (conBanda ? [d[metrica], d.max ?? d[metrica], d.min ?? d[metrica]] : [d[metrica]]));
   const yMin = Math.floor(Math.min(...vals) - 0.5);
   const yMax = Math.ceil(Math.max(...vals) + 0.5);
   const X = (i) => m.l + ((W - m.l - m.r) * i) / (datos.length - 1);
   const Y = (v) => m.t + ((H - m.t - m.b) * (yMax - v)) / (yMax - yMin || 1);
-  const caliente = datos.reduce((a, d, i) => (d[metrica] > datos[a][metrica] ? i : a), 0);
-  const frio = datos.reduce((a, d, i) => (d[metrica] < datos[a][metrica] ? i : a), 0);
-  const camino = datos.map((d, i) => `${i ? "L" : "M"}${X(i).toFixed(1)},${Y(d[metrica]).toFixed(1)}`).join(" ");
-  const area = `${camino} L${X(datos.length - 1)},${H - m.b} L${X(0)},${H - m.b} Z`;
+  const alto = datos.reduce((a, d, i) => (d[metrica] > datos[a][metrica] ? i : a), 0);
+  const bajo = datos.reduce((a, d, i) => (d[metrica] < datos[a][metrica] ? i : a), 0);
+  const pts = datos.map((d, i) => [X(i), Y(d[metrica])]);
+  const linea = curva(pts);
+  const area = `${linea} L${X(datos.length - 1)},${H - m.b} L${X(0)},${H - m.b} Z`;
+  const banda = conBanda
+    ? `${curva(datos.map((d, i) => [X(i), Y(d.max ?? d[metrica])]))} L${X(datos.length - 1)},${Y(datos[datos.length - 1].min ?? datos[datos.length - 1][metrica])} ${curva(
+        datos.map((d, i) => [X(i), Y(d.min ?? d[metrica])]).reverse(),
+      ).replace(/^M/, "L")} Z`
+    : null;
   const stops = [];
-  for (let k = 0; k <= 10; k += 1) {
-    const v = yMax - ((yMax - yMin) * k) / 10;
-    stops.push(<stop key={k} offset={`${k * 10}%`} stopColor={rgb(colorDe(v, lo, hi, paleta))} />);
-  }
+  for (let k = 0; k <= 10; k += 1) stops.push({ o: k * 10, c: rgb(colorDe(yMax - ((yMax - yMin) * k) / 10, lo, hi, paleta)) });
+  const paso = Math.max(1, Math.round((yMax - yMin) / 4));
   const ticks = [];
-  for (let v = yMin; v <= yMax; v += Math.max(1, Math.round((yMax - yMin) / 4))) ticks.push(v);
-  const cadaX = Math.max(1, Math.ceil(datos.length / 10));
-  const marca = (i, txt, color) => (
-    <g>
-      <circle cx={X(i)} cy={Y(datos[i][metrica])} r={5} fill={color} stroke="#fff" strokeWidth={2} />
-      <text x={Math.min(W - 70, Math.max(m.l + 30, X(i)))} y={Y(datos[i][metrica]) + (txt === "frio" ? 16 : -9)} textAnchor="middle" fontSize="10.5" fontWeight="600" fill={color}>
-        {fechaCorta(datos[i].fecha)} · {fmt(datos[i][metrica])}
-      </text>
-    </g>
-  );
+  for (let v = yMin; v <= yMax; v += paso) ticks.push(v);
+  const cadaX = Math.max(1, Math.ceil(datos.length / Math.max(2, Math.floor(W / 90))));
+  const pastilla = (i, color, arriba) => {
+    const txt = `${fechaCorta(datos[i].fecha)} · ${fmt(datos[i][metrica])}`;
+    const w = txt.length * 6.2 + 16;
+    const x = Math.min(W - m.r - w, Math.max(m.l, X(i) - w / 2));
+    const y = arriba ? Y(datos[i][metrica]) - 26 : Y(datos[i][metrica]) + 9;
+    return (
+      <g pointerEvents="none">
+        <circle cx={X(i)} cy={Y(datos[i][metrica])} r={5.5} fill={color} stroke="#fff" strokeWidth={2.5} />
+        <rect x={x} y={Math.max(2, Math.min(H - m.b - 18, y))} width={w} height={18} rx={9} fill={color} />
+        <text x={x + w / 2} y={Math.max(2, Math.min(H - m.b - 18, y)) + 12.5} textAnchor="middle" fontSize="10.5" fontWeight="600" fill="#fff">
+          {txt}
+        </text>
+      </g>
+    );
+  };
+  const id = `g${Math.round(lo * 10)}${Math.round(hi * 10)}${metrica}`;
   return (
-    <div className="position-relative">
-      <svg viewBox={`0 0 ${W} ${H}`} className="w-100" style={{ height: 190 }} preserveAspectRatio="none" onMouseLeave={() => setHover(null)}>
+    <div ref={ref} className="position-relative" onMouseLeave={() => setHover(null)}>
+      <svg width={W} height={H} style={{ display: "block" }}>
         <defs>
-          <linearGradient id="gradLinea" gradientUnits="userSpaceOnUse" x1="0" y1={Y(yMax)} x2="0" y2={Y(yMin)}>
-            {stops}
-          </linearGradient>
-          <linearGradient id="gradArea" gradientUnits="userSpaceOnUse" x1="0" y1={Y(yMax)} x2="0" y2={H - m.b}>
+          <linearGradient id={`l${id}`} gradientUnits="userSpaceOnUse" x1="0" y1={Y(yMax)} x2="0" y2={Y(yMin)}>
             {stops.map((s) => (
-              <stop key={s.key} offset={s.props.offset} stopColor={s.props.stopColor} stopOpacity={0.18} />
+              <stop key={s.o} offset={`${s.o}%`} stopColor={s.c} />
             ))}
+          </linearGradient>
+          <linearGradient id={`a${id}`} x1="0" y1="0" x2="0" y2="1">
+            <stop offset="0%" stopColor="#94a3b8" stopOpacity={0.16} />
+            <stop offset="100%" stopColor="#94a3b8" stopOpacity={0} />
           </linearGradient>
         </defs>
         {ticks.map((v) => (
           <g key={v}>
-            <line x1={m.l} x2={W - m.r} y1={Y(v)} y2={Y(v)} stroke="#e5e7eb" />
-            <text x={m.l - 6} y={Y(v) + 3} textAnchor="end" fontSize="10" fill="#64748b">
+            <line x1={m.l} x2={W - m.r} y1={Y(v)} y2={Y(v)} stroke="#f1f5f9" />
+            <text x={m.l - 8} y={Y(v) + 3.5} textAnchor="end" fontSize="10.5" fill="#94a3b8">
               {v}°
             </text>
           </g>
         ))}
         {datos.map((d, i) =>
-          i % cadaX === 0 ? (
-            <text key={d.fecha} x={X(i)} y={H - 8} textAnchor="middle" fontSize="10" fill="#64748b">
+          i % cadaX === 0 || i === datos.length - 1 ? (
+            <text key={d.fecha} x={X(i)} y={H - 8} textAnchor={i === 0 ? "start" : i === datos.length - 1 ? "end" : "middle"} fontSize="10.5" fill="#94a3b8">
               {fechaCorta(d.fecha)}
             </text>
           ) : null,
         )}
-        <path d={area} fill="url(#gradArea)" />
-        <path d={camino} fill="none" stroke="url(#gradLinea)" strokeWidth={3} strokeLinejoin="round" strokeLinecap="round" />
-        {marca(caliente, "caliente", "#b91c1c")}
-        {marca(frio, "frio", "#1d4ed8")}
+        {banda && <path d={banda} fill="#cbd5e1" fillOpacity={0.28} />}
+        <path d={area} fill={`url(#a${id})`} />
+        <path d={linea} fill="none" stroke={`url(#l${id})`} strokeWidth={3.5} strokeLinecap="round" />
+        {hover !== null && <line x1={X(hover)} x2={X(hover)} y1={m.t - 6} y2={H - m.b} stroke="#cbd5e1" />}
+        {pastilla(alto, "#dc2626", true)}
+        {pastilla(bajo, "#2563eb", false)}
+        {hover !== null && <circle cx={X(hover)} cy={Y(datos[hover][metrica])} r={5} fill={rgb(colorDe(datos[hover][metrica], lo, hi, paleta))} stroke="#fff" strokeWidth={2.5} />}
         {datos.map((d, i) => (
-          <rect key={d.fecha} x={X(i) - (W - m.l - m.r) / datos.length / 2} y={m.t} width={(W - m.l - m.r) / datos.length} height={H - m.t - m.b} fill="transparent" onMouseEnter={() => setHover(i)} />
+          <rect key={d.fecha} x={X(i) - (W - m.l - m.r) / (datos.length - 1) / 2} y={0} width={(W - m.l - m.r) / (datos.length - 1)} height={H - m.b} fill="transparent" onMouseEnter={() => setHover(i)} />
         ))}
-        {hover !== null && (
-          <g pointerEvents="none">
-            <line x1={X(hover)} x2={X(hover)} y1={m.t} y2={H - m.b} stroke="#94a3b8" strokeDasharray="3 3" />
-            <circle cx={X(hover)} cy={Y(datos[hover][metrica])} r={4} fill={rgb(colorDe(datos[hover][metrica], lo, hi, paleta))} stroke="#fff" strokeWidth={2} />
-          </g>
-        )}
       </svg>
       {hover !== null && (
-        <div className="position-absolute bg-white border rounded-2 shadow-sm px-2 py-1 small" style={{ top: 0, left: `${(X(hover) / W) * 100}%`, transform: "translateX(-50%)", pointerEvents: "none", whiteSpace: "nowrap" }}>
-          <b>{fechaCorta(datos[hover].fecha)}</b> · Prom {fmt(datos[hover].prom)} · Máx {fmt(datos[hover].max)} · Mín {fmt(datos[hover].min)}
+        <div
+          className="position-absolute bg-white rounded-3 shadow px-3 py-2 small"
+          style={{ top: 4, left: Math.min(W - 200, Math.max(0, X(hover) + 12)), pointerEvents: "none", whiteSpace: "nowrap", border: "1px solid #eef2f7" }}
+        >
+          <div className="fw-semibold mb-1">{fechaCorta(datos[hover].fecha)}</div>
+          <div className="d-flex gap-3">
+            <span>
+              <span className="text-secondary">Prom</span> <b>{fmt(datos[hover].prom)}</b>
+            </span>
+            <span>
+              <span className="text-secondary">Máx</span> <b style={{ color: "#dc2626" }}>{fmt(datos[hover].max)}</b>
+            </span>
+            <span>
+              <span className="text-secondary">Mín</span> <b style={{ color: "#2563eb" }}>{fmt(datos[hover].min)}</b>
+            </span>
+          </div>
+        </div>
+      )}
+      {conBanda && (
+        <div className="d-flex gap-3 small text-secondary mt-1" style={{ fontSize: "0.72rem" }}>
+          <span className="d-flex align-items-center gap-1">
+            <span style={{ width: 18, height: 3, borderRadius: 2, background: `linear-gradient(90deg, ${paleta.join(",")})` }} /> Promedio
+          </span>
+          <span className="d-flex align-items-center gap-1">
+            <span style={{ width: 14, height: 10, borderRadius: 2, background: "#cbd5e1", opacity: 0.6 }} /> Rango mínima – máxima del día
+          </span>
         </div>
       )}
     </div>
