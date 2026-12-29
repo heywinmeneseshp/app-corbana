@@ -6,6 +6,7 @@ import { FiUploadCloud, FiDownload, FiArrowRight, FiAlertTriangle, FiX } from "r
 import { apiUploadConProgreso, apiFetch } from "@/lib/api";
 import RequireAdmin from "@/components/RequireAdmin";
 import { hasPermission } from "@/lib/auth";
+import HistorialCargues from "@/components/racimos/HistorialCargues";
 
 export default function CargueMasivoPage() {
   return (
@@ -85,6 +86,7 @@ export default function CargueMasivoPage() {
             )}
           />
         )}
+        {hasPermission("racimo_movimiento.ver") && <HistorialCargues />}
 
         {hasPermission("motivo_repique.crear") && (
           <BulkUploadCard
@@ -427,7 +429,21 @@ function BulkUploadCard({
     const token = progressToken.current;
     startPolling(token);
     try {
-      const data = await apiUploadConProgreso(endpointDestino, selectedFile, setUploadPct, { mode: "auto", progressToken: token });
+      let data = await apiUploadConProgreso(endpointDestino, selectedFile, setUploadPct, { mode: "auto", progressToken: token });
+      // Archivo idéntico a uno ya cargado: no se guardó nada; se pregunta antes de cargarlo otra vez.
+      if (data.requireDuplicateConfirmation) {
+        const d = data.duplicado || {};
+        const cuando = d.fecha ? new Date(`${String(d.fecha).replace(" ", "T")}${/Z|[+-]\d\d:?\d\d$/.test(d.fecha) ? "" : "Z"}`).toLocaleString("es-CO") : "";
+        const ok = window.confirm(
+          `Este archivo ya se cargó${cuando ? ` el ${cuando}` : ""}${d.usuario ? ` por ${d.usuario}` : ""} (${d.movimientos ?? 0} movimientos).\n\n¿Cargarlo otra vez? Se duplicarían esos movimientos.`,
+        );
+        if (!ok) {
+          setError("No se cargó: el archivo ya estaba cargado. Puedes revisarlo en el historial de cargues.");
+          setProcFase("error");
+          return;
+        }
+        data = await apiUploadConProgreso(endpointDestino, selectedFile, setUploadPct, { mode: "auto", progressToken: token, permitirDuplicado: "true" });
+      }
       if (pollRef.current) {
         clearInterval(pollRef.current);
         pollRef.current = null;
@@ -525,7 +541,8 @@ function BulkUploadCard({
       startPolling(token);
 
       try {
-        let data = await apiUploadConProgreso(endpointDestino, chunkFile, setUploadPct, { progressToken: token });
+        // Las partes se arman en el navegador: la huella no sirve para detectar repetidos.
+        let data = await apiUploadConProgreso(endpointDestino, chunkFile, setUploadPct, { progressToken: token, permitirDuplicado: "true" });
         if (pollRef.current) {
           clearInterval(pollRef.current);
           pollRef.current = null;
