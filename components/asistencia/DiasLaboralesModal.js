@@ -12,10 +12,6 @@ const DIAS = ["Lu", "Ma", "Mi", "Ju", "Vi", "Sá", "Do"];
 const PREDETERMINADO = [8, 8, 8, 8, 8, 8, 0];
 const total = (h) => Math.round(h.reduce((t, x) => t + (Number(x) || 0), 0) * 100) / 100;
 const fmt = (x) => (Number(x) || 0).toLocaleString("es-CO", { maximumFractionDigits: 2 });
-const resumen = (h) => {
-  const dias = h.map((x, k) => (Number(x) > 0 ? `${DIAS[k]} ${fmt(x)}` : null)).filter(Boolean);
-  return dias.length ? dias.join(" · ") : "Sin días";
-};
 const ORIGEN = { COLABORADOR: ["Propio", "bg-primary-subtle text-primary"], FINCA: ["De la finca", "bg-success-subtle text-success"], LUGAR: ["Del lugar", "bg-success-subtle text-success"], PREDETERMINADO: ["Predeterminado", "bg-secondary-subtle text-secondary"] };
 
 // Reparte un total semanal por igual entre los días que ya tienen horas (si ninguno, lunes a sábado); el último ajusta el redondeo.
@@ -29,7 +25,13 @@ function repartir(valor, totalSemana) {
   return out;
 }
 
+// Celda de un día en las tablas: horas o «—» si no se trabaja.
+const celdaDia = (x) => (Number(x) > 0 ? fmt(x) : <span className="text-secondary">—</span>);
+
 // 7 casillas de horas y el total de la semana (editable: al escribirlo se reparte entre los días con horas).
+// Filas compactas en las tablas de horarios.
+const ESTILO_COMPACTO = ".tabla-horarios > :not(caption) > * > * { padding: 0.2rem 0.35rem; }";
+
 function EditorHoras({ valor, onChange, disabled }) {
   const [totalEd, setTotalEd] = useState(null);
   return (
@@ -102,6 +104,7 @@ export default function DiasLaboralesModal({ modulo, onClose }) {
           </li>
         ))}
       </ul>
+      <style>{ESTILO_COMPACTO}</style>
       {pestana === "sitios" ? <HorariosSitios admin={admin} onCambio={() => setCambio(true)} /> : <HorariosColaboradores modulo={modulo} onCambio={() => setCambio(true)} />}
     </ModalShell>
   );
@@ -198,15 +201,12 @@ function HorariosSitios({ admin, onCambio }) {
             <button type="button" className="btn btn-sm btn-success rounded-1" disabled={!seleccion.size || guardando === "lote"} onClick={() => aplicarLote(horasLote)}>
               {guardando === "lote" ? "Aplicando..." : "Aplicar horario"}
             </button>
-            <button type="button" className="btn btn-sm btn-outline-secondary rounded-1" disabled={!seleccion.size || guardando === "lote"} onClick={() => aplicarLote(null)} title="Lunes a sábado, 8 h">
-              Volver al predeterminado
-            </button>
           </div>
         </div>
       )}
       <input type="search" className="form-control form-control-sm mb-2" placeholder="Buscar finca o lugar" value={buscar} onChange={(e) => setBuscar(e.target.value)} />
       <div className="table-responsive" style={{ maxHeight: "50vh" }}>
-        <table className="table table-sm table-hover small align-middle mb-0">
+        <table className="table table-sm table-hover align-middle mb-0 tabla-horarios" style={{ fontSize: "0.78rem" }}>
           <thead className="table-light" style={{ position: "sticky", top: 0, zIndex: 1 }}>
             <tr>
               {admin && (
@@ -215,8 +215,12 @@ function HorariosSitios({ admin, onCambio }) {
                 </th>
               )}
               <th>Sitio</th>
-              <th>Horario</th>
-              <th className="text-end">Horas/semana</th>
+              {DIAS.map((d) => (
+                <th key={d} className="text-center" style={{ width: 44 }}>
+                  {d}
+                </th>
+              ))}
+              <th className="text-end">Total</th>
               {admin && <th className="text-end">Acciones</th>}
             </tr>
           </thead>
@@ -230,15 +234,31 @@ function HorariosSitios({ admin, onCambio }) {
                       <input type="checkbox" className="form-check-input" checked={seleccion.has(s.uuid)} onChange={() => alternar(s.uuid)} />
                     </td>
                   )}
-                  <td>
-                    <div className="fw-semibold">{s.nombre}</div>
-                    <div className="text-secondary" style={{ fontSize: "0.7rem" }}>
+                  <td className="text-nowrap">
+                    <span className="fw-semibold">{s.nombre}</span>
+                    <span className="text-secondary ms-1" style={{ fontSize: "0.68rem" }}>
                       {s.tipo === "FINCA" ? "Finca" : "Lugar"}
-                      {!s.propio && " · predeterminado"}
-                    </div>
+                    </span>
                   </td>
-                  <td>{ed ? <EditorHoras valor={ed} onChange={(v) => setEdicion((e) => ({ ...e, [s.uuid]: v }))} /> : resumen(s.horario)}</td>
-                  <td className="text-end fw-semibold">{fmt(s.horasSemana)}</td>
+                  {DIAS.map((d, k) => (
+                    <td key={d} className="text-center">
+                      {ed ? (
+                        <input
+                          type="number"
+                          min="0"
+                          max="24"
+                          step="0.1"
+                          className="form-control form-control-sm text-center px-1"
+                          style={{ width: 44, padding: "0 2px", height: 24, fontSize: "0.78rem" }}
+                          value={ed[k]}
+                          onChange={(e) => setEdicion((x) => ({ ...x, [s.uuid]: ed.map((v, i) => (i === k ? e.target.value : v)) }))}
+                        />
+                      ) : (
+                        celdaDia(s.horario[k])
+                      )}
+                    </td>
+                  ))}
+                  <td className="text-end fw-semibold">{fmt(ed ? total(ed) : s.horasSemana)}</td>
                   {admin && (
                     <td className="text-end text-nowrap">
                       {ed ? (
@@ -251,16 +271,9 @@ function HorariosSitios({ admin, onCambio }) {
                           </button>
                         </>
                       ) : (
-                        <>
-                          <button type="button" className="btn btn-link btn-sm p-0 me-2" onClick={() => setEdicion((e) => ({ ...e, [s.uuid]: [...s.horario] }))}>
-                            Editar
-                          </button>
-                          {s.propio && (
-                            <button type="button" className="btn btn-link btn-sm p-0 text-secondary" disabled={guardando === s.uuid} onClick={() => guardar(s, null)} title="Volver a lunes a sábado, 8 h">
-                              Predeterminado
-                            </button>
-                          )}
-                        </>
+                        <button type="button" className="btn btn-link btn-sm p-0" onClick={() => setEdicion((e) => ({ ...e, [s.uuid]: [...s.horario] }))}>
+                          Editar
+                        </button>
                       )}
                     </td>
                   )}
@@ -377,7 +390,7 @@ function HorariosColaboradores({ modulo, onCambio }) {
         <div className="small text-secondary">Cargando...</div>
       ) : (
         <div className="table-responsive" style={{ maxHeight: "42vh" }}>
-          <table className="table table-sm table-hover small align-middle mb-0">
+          <table className="table table-sm table-hover align-middle mb-0 tabla-horarios" style={{ fontSize: "0.78rem" }}>
             <thead className="table-light" style={{ position: "sticky", top: 0 }}>
               <tr>
                 <th style={{ width: 30 }}>
@@ -385,8 +398,13 @@ function HorariosColaboradores({ modulo, onCambio }) {
                 </th>
                 <th>Colaborador</th>
                 <th>Sitio</th>
-                <th>Horario</th>
-                <th className="text-end">h/sem</th>
+                <th>Origen</th>
+                {DIAS.map((d) => (
+                  <th key={d} className="text-center">
+                    {d}
+                  </th>
+                ))}
+                <th className="text-end">Total</th>
                 <th className="text-center">Marca</th>
               </tr>
             </thead>
@@ -406,11 +424,15 @@ function HorariosColaboradores({ modulo, onCambio }) {
                     </td>
                     <td>{c.sitio || "—"}</td>
                     <td>
-                      <div>{resumen(c.horario || PREDETERMINADO)}</div>
                       <span className={`badge rounded-pill ${cls}`} style={{ fontSize: "0.65rem" }}>
                         {etq}
                       </span>
                     </td>
+                    {DIAS.map((d, k) => (
+                      <td key={d} className="text-center">
+                        {celdaDia((c.horario || PREDETERMINADO)[k])}
+                      </td>
+                    ))}
                     <td className="text-end fw-semibold">{fmt(c.horasSemana)}</td>
                     <td className="text-center">{c.marcaAsistencia ? "Sí" : <span className="text-secondary">No</span>}</td>
                   </tr>
