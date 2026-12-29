@@ -179,6 +179,7 @@ export default function MapaCalorClima() {
   const [opacidad, setOpacidad] = useState(0.7);
   const [verPuntos, setVerPuntos] = useState(true);
   const [fondo, setFondo] = useState("satelite");
+  const [punto, setPunto] = useState(""); // finca o estación para ver solo su línea de tiempo
   const [escala, setEscala] = useState("periodo"); // periodo: escala del dato mostrado; fija: 22–38 °C
   const [data, setData] = useState(null);
   const [cargando, setCargando] = useState(false);
@@ -212,7 +213,7 @@ export default function MapaCalorClima() {
   useEffect(() => {
     if (!periodo) return;
     let activo = true;
-    const p = new URLSearchParams({ ...periodo, fuente });
+    const p = new URLSearchParams({ ...periodo, fuente, ...(punto ? { punto } : {}) });
     Promise.resolve()
       .then(() => activo && (setCargando(true), setError("")))
       .then(() => apiFetch(`/estacion-meteorologica/mapa-calor?${p}`))
@@ -222,7 +223,7 @@ export default function MapaCalorClima() {
     return () => {
       activo = false;
     };
-  }, [periodo, fuente]);
+  }, [periodo, fuente, punto]);
 
   const puntos = useMemo(() => (data?.puntos || []).filter((p) => p[metrica] !== null && Number.isFinite(p.lat) && Number.isFinite(p.lng)), [data, metrica]);
   const valores = puntos.map((p) => p[metrica]).concat((data?.serie || []).map((d) => d[metrica]).filter((v) => v !== null));
@@ -251,7 +252,17 @@ export default function MapaCalorClima() {
           <h6 className="fw-bold mb-0 d-flex align-items-center gap-2 me-auto">
             <FiThermometer /> Mapa de calor de temperatura
           </h6>
-          <select className="form-select form-select-sm" style={{ width: "auto" }} value={fuente} onChange={(e) => setFuente(e.target.value)} title="Fuente de los datos">
+          <select className="form-select form-select-sm" style={{ width: "auto" }} value={punto} onChange={(e) => setPunto(e.target.value)} title="Ver la línea de tiempo de una sola finca o estación">
+            <option value="">{fuente === "openmeteo" ? "Todas las fincas" : "Todas las estaciones"}</option>
+            {[...(data?.puntos || [])]
+              .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
+              .map((x) => (
+                <option key={x.id} value={x.id}>
+                  {x.nombre}
+                </option>
+              ))}
+          </select>
+          <select className="form-select form-select-sm" style={{ width: "auto" }} value={fuente} onChange={(e) => (setPunto(""), setFuente(e.target.value))} title="Fuente de los datos">
             <option value="openmeteo">Open-Meteo (por finca)</option>
             <option value="estaciones">Estaciones</option>
           </select>
@@ -344,7 +355,8 @@ export default function MapaCalorClima() {
         {data && (
           <>
             <div className="small fw-semibold text-secondary mb-1">
-              Línea de tiempo · temperatura {METRICAS[metrica].toLowerCase()} {fuente === "openmeteo" ? "de las fincas" : "de las estaciones"} (promedio diario)
+              Línea de tiempo · temperatura {METRICAS[metrica].toLowerCase()}{" "}
+              {punto ? `de ${(data.puntos || []).find((x) => String(x.id) === String(punto))?.nombre || ""}` : fuente === "openmeteo" ? "de las fincas (promedio diario)" : "de las estaciones (promedio diario)"}
             </div>
             <LineaTiempo serie={data.serie} metrica={metrica} lo={lo} hi={hi} paleta={colores} />
 
@@ -364,7 +376,13 @@ export default function MapaCalorClima() {
                       <Ajustar limites={limites} />
                       {verPuntos &&
                         puntos.map((p) => (
-                          <CircleMarker key={`${p.nombre}-${p.lat}`} center={[p.lat, p.lng]} radius={6} pathOptions={{ color: "#fff", weight: 2, fillColor: rgb(colorDe(p[metrica], lo, hi, colores)), fillOpacity: 1 }}>
+                          <CircleMarker
+                            key={`${p.nombre}-${p.lat}`}
+                            center={[p.lat, p.lng]}
+                            radius={String(p.id) === String(punto) ? 10 : 6}
+                            pathOptions={{ color: String(p.id) === String(punto) ? "#0f172a" : "#fff", weight: String(p.id) === String(punto) ? 3 : 2, fillColor: rgb(colorDe(p[metrica], lo, hi, colores)), fillOpacity: 1 }}
+                            eventHandlers={{ click: () => setPunto((x) => (String(x) === String(p.id) ? "" : String(p.id))) }}
+                          >
                             <Tooltip direction="top">
                               <b>{p.nombre}</b>
                               <br />
