@@ -8,7 +8,16 @@ import { CircleMarker, ImageOverlay, MapContainer, TileLayer, Tooltip, useMap } 
 import { FiThermometer, FiTrendingDown, FiTrendingUp } from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
 
-const METRICAS = { prom: "Promedio", max: "Máxima", min: "Mínima" };
+const METRICAS = { prom: "Promedio", max: "Máxima", min: "Mínima", amplitud: "Amplitud", desv: "Variabilidad" };
+// Texto de cada vista en el selector y en los títulos.
+const ETIQUETAS = {
+  prom: "Temperatura promedio",
+  max: "Temperatura máxima",
+  min: "Temperatura mínima",
+  amplitud: "Amplitud térmica (máx − mín del día)",
+  desv: "Variabilidad (desviación de la media diaria)",
+};
+const VOLATIL = new Set(["amplitud", "desv"]);
 const PALETAS = {
   termica: ["#1e3a8a", "#2563eb", "#06b6d4", "#22c55e", "#facc15", "#f97316", "#dc2626", "#7f1d1d"],
   suave: ["#3b82f6", "#93c5fd", "#fef9c3", "#fdba74", "#ef4444"],
@@ -226,9 +235,15 @@ export default function MapaCalorClima() {
   }, [periodo, fuente, punto]);
 
   const puntos = useMemo(() => (data?.puntos || []).filter((p) => p[metrica] !== null && Number.isFinite(p.lat) && Number.isFinite(p.lng)), [data, metrica]);
-  const valores = puntos.map((p) => p[metrica]).concat((data?.serie || []).map((d) => d[metrica]).filter((v) => v !== null));
-  const lo = escala === "fija" ? 22 : valores.length ? Math.min(...valores) : 0;
-  const hi = escala === "fija" ? 38 : valores.length ? Math.max(...valores) : 1;
+  // La variabilidad no tiene valor por día: la línea de tiempo muestra la temperatura promedio.
+  const metricaSerie = metrica === "desv" ? "prom" : metrica;
+  const valores = puntos.map((p) => p[metrica]).concat(metrica === "desv" ? [] : (data?.serie || []).map((d) => d[metrica]).filter((v) => v != null));
+  const fija = escala === "fija" && !VOLATIL.has(metrica);
+  const lo = fija ? 22 : valores.length ? Math.min(...valores) : 0;
+  const hi = fija ? 38 : valores.length ? Math.max(...valores) : 1;
+  const valSerie = (data?.serie || []).map((d) => d[metricaSerie]).filter((v) => v != null);
+  const loSerie = metrica === "desv" ? Math.min(...valSerie) : lo;
+  const hiSerie = metrica === "desv" ? Math.max(...valSerie) : hi;
   const colores = PALETAS[paleta];
 
   const limites = useMemo(() => {
@@ -266,10 +281,10 @@ export default function MapaCalorClima() {
             <option value="openmeteo">Open-Meteo (por finca)</option>
             <option value="estaciones">Estaciones</option>
           </select>
-          <select className="form-select form-select-sm" style={{ width: "auto" }} value={metrica} onChange={(e) => setMetrica(e.target.value)} title="Temperatura">
-            {Object.entries(METRICAS).map(([k, t]) => (
+          <select className="form-select form-select-sm" style={{ width: "auto" }} value={metrica} onChange={(e) => setMetrica(e.target.value)} title="Qué mostrar">
+            {Object.entries(ETIQUETAS).map(([k, t]) => (
               <option key={k} value={k}>
-                Temperatura {t.toLowerCase()}
+                {t}
               </option>
             ))}
           </select>
@@ -355,10 +370,10 @@ export default function MapaCalorClima() {
         {data && (
           <>
             <div className="small fw-semibold text-secondary mb-1">
-              Línea de tiempo · temperatura {METRICAS[metrica].toLowerCase()}{" "}
+              Línea de tiempo · {ETIQUETAS[metricaSerie].toLowerCase()}{" "}
               {punto ? `de ${(data.puntos || []).find((x) => String(x.id) === String(punto))?.nombre || ""}` : fuente === "openmeteo" ? "de las fincas (promedio diario)" : "de las estaciones (promedio diario)"}
             </div>
-            <LineaTiempo serie={data.serie} metrica={metrica} lo={lo} hi={hi} paleta={colores} />
+            <LineaTiempo serie={data.serie} metrica={metricaSerie} lo={loSerie} hi={hiSerie} paleta={colores} />
 
             <div className="row g-3 mt-1">
               <div className="col-lg-9">
@@ -388,6 +403,8 @@ export default function MapaCalorClima() {
                               <br />
                               Prom {fmt(p.prom)} · Máx {fmt(p.max)} · Mín {fmt(p.min)}
                               <br />
+                              Amplitud {fmt(p.amplitud)} · Variabilidad ±{fmt(p.desv)}
+                              <br />
                               Extremos: {fmt(p.maxAbs)} / {fmt(p.minAbs)} · {p.dias} días
                             </Tooltip>
                           </CircleMarker>
@@ -397,7 +414,7 @@ export default function MapaCalorClima() {
                   {/* Leyenda */}
                   <div className="position-absolute bg-white rounded-2 shadow-sm px-2 py-1 small" style={{ right: 10, bottom: 10, zIndex: 500 }}>
                     <div className="fw-semibold mb-1" style={{ fontSize: "0.7rem" }}>
-                      {METRICAS[metrica]} (°C)
+                      {ETIQUETAS[metrica]} (°C)
                     </div>
                     <div style={{ width: 160, height: 10, borderRadius: 4, background: `linear-gradient(90deg, ${colores.join(",")})` }} />
                     <div className="d-flex justify-content-between" style={{ fontSize: "0.68rem" }}>
@@ -409,7 +426,7 @@ export default function MapaCalorClima() {
               </div>
               <div className="col-lg-3">
                 <div className="small fw-semibold d-flex align-items-center gap-1 mb-1" style={{ color: "#b91c1c" }}>
-                  <FiTrendingUp /> Sectores más calientes
+                  <FiTrendingUp /> {VOLATIL.has(metrica) ? "Más variables (volátiles)" : "Sectores más calientes"}
                 </div>
                 {ordenados.slice(0, top).map((p) => (
                   <div key={`c-${p.nombre}`} className="d-flex justify-content-between align-items-center rounded-2 px-2 py-1 mb-1 small" style={{ background: "#fef2f2" }}>
@@ -418,7 +435,7 @@ export default function MapaCalorClima() {
                   </div>
                 ))}
                 <div className="small fw-semibold d-flex align-items-center gap-1 mb-1 mt-3" style={{ color: "#1d4ed8" }}>
-                  <FiTrendingDown /> Sectores más fríos
+                  <FiTrendingDown /> {VOLATIL.has(metrica) ? "Más estables" : "Sectores más fríos"}
                 </div>
                 {ordenados
                   .slice(-top)
@@ -431,7 +448,7 @@ export default function MapaCalorClima() {
                   ))}
                 {ordenados.length > 1 && (
                   <div className="small text-secondary mt-3">
-                    Diferencia entre el sector más caliente y el más frío: <b>{fmt(ordenados[0][metrica] - ordenados[ordenados.length - 1][metrica])}</b>
+                    {VOLATIL.has(metrica) ? "Diferencia entre el más variable y el más estable:" : "Diferencia entre el sector más caliente y el más frío:"} <b>{fmt(ordenados[0][metrica] - ordenados[ordenados.length - 1][metrica])}</b>
                   </div>
                 )}
               </div>
