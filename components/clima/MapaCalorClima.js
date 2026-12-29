@@ -183,6 +183,16 @@ function Etq({ children }) {
   );
 }
 
+// Control de filtro con su etiqueta encima.
+function Campo({ etiqueta, children }) {
+  return (
+    <div>
+      <Etq>{etiqueta}</Etq>
+      {children}
+    </div>
+  );
+}
+
 export default function MapaCalorClima() {
   const [fuente, setFuente] = useState("openmeteo");
   const [modo, setModo] = useState("semana"); // semana | fechas
@@ -286,122 +296,123 @@ export default function MapaCalorClima() {
           </div>
         </div>
 
-        {/* Filtros agrupados */}
-        <div className="mb-3">
-          <div className="row g-3">
-            <div className="col-lg-4">
-              <Etq>Datos</Etq>
-              <div className="d-flex flex-wrap gap-2">
-                <select className="form-select form-select-sm" style={{ width: "auto" }} value={fuente} onChange={(e) => (setPunto(""), setFuente(e.target.value))} title="Fuente de los datos">
-                  <option value="openmeteo">Open-Meteo (por finca)</option>
-                  <option value="estaciones">Estaciones</option>
-                </select>
-                <select className="form-select form-select-sm" style={{ width: "auto", maxWidth: 220 }} value={punto} onChange={(e) => setPunto(e.target.value)} title="Ver la línea de tiempo de una sola finca o estación">
-                  <option value="">{fuente === "openmeteo" ? "Todas las fincas" : "Todas las estaciones"}</option>
-                  {[...(data?.puntos || [])]
-                    .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
-                    .map((x) => (
-                      <option key={x.id} value={x.id}>
-                        {x.nombre}
+        {/* Filtros: una sola fila, cada control con su etiqueta encima y el mismo alto */}
+        <div className="d-flex flex-wrap align-items-end gap-3 mb-3 filtros-calor">
+          <Campo etiqueta="Fuente">
+            <select className="form-select form-select-sm" value={fuente} onChange={(e) => (setPunto(""), setFuente(e.target.value))}>
+              <option value="openmeteo">Open-Meteo (por finca)</option>
+              <option value="estaciones">Estaciones</option>
+            </select>
+          </Campo>
+          <Campo etiqueta={fuente === "openmeteo" ? "Finca" : "Estación"}>
+            <select className="form-select form-select-sm" style={{ maxWidth: 200 }} value={punto} onChange={(e) => setPunto(e.target.value)}>
+              <option value="">{fuente === "openmeteo" ? "Todas las fincas" : "Todas las estaciones"}</option>
+              {[...(data?.puntos || [])]
+                .sort((a, b) => a.nombre.localeCompare(b.nombre, "es"))
+                .map((x) => (
+                  <option key={x.id} value={x.id}>
+                    {x.nombre}
+                  </option>
+                ))}
+            </select>
+          </Campo>
+          <Campo etiqueta="Mostrar">
+            <select className="form-select form-select-sm" value={metrica} onChange={(e) => setMetrica(e.target.value)}>
+              {Object.entries(ETIQUETAS).map(([k, t]) => (
+                <option key={k} value={k}>
+                  {t}
+                </option>
+              ))}
+            </select>
+          </Campo>
+          <Campo etiqueta="Periodo">
+            <select className="form-select form-select-sm" value={modo} onChange={(e) => setModo(e.target.value)}>
+              <option value="semana">Por semana</option>
+              <option value="fechas">Por fechas</option>
+            </select>
+          </Campo>
+          {modo === "semana" ? (
+            <>
+              <Campo etiqueta="Año">
+                <select className="form-select form-select-sm" value={anio} onChange={(e) => setAnio(Number(e.target.value))}>
+                  {[0, 1, 2, 3].map((k) => {
+                    const a = Number(hoy().slice(0, 4)) - k;
+                    return (
+                      <option key={a} value={a}>
+                        {a}
                       </option>
-                    ))}
+                    );
+                  })}
                 </select>
-                <select className="form-select form-select-sm" style={{ width: "auto" }} value={metrica} onChange={(e) => setMetrica(e.target.value)} title="Qué mostrar">
-                  {Object.entries(ETIQUETAS).map(([k, t]) => (
-                    <option key={k} value={k}>
-                      {t}
+              </Campo>
+              <Campo etiqueta="Desde semana">
+                <select className="form-select form-select-sm" value={semanaUuid} onChange={(e) => setSemanaUuid(e.target.value)}>
+                  {semanas.map((s) => (
+                    <option key={s.uuid} value={s.uuid}>
+                      S{String(s.numeroSemana).padStart(2, "0")} · {fechaCorta(String(s.fechaInicio).slice(0, 10))}
                     </option>
                   ))}
                 </select>
-              </div>
+              </Campo>
+              <Campo etiqueta="Hasta semana">
+                <select className="form-select form-select-sm" value={semanaHasta} onChange={(e) => setSemanaHasta(e.target.value)}>
+                  <option value="">Solo esa semana</option>
+                  {semanas.map((s) => (
+                    <option key={s.uuid} value={s.uuid}>
+                      S{String(s.numeroSemana).padStart(2, "0")} · {fechaCorta(String(s.fechaFin).slice(0, 10))}
+                    </option>
+                  ))}
+                </select>
+              </Campo>
+            </>
+          ) : (
+            <>
+              <Campo etiqueta="Desde">
+                <input type="date" className="form-control form-control-sm" value={rango.desde} max={rango.hasta} onChange={(e) => setRango((r) => ({ ...r, desde: e.target.value }))} />
+              </Campo>
+              <Campo etiqueta="Hasta">
+                <input type="date" className="form-control form-control-sm" value={rango.hasta} min={rango.desde} max={hoy()} onChange={(e) => setRango((r) => ({ ...r, hasta: e.target.value }))} />
+              </Campo>
+              <Campo etiqueta="Rango rápido">
+                <select className="form-select form-select-sm" value="" onChange={(e) => e.target.value && setRango({ desde: restar(hoy(), Number(e.target.value)), hasta: restar(hoy(), 1) })}>
+                  <option value="">Elegir…</option>
+                  <option value="7">Últimos 7 días</option>
+                  <option value="30">Últimos 30 días</option>
+                  <option value="90">Últimos 90 días</option>
+                  <option value="365">Último año</option>
+                </select>
+              </Campo>
+            </>
+          )}
+          <Campo etiqueta="Fondo">
+            <select className="form-select form-select-sm" value={fondo} onChange={(e) => setFondo(e.target.value)}>
+              <option value="satelite">Satélite</option>
+              <option value="mapa">Mapa</option>
+            </select>
+          </Campo>
+          <Campo etiqueta="Colores">
+            <select className="form-select form-select-sm" value={paleta} onChange={(e) => setPaleta(e.target.value)}>
+              <option value="termica">Térmica</option>
+              <option value="suave">Suave</option>
+              <option value="verde">Verde a rojo</option>
+            </select>
+          </Campo>
+          <Campo etiqueta="Escala">
+            <select className="form-select form-select-sm" value={escala} onChange={(e) => setEscala(e.target.value)} disabled={volatil}>
+              <option value="periodo">Del periodo</option>
+              <option value="fija">Fija 22–38 °C</option>
+            </select>
+          </Campo>
+          <Campo etiqueta="Opacidad">
+            <div className="d-flex align-items-center" style={{ height: 31 }}>
+              <input type="range" className="form-range" min={0.2} max={1} step={0.1} value={opacidad} onChange={(e) => setOpacidad(Number(e.target.value))} style={{ width: 90 }} />
             </div>
-            <div className="col-lg-5">
-              <Etq>Periodo</Etq>
-              <div className="d-flex flex-wrap align-items-center gap-2">
-                <select className="form-select form-select-sm" style={{ width: "auto" }} value={modo} onChange={(e) => setModo(e.target.value)} title="Periodo">
-                  <option value="semana">Por semana</option>
-                  <option value="fechas">Por fechas</option>
-                </select>
-                {modo === "semana" ? (
-                  <>
-                    <select className="form-select form-select-sm" style={{ width: "auto" }} value={anio} onChange={(e) => setAnio(Number(e.target.value))}>
-                      {[0, 1, 2, 3].map((k) => {
-                        const a = Number(hoy().slice(0, 4)) - k;
-                        return (
-                          <option key={a} value={a}>
-                            {a}
-                          </option>
-                        );
-                      })}
-                    </select>
-                    <select className="form-select form-select-sm" style={{ width: "auto" }} value={semanaUuid} onChange={(e) => setSemanaUuid(e.target.value)}>
-                      {semanas.map((s) => (
-                        <option key={s.uuid} value={s.uuid}>
-                          S{String(s.numeroSemana).padStart(2, "0")} · {fechaCorta(String(s.fechaInicio).slice(0, 10))}
-                        </option>
-                      ))}
-                    </select>
-                    <span className="small text-secondary">a</span>
-                    <select className="form-select form-select-sm" style={{ width: "auto" }} value={semanaHasta} onChange={(e) => setSemanaHasta(e.target.value)} title="Hasta la semana (opcional)">
-                      <option value="">Solo esa semana</option>
-                      {semanas.map((s) => (
-                        <option key={s.uuid} value={s.uuid}>
-                          S{String(s.numeroSemana).padStart(2, "0")} · {fechaCorta(String(s.fechaFin).slice(0, 10))}
-                        </option>
-                      ))}
-                    </select>
-                  </>
-                ) : (
-                  <>
-                    <input type="date" className="form-control form-control-sm" style={{ width: "auto" }} value={rango.desde} max={rango.hasta} onChange={(e) => setRango((r) => ({ ...r, desde: e.target.value }))} />
-                    <span className="small text-secondary">a</span>
-                    <input type="date" className="form-control form-control-sm" style={{ width: "auto" }} value={rango.hasta} min={rango.desde} max={hoy()} onChange={(e) => setRango((r) => ({ ...r, hasta: e.target.value }))} />
-                    <select
-                      className="form-select form-select-sm"
-                      style={{ width: "auto" }}
-                      value=""
-                      onChange={(e) => e.target.value && setRango({ desde: restar(hoy(), Number(e.target.value)), hasta: restar(hoy(), 1) })}
-                      title="Rangos rápidos"
-                    >
-                      <option value="">Rango rápido…</option>
-                      <option value="7">Últimos 7 días</option>
-                      <option value="30">Últimos 30 días</option>
-                      <option value="90">Últimos 90 días</option>
-                      <option value="365">Último año</option>
-                    </select>
-                  </>
-                )}
-              </div>
+          </Campo>
+          <Campo etiqueta="Puntos">
+            <div className="form-check form-switch d-flex align-items-center mb-0" style={{ height: 31 }}>
+              <input className="form-check-input m-0" type="checkbox" checked={verPuntos} onChange={(e) => setVerPuntos(e.target.checked)} />
             </div>
-            <div className="col-lg-3">
-              <Etq>Visualización</Etq>
-              <div className="d-flex flex-wrap align-items-center gap-2">
-                <select className="form-select form-select-sm" style={{ width: "auto" }} value={fondo} onChange={(e) => setFondo(e.target.value)} title="Mapa de fondo">
-                  <option value="satelite">Satélite</option>
-                  <option value="mapa">Mapa</option>
-                </select>
-                <select className="form-select form-select-sm" style={{ width: "auto" }} value={paleta} onChange={(e) => setPaleta(e.target.value)} title="Colores">
-                  <option value="termica">Térmica</option>
-                  <option value="suave">Suave</option>
-                  <option value="verde">Verde a rojo</option>
-                </select>
-                <select className="form-select form-select-sm" style={{ width: "auto" }} value={escala} onChange={(e) => setEscala(e.target.value)} title="Escala de colores" disabled={volatil}>
-                  <option value="periodo">Escala del periodo</option>
-                  <option value="fija">Escala fija 22–38 °C</option>
-                </select>
-                <label className="d-flex align-items-center gap-1 small text-secondary">
-                  Opacidad
-                  <input type="range" className="form-range" min={0.2} max={1} step={0.1} value={opacidad} onChange={(e) => setOpacidad(Number(e.target.value))} style={{ width: 70 }} />
-                </label>
-                <div className="form-check form-switch small mb-0">
-                  <input className="form-check-input" type="checkbox" id="verPuntosCalor" checked={verPuntos} onChange={(e) => setVerPuntos(e.target.checked)} />
-                  <label className="form-check-label text-secondary" htmlFor="verPuntosCalor">
-                    Puntos
-                  </label>
-                </div>
-              </div>
-            </div>
-          </div>
+          </Campo>
         </div>
 
         {error && <div className="alert alert-danger py-2 small">{error}</div>}
