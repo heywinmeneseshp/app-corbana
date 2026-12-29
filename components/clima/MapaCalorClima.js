@@ -175,6 +175,11 @@ function LineaTiempo({ serie, metrica, lo, hi, paleta }) {
               <stop key={s.o} offset={`${s.o}%`} stopColor={s.c} />
             ))}
           </linearGradient>
+          <linearGradient id={`b${id}`} gradientUnits="userSpaceOnUse" x1="0" y1={Y(yMax)} x2="0" y2={Y(yMin)}>
+            {stops.map((s) => (
+              <stop key={s.o} offset={`${s.o}%`} stopColor={s.c} stopOpacity={0.22} />
+            ))}
+          </linearGradient>
           <linearGradient id={`a${id}`} x1="0" y1="0" x2="0" y2="1">
             <stop offset="0%" stopColor="#94a3b8" stopOpacity={0.16} />
             <stop offset="100%" stopColor="#94a3b8" stopOpacity={0} />
@@ -195,7 +200,7 @@ function LineaTiempo({ serie, metrica, lo, hi, paleta }) {
             </text>
           ) : null,
         )}
-        {banda && <path d={banda} fill="#cbd5e1" fillOpacity={0.28} />}
+        {banda && <path d={banda} fill={`url(#b${id})`} />}
         {conBanda && <path d={curva(datos.map((d, i) => [X(i), Y(d.max ?? d[metrica])]))} fill="none" stroke="#dc2626" strokeOpacity={0.7} strokeWidth={1.5} strokeDasharray="5 4" />}
         {conBanda && <path d={curva(datos.map((d, i) => [X(i), Y(d.min ?? d[metrica])]))} fill="none" stroke="#2563eb" strokeOpacity={0.7} strokeWidth={1.5} strokeDasharray="5 4" />}
         <path d={area} fill={`url(#a${id})`} />
@@ -239,7 +244,7 @@ function LineaTiempo({ serie, metrica, lo, hi, paleta }) {
             <span style={{ width: 18, borderTop: "2px dashed #2563eb" }} /> Mínima
           </span>
           <span className="d-flex align-items-center gap-1">
-            <span style={{ width: 14, height: 10, borderRadius: 2, background: "#cbd5e1", opacity: 0.6 }} /> Rango del día
+            <span style={{ width: 14, height: 10, borderRadius: 2, background: `linear-gradient(0deg, ${paleta.join(",")})`, opacity: 0.45 }} /> Rango del día
           </span>
         </div>
       )}
