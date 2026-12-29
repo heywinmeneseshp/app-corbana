@@ -280,7 +280,6 @@ export default function MapaCalorClima() {
   const sel = (x) => String(x.id) === String(punto);
   const nombrePunto = punto ? (data?.puntos || []).find((x) => String(x.id) === String(punto))?.nombre || "" : "";
   const volatil = VOLATIL.has(metrica);
-  const top = Math.min(3, Math.floor(ordenados.length / 2) || 1);
   const serieVal = (data?.serie || []).filter((d) => d[metricaSerie] != null);
   const diaAlto = serieVal.reduce((x, d) => (!x || d[metricaSerie] > x[metricaSerie] ? d : x), null);
   const diaBajo = serieVal.reduce((x, d) => (!x || d[metricaSerie] < x[metricaSerie] ? d : x), null);
@@ -511,28 +510,27 @@ export default function MapaCalorClima() {
                 </div>
               </div>
 
-              <div className="col-lg-3">
-                <div className="small fw-semibold d-flex align-items-center gap-1 mb-1" style={{ color: "#b91c1c" }}>
-                  <FiTrendingUp /> {volatil ? "Más variables (volátiles)" : "Sectores más calientes"}
+              <div className="col-lg-3 d-flex flex-column" style={{ maxHeight: 480 }}>
+                <div className="small fw-semibold d-flex align-items-center gap-1 mb-1">
+                  <FiTrendingUp style={{ color: "#b91c1c" }} /> {volatil ? "De la más variable a la más estable" : "De la más caliente a la más fría"}
                 </div>
-                {ordenados.slice(0, top).map((p) => (
-                  <div key={`c-${p.id}`} role="button" onClick={() => setPunto((x) => (String(x) === String(p.id) ? "" : String(p.id)))} className="d-flex justify-content-between align-items-center rounded-2 px-2 py-1 mb-1 small" style={{ background: "#fef2f2", outline: sel(p) ? "2px solid #0f172a" : "none" }}>
-                    <span className="text-truncate me-2">{p.nombre}</span>
-                    <b style={{ color: rgb(colorDe(p[metrica], lo, hi, colores)) }}>{fmt(p[metrica])}</b>
-                  </div>
-                ))}
-                <div className="small fw-semibold d-flex align-items-center gap-1 mb-1 mt-3" style={{ color: "#1d4ed8" }}>
-                  <FiTrendingDown /> {volatil ? "Más estables" : "Sectores más fríos"}
+                <div className="overflow-auto flex-grow-1 pe-1">
+                  {ordenados.map((p, k) => {
+                    const caliente = k < ordenados.length / 2;
+                    return (
+                      <div
+                        key={`r-${p.id}`}
+                        role="button"
+                        onClick={() => setPunto((x) => (String(x) === String(p.id) ? "" : String(p.id)))}
+                        className="d-flex justify-content-between align-items-center rounded-2 px-2 py-1 mb-1 small"
+                        style={{ background: caliente ? "#fef2f2" : "#eff6ff", outline: sel(p) ? "2px solid #0f172a" : "none" }}
+                      >
+                        <span className="text-truncate me-2">{p.nombre}</span>
+                        <b style={{ color: rgb(colorDe(p[metrica], lo, hi, colores)) }}>{fmt(p[metrica])}</b>
+                      </div>
+                    );
+                  })}
                 </div>
-                {ordenados
-                  .slice(-top)
-                  .reverse()
-                  .map((p) => (
-                    <div key={`f-${p.id}`} role="button" onClick={() => setPunto((x) => (String(x) === String(p.id) ? "" : String(p.id)))} className="d-flex justify-content-between align-items-center rounded-2 px-2 py-1 mb-1 small" style={{ background: "#eff6ff", outline: sel(p) ? "2px solid #0f172a" : "none" }}>
-                      <span className="text-truncate me-2">{p.nombre}</span>
-                      <b style={{ color: rgb(colorDe(p[metrica], lo, hi, colores)) }}>{fmt(p[metrica])}</b>
-                    </div>
-                  ))}
                 {ordenados.length > 1 && (
                   <div className="small text-secondary mt-3">
                     {volatil ? "Diferencia entre el más variable y el más estable:" : "Diferencia entre el sector más caliente y el más frío:"} <b>{fmt(ordenados[0][metrica] - ordenados[ordenados.length - 1][metrica])}</b>
