@@ -468,19 +468,20 @@ export default function NovedadesAsistencia({ modulo = null, vistaFija = null })
                   <th className="text-center">Días / Horas</th>
                   <th>Referencia</th>
                   <th>Observaciones</th>
+                  <th className="text-center">Soporte</th>
                   {puedeGestionar && <th className="text-end">Acciones</th>}
                 </tr>
               </thead>
               <tbody>
                 {cargando ? (
                   <tr>
-                    <td colSpan={8} className="text-center text-secondary py-4">
+                    <td colSpan={9} className="text-center text-secondary py-4">
                       Cargando...
                     </td>
                   </tr>
                 ) : items.length === 0 ? (
                   <tr>
-                    <td colSpan={8}>
+                    <td colSpan={9}>
                       <Vacio icono={FiCoffee} texto="No hay novedades para estos filtros." />
                     </td>
                   </tr>
@@ -507,15 +508,13 @@ export default function NovedadesAsistencia({ modulo = null, vistaFija = null })
                       <td className="text-secondary">{n.referencia || "—"}</td>
                       <td className="text-secondary" style={{ maxWidth: 260 }}>
                         {n.observaciones || "—"}
-                        {n.soportes?.length > 0 && (
-                          <div>
-                            {n.soportes.map((s) => (
-                              <button key={s.uuid} type="button" className="btn btn-link btn-sm p-0 me-2 d-inline-flex align-items-center gap-1" title={s.nombre || "Soporte"} onClick={() => verSoporte(s).catch((e) => setError(e.message))}>
-                                <FiPaperclip /> Soporte
-                              </button>
-                            ))}
-                          </div>
-                        )}
+                      </td>
+                      <td className="text-center text-nowrap">
+                        {(n.soportes || []).map((s) => (
+                          <button key={s.uuid} type="button" className="btn btn-link btn-sm p-0 mx-1 d-inline-flex" title={s.nombre ? `Ver soporte: ${s.nombre}` : "Ver soporte"} onClick={() => verSoporte(s).catch((e) => setError(e.message))}>
+                            <FiPaperclip size={15} />
+                          </button>
+                        ))}
                       </td>
                       {puedeGestionar && (
                         <td className="text-end text-nowrap">
