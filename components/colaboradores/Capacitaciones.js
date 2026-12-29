@@ -784,6 +784,7 @@ export default function Capacitaciones() {
                   <th>Cédula</th>
                   <th>Cargo / Finca</th>
                   <th>Tipo</th>
+                  <th>Invitación</th>
                   <th>Asistencia</th>
                   {detalle.preguntas?.some((p) => p.califica) && (
                     <th className="text-center">Calificación</th>
@@ -801,6 +802,15 @@ export default function Capacitaciones() {
                         "—"}
                     </td>
                     <td>{i.tipo === "USUARIO" ? "Usuario" : "Colaborador"}</td>
+                    <td>
+                      {i.respuesta === "ACEPTADA" ? (
+                        <span className="badge rounded-pill text-bg-success">Aceptó</span>
+                      ) : i.respuesta === "RECHAZADA" ? (
+                        <span className="badge rounded-pill text-bg-danger">Rechazó</span>
+                      ) : i.tipo === "USUARIO" ? (
+                        <span className="text-secondary small">Sin responder</span>
+                      ) : null}
+                    </td>
                     <td>
                       {i.asistioEn ? (
                         <span className="text-success">

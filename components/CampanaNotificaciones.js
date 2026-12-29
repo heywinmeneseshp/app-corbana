@@ -4,7 +4,7 @@
 import { avisarAbrir } from "@/lib/abrirDesdeNotificacion";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
-import { FiBell } from "react-icons/fi";
+import { FiBell, FiBookOpen } from "react-icons/fi";
 import { apiFetch } from "@/lib/api";
 
 // A dónde lleva cada tipo de aviso al pulsarlo.
@@ -35,6 +35,9 @@ function hace(fecha) {
 export default function CampanaNotificaciones() {
   const router = useRouter();
   const [datos, setDatos] = useState({ items: [], noLeidas: 0 });
+  // Invitaciones a capacitaciones sin responder: quedan fijas arriba hasta aceptar, rechazar o que se cierre la capacitación.
+  const [invitaciones, setInvitaciones] = useState([]);
+  const [respondiendo, setRespondiendo] = useState("");
   const [abierta, setAbierta] = useState(false);
   const caja = useRef(null);
 
@@ -42,7 +45,19 @@ export default function CampanaNotificaciones() {
     apiFetch("/notificaciones")
       .then((d) => d && setDatos(d))
       .catch(() => {});
+    apiFetch("/capacitaciones/invitaciones-pendientes")
+      .then((d) => Array.isArray(d) && setInvitaciones(d))
+      .catch(() => {});
   }, []);
+
+  const responder = (uuid, respuesta) => {
+    setRespondiendo(uuid);
+    apiFetch(`/capacitaciones/${uuid}/responder`, { method: "POST", body: JSON.stringify({ respuesta }) })
+      .then((d) => Array.isArray(d) && setInvitaciones(d))
+      .catch(() => {})
+      .finally(() => setRespondiendo(""));
+  };
+  const pendientes = datos.noLeidas + invitaciones.length;
 
   useEffect(() => {
     const primera = setTimeout(cargar, 0);
@@ -89,19 +104,19 @@ export default function CampanaNotificaciones() {
         type="button"
         className="d-inline-flex align-items-center p-0 bg-transparent border-0 text-white opacity-75 icono-barra position-relative"
         title="Notificaciones"
-        aria-label={`Notificaciones${datos.noLeidas ? ` (${datos.noLeidas} sin leer)` : ""}`}
+        aria-label={`Notificaciones${pendientes ? ` (${pendientes} pendientes)` : ""}`}
         onClick={() => {
           if (!abierta) cargar();
           setAbierta(!abierta);
         }}
       >
         <FiBell size={19} />
-        {datos.noLeidas > 0 && (
+        {pendientes > 0 && (
           <span
             className="position-absolute badge rounded-pill bg-danger"
             style={{ top: -7, right: -9, fontSize: "0.6rem", padding: "2px 5px" }}
           >
-            {datos.noLeidas > 99 ? "99+" : datos.noLeidas}
+            {pendientes > 99 ? "99+" : pendientes}
           </span>
         )}
       </button>
@@ -119,7 +134,31 @@ export default function CampanaNotificaciones() {
             )}
           </div>
           <div style={{ overflowY: "auto" }}>
-            {datos.items.length === 0 ? (
+            {invitaciones.map((c) => (
+              <div key={`cap-${c.uuid}`} className="d-flex gap-2 border-bottom px-3 py-2" style={{ background: "#eff6ff" }}>
+                <span className="rounded-circle flex-shrink-0 d-flex align-items-center justify-content-center mt-1" style={{ width: 26, height: 26, background: "#dbeafe", color: "#1d4ed8" }}>
+                  <FiBookOpen size={14} />
+                </span>
+                <span className="flex-grow-1" style={{ minWidth: 0 }}>
+                  <span className="d-block small fw-semibold" style={{ lineHeight: 1.3 }}>Te invitaron a una capacitación</span>
+                  <span className="d-block mt-1" style={{ fontSize: "0.8rem", lineHeight: 1.35, overflowWrap: "anywhere" }}>{c.tema}</span>
+                  <span className="d-block text-secondary mt-1" style={{ fontSize: "0.75rem" }}>
+                    {String(c.fecha).slice(0, 10).split("-").reverse().join("/")}
+                    {c.hora ? ` · ${String(c.hora).slice(0, 5)}` : ""}
+                    {c.lugar ? ` · ${c.lugar}` : ""}
+                  </span>
+                  <span className="d-flex gap-2 mt-2">
+                    <button type="button" className="btn btn-sm btn-success rounded-1" disabled={respondiendo === c.uuid} onClick={() => responder(c.uuid, "ACEPTADA")}>
+                      Aceptar
+                    </button>
+                    <button type="button" className="btn btn-sm btn-outline-secondary rounded-1" disabled={respondiendo === c.uuid} onClick={() => responder(c.uuid, "RECHAZADA")}>
+                      Rechazar
+                    </button>
+                  </span>
+                </span>
+              </div>
+            ))}
+            {datos.items.length === 0 && invitaciones.length === 0 ? (
               <p className="text-secondary small text-center my-4">No tienes notificaciones.</p>
             ) : (
               datos.items.map((n) => (
