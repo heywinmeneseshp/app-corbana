@@ -508,15 +508,6 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
       </>
       )}
 
-      {manual && (
-        <MarcacionManualModal
-          {...manual}
-          onClose={(ok) => {
-            setManual(null);
-            if (ok) cargar();
-          }}
-        />
-      )}
       {detalle && (
         <ModalShell title={`${detalleVivo.colaborador.nombre} — ${data?.periodo.etiqueta}`} onClose={() => setDetalle(null)} width="40rem" height="90vh">
           {/* Resumen: horario de la semana y horas que debía contra las que hizo */}
@@ -634,6 +625,15 @@ export default function InformesAsistencia({ fincas, lugares, modulo }) {
         </ModalShell>
       )}
 
+      {manual && (
+        <MarcacionManualModal
+          {...manual}
+          onClose={(ok) => {
+            setManual(null);
+            if (ok) cargar();
+          }}
+        />
+      )}
       {justificar && detalle && (
         <JustificarAusencia
           colaborador={detalleVivo.colaborador}
