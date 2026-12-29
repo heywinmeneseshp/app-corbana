@@ -265,7 +265,7 @@ export default function PermisosMatriz({ catalogo, seleccion, original, onChange
                           {(p.especiales || []).length > 0 && (
                             <tr style={{ backgroundColor: acceso ? undefined : "#fafafa" }}>
                               <td colSpan={2 + COLUMNAS.length} className="ps-4 pt-0 pb-2 border-bottom">
-                                <div className="d-flex flex-wrap gap-3">
+                                <div className="d-flex flex-column gap-2">
                                   {p.especiales.map((e) => (
                                     <label key={e.codigo} className="d-inline-flex align-items-center gap-1 text-secondary" title={permisos[e.codigo]?.nombre || e.codigo}>
                                       <Casilla
