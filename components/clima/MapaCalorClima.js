@@ -255,13 +255,13 @@ export default function MapaCalorClima() {
             <option value="openmeteo">Open-Meteo (por finca)</option>
             <option value="estaciones">Estaciones</option>
           </select>
-          <div className="btn-group btn-group-sm" role="group">
+          <select className="form-select form-select-sm" style={{ width: "auto" }} value={metrica} onChange={(e) => setMetrica(e.target.value)} title="Temperatura">
             {Object.entries(METRICAS).map(([k, t]) => (
-              <button key={k} type="button" className={`btn btn-sm rounded-1 ${metrica === k ? "btn-brand" : "btn-outline-secondary"}`} onClick={() => setMetrica(k)}>
-                {t}
-              </button>
+              <option key={k} value={k}>
+                Temperatura {t.toLowerCase()}
+              </option>
             ))}
-          </div>
+          </select>
         </div>
 
         <div className="d-flex flex-wrap align-items-end gap-2 mb-3">
