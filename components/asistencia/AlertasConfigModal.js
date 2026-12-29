@@ -141,7 +141,7 @@ export default function AlertasConfigModal({ onClose }) {
       <ul className="nav nav-pills nav-fill small mb-3 gap-1 w-100 d-flex flex-nowrap">
         {SECCIONES.map((s) => (
           <li className="nav-item flex-fill" key={s.k}>
-            <button type="button" className={`nav-link w-100 text-center text-nowrap py-1 px-2 rounded-1 ${seccion === s.k ? "active" : "text-secondary"}`} onClick={() => setSeccion(s.k)}>
+            <button type="button" className={`nav-link w-100 d-flex align-items-center justify-content-center text-center text-nowrap py-1 px-2 rounded-1 ${seccion === s.k ? "active" : "text-secondary"}`} onClick={() => setSeccion(s.k)}>
               {s.label}
               {s.k === "exentos" && exentos.length > 0 && <span className="badge bg-secondary ms-1">{exentos.length}</span>}
             </button>
