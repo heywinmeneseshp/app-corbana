@@ -1259,7 +1259,7 @@ export default function ElaboracionesPage() {
   }
 
   // Aprueba una receta pendiente: activa su artículo elaborado para poder usarla (no descuenta inventario). Solo un Administrador o un rol
-  // autorizado en Configuración → Parámetros de mezclas puede aprobar; si no, el servidor responde con el motivo.
+  // autorizado en Sanidad Vegetal → Parámetros de mezclas puede aprobar; si no, el servidor responde con el motivo.
   async function aprobarMezcla(m) {
     const v = m.versiones?.[0];
     if (!v) return;
