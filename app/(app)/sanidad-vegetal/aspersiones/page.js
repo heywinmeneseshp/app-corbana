@@ -4929,7 +4929,7 @@ export default function AspersionesPage() {
                     ) : (
                     <input
                       type={tipo}
-                      step={tipo === "number" ? "0.1" : undefined}
+                      step={tipo === "number" ? "any" : undefined}
                       className="form-control form-control-sm rounded-3"
                       value={ejecutarModal[k]}
                       onChange={(e) => setEjecutarModal((m) => ({ ...m, [k]: e.target.value }))}

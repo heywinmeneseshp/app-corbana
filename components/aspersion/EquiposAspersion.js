@@ -216,7 +216,7 @@ export default function EquiposAspersion({
                 </label>
                 <input
                   type="number"
-                  step="0.1"
+                  step="any"
                   className="form-control form-control-sm rounded-3"
                   value={e[k]}
                   onChange={(ev) => cambiar(e.key, { [k]: ev.target.value })}
