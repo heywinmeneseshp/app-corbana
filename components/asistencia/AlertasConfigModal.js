@@ -8,11 +8,8 @@ import { apiFetch, apiFetchTodos } from "@/lib/api";
 
 // Configuración de asistencia (solo Administrador): radio de las fincas sin perímetro y a quién le llega cada correo o aviso.
 const SECCIONES = [
-  { k: "jornadaIncompleta", label: "Jornadas incompletas" },
-  { k: "ausencia", label: "Ausencias" },
   { k: "informeSemanal", label: "Informe semanal" },
   { k: "informeMensual", label: "Informe mensual" },
-  { k: "exentos", label: "Exentos" },
   { k: "general", label: "General" },
 ];
 
@@ -29,7 +26,7 @@ const AYUDA = {
 const vacio = { roles: [], usuarios: [] };
 
 export default function AlertasConfigModal({ onClose }) {
-  const [seccion, setSeccion] = useState("jornadaIncompleta");
+  const [seccion, setSeccion] = useState("informeSemanal");
   const [roles, setRoles] = useState([]);
   const [usuarios, setUsuarios] = useState([]);
   const [colaboradores, setColaboradores] = useState([]);
@@ -155,39 +152,8 @@ export default function AlertasConfigModal({ onClose }) {
         <>
           {AYUDA[seccion] && <p className="small text-secondary mb-2">{AYUDA[seccion]}</p>}
 
-          {seccion === "jornadaIncompleta" && (
-            <>
-              {alColab("jornadaIncompleta")}
-              <div className="small fw-semibold mb-1">En copia</div>
-              {destinatarios("jornadaIncompleta")}
-            </>
-          )}
-
-          {seccion === "ausencia" && (
-            <>
-              <div className="form-check form-switch small mb-2">
-                <input className="form-check-input" type="checkbox" id="ausencia-activo" checked={ausenciaActiva} onChange={(e) => setAusenciaActiva(e.target.checked)} />
-                <label className="form-check-label fw-medium" htmlFor="ausencia-activo">
-                  Enviar avisos de ausencia
-                </label>
-              </div>
-              <fieldset disabled={!ausenciaActiva} style={{ opacity: ausenciaActiva ? 1 : 0.55 }}>
-                {alColab("ausencia")}
-                <div className="small fw-semibold mb-1">En copia</div>
-                {destinatarios("ausencia")}
-              </fieldset>
-            </>
-          )}
-
           {seccion === "informeSemanal" && destinatarios("informeSemanal")}
           {seccion === "informeMensual" && destinatarios("informeMensual")}
-
-          {seccion === "exentos" && (
-            <>
-              <div className="small fw-medium mb-1">Colaboradores exentos</div>
-              <TagPicker items={colaboradores} selected={exentos} onChange={setExentos} placeholder="Buscar colaborador para agregar..." />
-            </>
-          )}
 
           {seccion === "general" && (
             <>
