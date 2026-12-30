@@ -1,7 +1,8 @@
 "use client";
 
+import PermisosUsuarioModal from "@/components/usuarios/PermisosUsuarioModal";
 import { useEffect, useState } from "react";
-import { FiPlus, FiSearch, FiEdit2, FiShield, FiSave, FiX, FiMapPin, FiHome, FiCheck, FiRefreshCw, FiEye, FiBox, FiFeather } from "react-icons/fi";
+import { FiKey, FiPlus, FiSearch, FiEdit2, FiShield, FiSave, FiX, FiMapPin, FiHome, FiCheck, FiRefreshCw, FiEye, FiBox, FiFeather } from "react-icons/fi";
 import { apiFetch, apiFetchBlob, apiFetchFormData } from "@/lib/api";
 import { firmaComoPng } from "@/lib/firma";
 import { startImpersonation, getCurrentUser } from "@/lib/auth";
@@ -44,6 +45,7 @@ export default function UsuariosPage() {
 
   const [usuarioModal, setUsuarioModal] = useState(null); // null | {} | usuario
   const [rolesModal, setRolesModal] = useState(null); // null | usuario
+  const [permisosModal, setPermisosModal] = useState(null); // null | usuario (permisos adicionales)
   const [fincasModal, setFincasModal] = useState(null); // null | usuario
   const [lugaresModal, setLugaresModal] = useState(null); // null | usuario
   const [almacenesModal, setAlmacenesModal] = useState(null); // null | usuario
@@ -300,6 +302,14 @@ export default function UsuariosPage() {
                         >
                           <FiShield />
                         </button>
+                        <button
+                          type="button"
+                          className="btn btn-sm btn-link p-1 d-inline-flex text-secondary"
+                          title="Permisos adicionales (además de los de sus roles)"
+                          onClick={() => setPermisosModal(usuario)}
+                        >
+                          <FiKey />
+                        </button>
                         <span>
                           <Etiquetas textos={(usuario.roles || []).map((r) => r.nombre)} vacio="Sin roles" vertical />
                         </span>
@@ -493,6 +503,7 @@ export default function UsuariosPage() {
         />
       )}
 
+      {permisosModal && <PermisosUsuarioModal usuario={permisosModal} onClose={() => setPermisosModal(null)} />}
       {rolesModal && (
         <RolesModal
           usuario={rolesModal}
