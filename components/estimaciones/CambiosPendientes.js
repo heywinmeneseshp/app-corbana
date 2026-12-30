@@ -33,6 +33,26 @@ export default function CambiosPendientes({ alCambiar }) {
     cargar();
   }, [cargar]);
 
+  // Aprueba todas las pendientes de la lista, una por una (el aviso por correo sale agrupado por solicitante).
+  async function aprobarTodas() {
+    const lista = datos.items;
+    if (!lista.length || !window.confirm(`¿Aprobar las ${lista.length} re-estimaciones pendientes?`)) return;
+    setOcupado("TODAS");
+    setError("");
+    let fallidas = 0;
+    for (const c of lista) {
+      try {
+        await apiFetch(`/estimaciones/cambios/${c.uuid}/aprobar`, { method: "POST", body: JSON.stringify({}) });
+      } catch {
+        fallidas += 1;
+      }
+    }
+    if (fallidas) setError(`${fallidas} no se pudieron aprobar; revísalas en la lista.`);
+    setOcupado("");
+    await cargar();
+    alCambiar?.();
+  }
+
   async function resolver(c, aprobar) {
     setOcupado(c.uuid);
     setError("");
@@ -52,20 +72,19 @@ export default function CambiosPendientes({ alCambiar }) {
   return (
     <div>
       <div className="d-flex align-items-center gap-2 mb-2">
-        <div className="btn-group btn-group-sm">
-          {[
-            ["PENDIENTE", "Pendientes"],
-            ["APROBADA", "Aprobadas"],
-            ["RECHAZADA", "Rechazadas"],
-          ].map(([k, l]) => (
-            <button key={k} type="button" className={`btn ${estado === k ? "btn-brand" : "btn-outline-secondary"}`} onClick={() => setEstado(k)}>
-              {l}
-            </button>
-          ))}
-        </div>
+        <select className="form-select form-select-sm rounded-1" style={{ width: 140 }} value={estado} onChange={(e) => setEstado(e.target.value)}>
+          <option value="PENDIENTE">Pendientes</option>
+          <option value="APROBADA">Aprobadas</option>
+          <option value="RECHAZADA">Rechazadas</option>
+        </select>
         <span className="small text-secondary">
           {datos.puedeAprobar ? "Aprueba o rechaza las re-estimaciones y las estimaciones enviadas fuera de plazo." : "Estas son tus re-estimaciones y envíos fuera de plazo; los aprueba un usuario con permiso."} Mientras esperan, sigue vigente la estimación anterior (si la hay).
         </span>
+        {estado === "PENDIENTE" && datos.puedeAprobar && datos.items.length > 1 && (
+          <button type="button" className="btn btn-brand btn-sm rounded-1 d-inline-flex align-items-center gap-1 ms-auto text-nowrap" disabled={Boolean(ocupado)} onClick={aprobarTodas}>
+            <FiCheck /> {ocupado === "TODAS" ? "Aprobando..." : `Aprobar todas (${datos.items.length})`}
+          </button>
+        )}
       </div>
       {error && <div className="alert alert-danger py-2 small">{error}</div>}
       <div className="card border-0 shadow-sm rounded-4 overflow-hidden">
@@ -98,8 +117,8 @@ export default function CambiosPendientes({ alCambiar }) {
               ) : (
                 datos.items.map((c) => (
                   <tr key={c.uuid}>
-                    <td className="fw-medium">{c.finca?.nombre}</td>
-                    <td>
+                    <td className="fw-medium text-nowrap">{c.finca?.nombre}</td>
+                    <td className="text-nowrap">
                       {c.semana?.codigo}
                       {c.fueraDePlazo && (
                         <span className="badge rounded-pill ms-1" style={{ background: "#fef3c7", color: "#b45309", fontSize: "0.66rem" }} title="Enviada después del límite de envío">
@@ -128,7 +147,7 @@ export default function CambiosPendientes({ alCambiar }) {
                         {rechazando === c.uuid ? (
                           <div className="d-flex gap-1 align-items-center">
                             <input className="form-control form-control-sm" style={{ minWidth: 160 }} placeholder="Motivo del rechazo" value={motivo} onChange={(e) => setMotivo(e.target.value)} />
-                            <button type="button" className="btn btn-danger btn-sm" disabled={ocupado === c.uuid || !motivo.trim()} onClick={() => resolver(c, false)}>
+                            <button type="button" className="btn btn-danger btn-sm rounded-1" disabled={ocupado === c.uuid || !motivo.trim()} onClick={() => resolver(c, false)}>
                               Rechazar
                             </button>
                             <button type="button" className="btn btn-link btn-sm text-secondary p-1 border-0" onClick={() => (setRechazando(null), setMotivo(""))}>
@@ -137,11 +156,11 @@ export default function CambiosPendientes({ alCambiar }) {
                           </div>
                         ) : (
                           <>
-                            <button type="button" className="btn btn-brand btn-sm d-inline-flex align-items-center gap-1 me-1" disabled={ocupado === c.uuid} onClick={() => resolver(c, true)}>
+                            <button type="button" className="btn btn-link btn-sm p-0 me-3 text-success text-decoration-none d-inline-flex align-items-center gap-1" disabled={Boolean(ocupado)} onClick={() => resolver(c, true)}>
                               <FiCheck /> Aprobar
                             </button>
-                            <button type="button" className="btn btn-outline-danger btn-sm" disabled={ocupado === c.uuid} onClick={() => (setRechazando(c.uuid), setMotivo(""))}>
-                              Rechazar
+                            <button type="button" className="btn btn-link btn-sm p-0 text-danger text-decoration-none d-inline-flex align-items-center gap-1" disabled={Boolean(ocupado)} onClick={() => (setRechazando(c.uuid), setMotivo(""))}>
+                              <FiX /> Rechazar
                             </button>
                           </>
                         )}
