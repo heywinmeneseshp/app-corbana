@@ -5,7 +5,8 @@ import { avisarAbrir } from "@/lib/abrirDesdeNotificacion";
 import { useCallback, useEffect, useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { FiBell, FiBookOpen } from "react-icons/fi";
-import { apiFetch } from "@/lib/api";
+import { apiFetch, API_URL } from "@/lib/api";
+import { io } from "socket.io-client";
 
 // A dónde lleva cada tipo de aviso al pulsarlo.
 const DESTINO = {
@@ -20,7 +21,9 @@ const DESTINO = {
   PQR: "/pqr",
   INCIDENTE: "/incidentes",
 };
-const CADA_MS = 60000;
+// Con la conexión en tiempo real (Socket.IO) la campana se actualiza al instante; esta revisión periódica es solo el respaldo.
+const CADA_MS = 5 * 60000;
+const ORIGEN_API = API_URL.replace(/\/api\/v\d+\/?$/, "");
 
 function hace(fecha) {
   const d = new Date(String(fecha).replace(" ", "T"));
@@ -58,6 +61,29 @@ export default function CampanaNotificaciones() {
       .finally(() => setRespondiendo(""));
   };
   const pendientes = datos.noLeidas + invitaciones.length;
+
+  // Tiempo real: el servidor avisa cuando cambia algo de la campana de este usuario y aquí se recarga.
+  useEffect(() => {
+    const socket = io(ORIGEN_API, {
+      path: "/socket.io",
+      transports: ["websocket", "polling"],
+      // Se lee en cada (re)conexión: si el token se renovó, usa el nuevo.
+      auth: (cb) => cb({ token: localStorage.getItem("corbana_access_token") || "" }),
+    });
+    socket.on("campana", () => cargar());
+    socket.on("connect", () => cargar());
+    // Token vencido o rechazado: se reintenta en 30 s (para entonces la revisión o cualquier llamada al API ya lo renovó).
+    let reintento = null;
+    socket.on("connect_error", () => {
+      if (socket.active) return;
+      clearTimeout(reintento);
+      reintento = setTimeout(() => socket.connect(), 30000);
+    });
+    return () => {
+      clearTimeout(reintento);
+      socket.disconnect();
+    };
+  }, [cargar]);
 
   useEffect(() => {
     const primera = setTimeout(cargar, 0);
