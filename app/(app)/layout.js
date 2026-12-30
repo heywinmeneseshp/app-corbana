@@ -10,6 +10,7 @@ import EvaluacionesPorRevisar from "@/components/EvaluacionesPorRevisar";
 import AyudaPagina from "@/components/AyudaPagina";
 import SelectorArea from "@/components/SelectorArea";
 import BarraSeccion from "@/components/BarraSeccion";
+import AvisoCampoInvalido from "@/components/AvisoCampoInvalido";
 import AvisoSinConexion from "@/components/AvisoSinConexion";
 import TablasMovil from "@/components/TablasMovil";
 import CambioPasswordObligatorio from "@/components/CambioPasswordObligatorio";
@@ -64,6 +65,7 @@ export default function AppLayout({ children }) {
       <AyudaPagina />
       <TablasMovil />
       <CambioPasswordObligatorio />
+      <AvisoCampoInvalido />
     </div>
   );
 }
