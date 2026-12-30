@@ -1,7 +1,7 @@
 "use client";
 
 import { Fragment, useCallback, useEffect, useMemo, useState } from "react";
-import { FiCheckCircle, FiChevronDown, FiChevronLeft, FiChevronRight, FiDollarSign, FiDownload, FiEdit2, FiFileText, FiMail, FiMaximize2, FiMinimize2, FiPaperclip, FiPlus, FiPrinter, FiTrash2, FiX, FiZoomIn, FiZoomOut } from "react-icons/fi";
+import { FiArrowDownCircle, FiArrowUpCircle, FiCheckCircle, FiChevronDown, FiChevronLeft, FiChevronRight, FiDollarSign, FiDownload, FiEdit2, FiFileText, FiMail, FiMaximize2, FiMinimize2, FiPaperclip, FiPlus, FiPrinter, FiTrash2, FiX, FiZoomIn, FiZoomOut } from "react-icons/fi";
 import { apiFetch, apiFetchBlob, apiFetchFormData } from "@/lib/api";
 import RequirePermission from "@/components/RequirePermission";
 import ModalShell from "@/components/ModalShell";
@@ -11,7 +11,7 @@ const pesos = (n) => `$ ${Number(n || 0).toLocaleString("es-CO", { maximumFracti
 const fecha = (iso) => (iso ? String(iso).slice(0, 10).split("-").reverse().join("/") : "");
 const hoy = () => new Date(Date.now() - 5 * 3600 * 1000).toISOString().slice(0, 10);
 const CONCEPTO_VACIO = { concepto: "", cantidad: "1", valorUnitario: "", subtotal: "" };
-const GASTO_VACIO = { uuid: null, fecha: "", conceptos: [{ ...CONCEPTO_VACIO }], proveedor: "", nit: "", tipoDocumento: "FACTURA", numeroFactura: "", observacion: "", retenciones: [], archivos: [] };
+const GASTO_VACIO = { uuid: null, fecha: "", conceptos: [{ ...CONCEPTO_VACIO }], proveedor: "", nit: "", tipoDocumento: "FACTURA", medioPago: "EFECTIVO", numeroFactura: "", observacion: "", retenciones: [], archivos: [] };
 const TIPOS_RETENCION = { RETEFUENTE: "Retefuente", RETEICA: "ReteICA", RETEIVA: "ReteIVA", OTRA: "Otra" };
 const TIPO_DOC = { FACTURA: "Factura", CUENTA_COBRO: "Cuenta de cobro", RECIBO_CAJA: "Recibo de caja menor" };
 // Valor de una retención: con porcentaje se calcula sobre el bruto (suma de conceptos); si se escribió el valor, ese.
@@ -59,6 +59,10 @@ export default function CajaMenorPage() {
   const [seleccion, setSeleccion] = useState([]);
   const [gastoForm, setGastoForm] = useState(null);
   const [legalizarForm, setLegalizarForm] = useState(null);
+  // Efectivo y cuenta bancaria: historial de movimientos, formulario de retiro/consignación y destino del reembolso.
+  const [historial, setHistorial] = useState({ movimientos: [] });
+  const [movForm, setMovForm] = useState(null);
+  const [reembolsoForm, setReembolsoForm] = useState(null);
   const [error, setError] = useState("");
   // Visor de soportes en un modal (fotos y PDF) en vez de abrir otra pestaña: { lista, idx, url, mime, cargando, error }.
   const [visor, setVisor] = useState(null);
@@ -115,12 +119,14 @@ export default function CajaMenorPage() {
     setError("");
     try {
       const q = new URLSearchParams(Object.entries(filtro).filter(([, v]) => v)).toString();
-      const [c, g, l] = await Promise.all([
+      const [c, g, l, h] = await Promise.all([
         apiFetch(`/cajas-menores/${cajaUuid}`),
         apiFetch(`/cajas-menores/${cajaUuid}/gastos${q ? `?${q}` : ""}`),
         apiFetch(`/cajas-menores/${cajaUuid}/legalizaciones`),
+        apiFetch(`/cajas-menores/${cajaUuid}/movimientos`),
       ]);
       setCaja(c);
+      setHistorial(h || { movimientos: [] });
       setGastos(g);
       setLegalizaciones(l);
       setSeleccion([]);
@@ -201,7 +207,7 @@ export default function CajaMenorPage() {
       if (f.uuid) {
         await apiFetch(`/cajas-menores/gastos/${f.uuid}`, {
           method: "PUT",
-          body: JSON.stringify({ fecha: f.fecha, conceptos, retenciones, tipoDocumento: f.tipoDocumento, proveedor: f.proveedor, nit: f.nit, numeroFactura: f.numeroFactura, observacion: f.observacion }),
+          body: JSON.stringify({ fecha: f.fecha, conceptos, retenciones, tipoDocumento: f.tipoDocumento, medioPago: f.medioPago || "EFECTIVO", proveedor: f.proveedor, nit: f.nit, numeroFactura: f.numeroFactura, observacion: f.observacion }),
         });
         if (f.archivos.length) {
           const fd = new FormData();
@@ -214,6 +220,7 @@ export default function CajaMenorPage() {
         fd.append("conceptos", JSON.stringify(conceptos));
         fd.append("retenciones", JSON.stringify(retenciones));
         fd.append("tipoDocumento", f.tipoDocumento);
+        fd.append("medioPago", f.medioPago || "EFECTIVO");
         f.archivos.forEach((a) => fd.append("soportes", a));
         await apiFetchFormData(`/cajas-menores/${cajaUuid}/gastos`, fd);
       }
@@ -274,6 +281,12 @@ export default function CajaMenorPage() {
                 <span className="text-secondary">
                   Saldo <strong className={caja.saldo < caja.montoFondo * 0.2 ? "text-danger" : "text-success"}>{pesos(caja.saldo)}</strong>
                 </span>
+                {caja.efectivo !== null && (
+                  <>
+                    <span className="text-secondary">Efectivo <strong className="text-body">{pesos(caja.efectivo)}</strong></span>
+                    <span className="text-secondary">Cuenta bancaria <strong className="text-body">{pesos(caja.banco)}</strong></span>
+                  </>
+                )}
                 <span className="text-secondary">Sin legalizar <strong className="text-warning">{pesos(caja.sinLegalizar)}</strong></span>
                 <span className="text-secondary">Por reembolsar <strong className="text-primary">{pesos(caja.porReembolsar)}</strong></span>
               </div>
@@ -282,7 +295,7 @@ export default function CajaMenorPage() {
             <div className="card border-0 shadow-sm rounded-3 mb-2">
               <div className="card-body py-2 px-3 d-flex flex-wrap gap-2 align-items-center">
                 <ul className="nav nav-pills small flex-nowrap">
-                  {[["gastos", `Gastos (${gastos.length})`], ["legalizaciones", `Legalizaciones (${legalizaciones.length})`]].map(([k, t]) => (
+                  {[["gastos", `Gastos (${gastos.length})`], ["legalizaciones", `Legalizaciones (${legalizaciones.length})`], ["movimientos", "Movimientos"]].map(([k, t]) => (
                     <li key={k} className="nav-item">
                       <button type="button" className={`nav-link rounded-1 py-1 px-3 ${tab === k ? "active" : "text-secondary"}`} style={tab === k ? { background: "#15803d" } : undefined} onClick={() => setTab(k)}>
                         {t}
@@ -320,6 +333,11 @@ export default function CajaMenorPage() {
                   {tab === "gastos" && sinLegalizar.length > 0 && (
                     <button type="button" className="btn btn-outline-primary btn-sm d-flex align-items-center gap-1 rounded-1" disabled={ocupado} onClick={() => setLegalizarForm({ observacion: "" })}>
                       <FiFileText /> Legalizar {seleccion.length ? `${seleccion.length} seleccionados` : "todos"}
+                    </button>
+                  )}
+                  {tab === "movimientos" && caja.estado && (
+                    <button type="button" className="btn btn-brand btn-sm d-flex align-items-center gap-1 rounded-1" onClick={() => setMovForm({ tipo: "RETIRO", valor: "", fecha: hoy(), observacion: "", archivo: null })}>
+                      <FiPlus /> Retiro / Consignación
                     </button>
                   )}
                   {tab === "gastos" && caja.estado && (
@@ -429,7 +447,10 @@ export default function CajaMenorPage() {
                               <span className="text-warning">Sin legalizar</span>
                             )}
                           </td>
-                          <td className="text-end fw-medium text-nowrap">{pesos(g.valor)}</td>
+                          <td className="text-end fw-medium text-nowrap">
+                            {pesos(g.valor)}
+                            {g.medioPago === "BANCO" && <div className="small fw-normal text-secondary">Desde la cuenta</div>}
+                          </td>
                           <td className="text-end text-nowrap celda-acciones">
                             {!g.legalizacion && (
                               <>
@@ -543,6 +564,65 @@ export default function CajaMenorPage() {
                   </table>
                 </div>
               </div>
+            ) : tab === "movimientos" ? (
+              <div className="card border-0 shadow-sm rounded-3">
+                <div className="table-responsive">
+                  <table className="table table-hover align-middle mb-0 tabla-compacta">
+                    <thead className="table-light small text-secondary">
+                      <tr>
+                        <th className="fw-medium">Fecha</th>
+                        <th className="fw-medium">Movimiento</th>
+                        <th className="fw-medium">Registró</th>
+                        <th className="fw-medium text-end">Efectivo</th>
+                        <th className="fw-medium text-end">Cuenta bancaria</th>
+                        <th className="fw-medium text-end">Saldo efectivo</th>
+                        <th className="fw-medium text-end">Saldo cuenta</th>
+                        <th className="fw-medium text-end">Saldo total</th>
+                        <th style={{ width: 60 }} />
+                      </tr>
+                    </thead>
+                    <tbody>
+                      {historial.movimientos.map((m, i) => {
+                        const valor = (v) => (v ? <span className={v > 0 ? "text-success" : "text-danger"}>{v > 0 ? "+" : "−"}{pesos(Math.abs(v))}</span> : null);
+                        return (
+                          <tr key={m.uuid || `i-${i}`} className={m.tipo === "INICIAL" ? "table-light" : ""}>
+                            <td className="text-nowrap">{fecha(m.fecha)}</td>
+                            <td className="small">
+                              {m.tipo === "RETIRO" && <FiArrowDownCircle className="text-primary me-1" />}
+                              {m.tipo === "CONSIGNACION" && <FiArrowUpCircle className="text-primary me-1" />}
+                              {m.descripcion}
+                            </td>
+                            <td className="small">{m.por || ""}</td>
+                            <td className="text-end text-nowrap">{m.tipo === "INICIAL" ? pesos(m.efectivo) : valor(m.efectivo)}</td>
+                            <td className="text-end text-nowrap">{m.tipo === "INICIAL" ? pesos(m.banco) : valor(m.banco)}</td>
+                            <td className="text-end text-nowrap">{pesos(m.saldoEfectivo)}</td>
+                            <td className="text-end text-nowrap">{pesos(m.saldoBanco)}</td>
+                            <td className="text-end text-nowrap fw-medium">{pesos(m.saldoTotal)}</td>
+                            <td className="text-end text-nowrap celda-acciones">
+                              {m.soporte && (
+                                <button type="button" className="btn btn-link btn-sm text-secondary p-0 me-2 rounded-1" title="Ver comprobante" onClick={() => abrirBlob(`/cajas-menores/movimientos/${m.uuid}/soporte`).catch((e) => setError(e.message))}>
+                                  <FiPaperclip />
+                                </button>
+                              )}
+                              {m.puedeQuitar && (
+                                <button
+                                  type="button"
+                                  className="btn btn-link btn-sm text-danger p-0 rounded-1"
+                                  title="Quitar este movimiento"
+                                  disabled={ocupado}
+                                  onClick={() => confirm("¿Quitar este movimiento? El dinero vuelve al bolsillo de donde salió.") && accion(() => apiFetch(`/cajas-menores/movimientos/${m.uuid}`, { method: "DELETE" }))}
+                                >
+                                  <FiTrash2 />
+                                </button>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
+                    </tbody>
+                  </table>
+                </div>
+              </div>
             ) : (
               <div className="card border-0 shadow-sm rounded-3">
                 <div className="table-responsive">
@@ -574,6 +654,7 @@ export default function CajaMenorPage() {
                             {l.estado === "REEMBOLSADA" ? (
                               <span className="text-success" title={l.reembolsadoPor ? `Por ${l.reembolsadoPor}` : ""}>
                                 Reembolsada {l.reembolsadoEn ? `el ${fecha(l.reembolsadoEn)}` : ""}
+                                {l.reembolsoDestino === "BANCO" ? " · a la cuenta" : l.reembolsoDestino === "EFECTIVO" ? " · en efectivo" : ""}
                               </span>
                             ) : (
                               <span className="text-primary">Pendiente de reembolso</span>
@@ -607,7 +688,7 @@ export default function CajaMenorPage() {
                                 className="btn btn-link btn-sm text-success p-0 me-2 rounded-1"
                                 title="Marcar como reembolsada (repone el fondo)"
                                 disabled={ocupado}
-                                onClick={() => confirm(`¿Marcar la legalización N.° ${l.numero} como reembolsada? Se repondrán ${pesos(l.total)} al saldo de la caja.`) && accion(() => apiFetch(`/cajas-menores/legalizaciones/${l.uuid}/reembolsar`, { method: "POST" }))}
+                                onClick={() => setReembolsoForm({ uuid: l.uuid, numero: l.numero, total: l.total, destino: "BANCO" })}
                               >
                                 <FiCheckCircle />
                               </button>
@@ -779,6 +860,13 @@ export default function CajaMenorPage() {
                 <div className="col-6 col-sm-3">
                   <label className="form-label small fw-medium mb-1">{gastoForm.tipoDocumento === "CUENTA_COBRO" ? "N.° cuenta de cobro" : gastoForm.tipoDocumento === "RECIBO_CAJA" ? "N.° recibo" : "N.° factura"}</label>
                   <input className="form-control form-control-sm" maxLength={50} value={gastoForm.numeroFactura} onChange={(e) => setGastoForm({ ...gastoForm, numeroFactura: e.target.value })} />
+                </div>
+                <div className="col-6 col-sm-3">
+                  <label className="form-label small fw-medium mb-1">Pagado con</label>
+                  <select className="form-select form-select-sm" value={gastoForm.medioPago || "EFECTIVO"} onChange={(e) => setGastoForm({ ...gastoForm, medioPago: e.target.value })}>
+                    <option value="EFECTIVO">Efectivo{caja?.efectivo !== null && caja?.efectivo !== undefined ? ` (${pesos(caja.efectivo)})` : ""}</option>
+                    <option value="BANCO">Cuenta bancaria{caja?.banco !== null && caja?.banco !== undefined ? ` (${pesos(caja.banco)})` : ""}</option>
+                  </select>
                 </div>
                 <div className="col-6 col-sm-3">
                   <label className="form-label small fw-medium mb-1">Total a pagar</label>
@@ -1012,6 +1100,80 @@ export default function CajaMenorPage() {
                 <button type="submit" className="btn btn-brand btn-sm rounded-1" disabled={ocupado}>
                   {ocupado ? "Guardando..." : "Guardar gasto"}
                 </button>
+              </div>
+            </form>
+          </ModalShell>
+        )}
+
+        {reembolsoForm && (
+          <ModalShell title={`Reembolso de la legalización N.° ${reembolsoForm.numero}`} onClose={() => setReembolsoForm(null)} width="28rem">
+            <form
+              className="p-3"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (await accion(() => apiFetch(`/cajas-menores/legalizaciones/${reembolsoForm.uuid}/reembolsar`, { method: "POST", body: JSON.stringify({ destino: reembolsoForm.destino }) }))) setReembolsoForm(null);
+              }}
+            >
+              <p className="small mb-2">
+                Se repondrán <strong>{pesos(reembolsoForm.total)}</strong> al saldo de la caja.
+              </p>
+              <label className="form-label small fw-medium mb-1">¿A dónde llegó el dinero?</label>
+              <select className="form-select form-select-sm" value={reembolsoForm.destino} onChange={(e) => setReembolsoForm({ ...reembolsoForm, destino: e.target.value })}>
+                <option value="BANCO">Consignado a la cuenta bancaria</option>
+                <option value="EFECTIVO">Entregado en efectivo</option>
+              </select>
+              <div className="d-flex justify-content-end gap-2 mt-3">
+                <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" onClick={() => setReembolsoForm(null)}>Cancelar</button>
+                <button type="submit" className="btn btn-brand btn-sm rounded-1" disabled={ocupado}>Marcar como reembolsada</button>
+              </div>
+            </form>
+          </ModalShell>
+        )}
+
+        {movForm && (
+          <ModalShell title="Retiro o consignación" onClose={() => setMovForm(null)} width="30rem">
+            <form
+              className="p-3"
+              onSubmit={async (e) => {
+                e.preventDefault();
+                const fd = new FormData();
+                fd.append("tipo", movForm.tipo);
+                fd.append("valor", movForm.valor);
+                fd.append("fecha", movForm.fecha);
+                if (movForm.observacion.trim()) fd.append("observacion", movForm.observacion.trim());
+                if (movForm.archivo) fd.append("soportes", movForm.archivo);
+                if (await accion(() => apiFetchFormData(`/cajas-menores/${cajaUuid}/movimientos`, fd))) setMovForm(null);
+              }}
+            >
+              {error && <div className="alert alert-danger py-1 small">{error}</div>}
+              <div className="row g-2">
+                <div className="col-12">
+                  <label className="form-label small fw-medium mb-1">Movimiento</label>
+                  <select className="form-select form-select-sm" value={movForm.tipo} onChange={(e) => setMovForm({ ...movForm, tipo: e.target.value })}>
+                    <option value="RETIRO">Retiro: de la cuenta bancaria a efectivo ({pesos(caja?.banco)} en la cuenta)</option>
+                    <option value="CONSIGNACION">Consignación: del efectivo a la cuenta bancaria ({pesos(caja?.efectivo)} en efectivo)</option>
+                  </select>
+                </div>
+                <div className="col-6">
+                  <label className="form-label small fw-medium mb-1">Valor</label>
+                  <input type="number" min="1" step="0.01" required className="form-control form-control-sm" value={movForm.valor} onChange={(e) => setMovForm({ ...movForm, valor: e.target.value })} />
+                </div>
+                <div className="col-6">
+                  <label className="form-label small fw-medium mb-1">Fecha</label>
+                  <input type="date" required max={hoy()} className="form-control form-control-sm" value={movForm.fecha} onChange={(e) => setMovForm({ ...movForm, fecha: e.target.value })} />
+                </div>
+                <div className="col-12">
+                  <label className="form-label small fw-medium mb-1">Observación (opcional)</label>
+                  <input className="form-control form-control-sm" maxLength={255} value={movForm.observacion} onChange={(e) => setMovForm({ ...movForm, observacion: e.target.value })} />
+                </div>
+                <div className="col-12">
+                  <label className="form-label small fw-medium mb-1">Comprobante (opcional)</label>
+                  <input type="file" accept="image/*,application/pdf" className="form-control form-control-sm" onChange={(e) => setMovForm({ ...movForm, archivo: e.target.files?.[0] || null })} />
+                </div>
+              </div>
+              <div className="d-flex justify-content-end gap-2 mt-3">
+                <button type="button" className="btn btn-outline-secondary btn-sm rounded-1" onClick={() => setMovForm(null)}>Cancelar</button>
+                <button type="submit" className="btn btn-brand btn-sm rounded-1" disabled={ocupado}>Registrar</button>
               </div>
             </form>
           </ModalShell>
