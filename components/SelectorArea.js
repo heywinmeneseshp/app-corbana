@@ -220,6 +220,20 @@ const CSS = `
 `;
 
 // Se muestra dentro de la app (con el menú lateral), en lugar de la página, mientras no se haya elegido sección.
+// Sección de una página (al entrar directo por un enlace o al abrir una notificación desde la pantalla de inicio).
+function areaDeRuta(pathname) {
+  const seg = pathname.split("/")[1];
+  if (!seg) return null;
+  const visibles = areasVisibles();
+  return (
+    visibles.find((x) => x.entrada && x.entrada.split("/")[1] === seg) ||
+    visibles.find((x) => x.nav.some((k) => paginasPermitidas(k, permisosMenu()).some((p) => p.href === pathname))) ||
+    visibles.find((x) => x.key === getUltimaArea()) ||
+    visibles[0] ||
+    null
+  );
+}
+
 export default function SelectorArea({ children = null }) {
   const router = useRouter();
   const pathname = usePathname();
@@ -227,17 +241,21 @@ export default function SelectorArea({ children = null }) {
   const [abierto, setAbierto] = useState(() => {
     if (getArea()) return false;
     // Si se entra directo a una página (p. ej. el enlace de un correo), se elige sola la sección de esa página.
-    const seg = window.location.pathname.split("/")[1];
-    if (seg) {
-      const visibles = areasVisibles();
-      const a = visibles.find((x) => x.entrada && x.entrada.split("/")[1] === seg) || visibles.find((x) => x.nav.some((k) => paginasPermitidas(k, permisosMenu()).some((p) => p.href === window.location.pathname))) || visibles.find((x) => x.key === getUltimaArea()) || visibles[0];
-      if (a) {
-        fijarArea(a.key);
-        return false;
-      }
+    const a = areaDeRuta(window.location.pathname);
+    if (a) {
+      fijarArea(a.key);
+      return false;
     }
     return true;
   });
+
+  // Estando en la pantalla de elegir sección, si se navega a otra página (p. ej. al tocar una notificación de la campana),
+  // se elige sola la sección de esa página y se muestra la página (antes la URL cambiaba pero seguía viéndose el selector).
+  useEffect(() => {
+    if (!abierto || pathname === "/") return;
+    const a = areaDeRuta(pathname);
+    if (a) setArea(a.key);
+  }, [abierto, pathname]);
   const [ultima, setUltima] = useState(() => getUltimaArea());
 
   useEffect(() => {
